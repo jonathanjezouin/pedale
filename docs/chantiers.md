@@ -382,7 +382,8 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 |---|---|---|
 | **3.1 Le coureur sur la route** | Brancher la route par `creerEtape` à la place de `Piste` : position `(s, d)`, pente, courbure, largeur. Remplir `routeDevant` dans l'Observation. | Branchement noté « à brancher au chantier 3 » dans la note du chantier 2 |
 | **3.2 Physique longitudinale** | Puissance vers vitesse : pente, résistances, vent de face, de côté et de dos, plafond en descente. | Vitesses d'équilibre, effet du vent, descente |
-| **3.3 Deux réserves d'énergie** | Endurance et capacité d'explosion, seuil soutenable, conservation de l'énergie. | Deux réserves, conservation |
+| **3.3a Explosion et sprint** | Réservoir W′ (« explosion ») qui se vide au-dessus du seuil soutenable et se recharge en dessous, sprint borné par une puissance maximale, compteur de travail mécanique. | Explosion, sprint, conservation |
+| **3.3b Fond** | Usure de la journée (« fond ») pondérée par l'intensité, effet progressif sur le seuil soutenable (coefficient réglable à zéro). | Fond, effet du fond |
 | **3.4 Banc d'essai** *(jalon 1)* | Panneau de courbes (vitesse, puissance, réserves) et réglage manuel de la puissance. | Courbes lisibles, essai de réglage de la puissance |
 | **3.5 Géométrie de la trajectoire** | Décalage latéral `d(s)`, ligne extérieure, médiane ou de course, distance parcourue, accélération latérale bornée, lissage. | Distances géométriques, trajectoire sans zigzag |
 | **3.6 Vitesse et sécurité en virage** | Vitesse maximale selon la ligne, aucune sortie de chaussée, trois façons de prendre le même virage. | Temps ordonnés, 1 000 routes |
@@ -391,11 +392,14 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 
 ### Critères du chantier entier (à décliner en UF au démarrage)
 
-*Physique et énergie (UF 3.2 à 3.4)*
+*Physique et énergie (UF 3.2 à 3.4, dont 3.3a et 3.3b)*
 - [auto] Vitesse d'équilibre à puissance constante cohérente avec les ordres de grandeur réels : environ 250 W sur le plat sans vent donne une vitesse de l'ordre de 38 à 42 km/h pour un coureur type ; dans une pente de 8 %, de l'ordre de 15 à 20 km/h pour 6 W/kg.
 - [auto] Le vent de face, de côté et de dos modifie la vitesse dans le bon sens et dans des proportions plausibles ; la descente accélère jusqu'à un plafond raisonnable.
-- [auto] Deux réserves : l'**endurance** se vide lentement avec l'effort soutenu, la **capacité d'explosion** se vide vite et se recharge lentement. Au-dessus de la puissance soutenable, la capacité d'explosion diminue ; à zéro, le coureur ne peut plus dépasser son seuil.
-- [auto] Conservation : sur un parcours donné, l'énergie dépensée correspond à la somme des puissances sur le temps, sans création ni perte.
+- [auto] *(UF 3.3a)* **Explosion (W′).** Au-dessus du seuil soutenable, la réserve baisse de `(P − seuil) × dt` ; en dessous, elle se recharge, d'autant plus vite que la puissance est basse. À zéro, le coureur ne peut plus dépasser son seuil.
+- [auto] *(UF 3.3a)* **Sprint.** La puissance est plafonnée par la puissance maximale du coureur. Un sprint de 10 à 15 s à cette puissance consomme une part importante de l'explosion et ne peut pas être répété sans récupération. Il n'existe pas de troisième réserve.
+- [auto] *(UF 3.3a)* **Conservation.** Un compteur de travail mécanique égale ∑ P·dt sur tout parcours. Il est distinct du fond, qui est pondéré et ne se conserve pas.
+- [auto] *(UF 3.3b)* **Fond.** Il baisse avec le travail pondéré par l'intensité : à travail mécanique égal, une heure à 90 % du seuil l'use nettement plus qu'une heure à 55 %. Il ne se recharge pratiquement pas pendant l'étape et ne se vide jamais à zéro dans un régime d'étape normal.
+- [auto] *(UF 3.3b)* **Effet du fond.** Quand il baisse, le seuil soutenable baisse progressivement, sans seuil brutal. La baisse reste de l'ordre de quelques pourcents sur une étape longue (valeur à fixer au démarrage de l'UF). Le coefficient peut être mis à zéro pour isoler les deux réserves.
 - [visuel] Courbes de vitesse, puissance et réserves le long de l'étape, lisibles.
 - [valid] Je règle la puissance et je vois le coureur monter, descendre, se fatiguer comme je l'attends.
 
