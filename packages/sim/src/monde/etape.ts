@@ -1,4 +1,5 @@
 import type { ClassePente, TypeEtape, TypeTroncon } from './etapes.ts';
+import type { Ligne, Trajectoire } from './trajectoire.ts';
 
 // Lecture d'une étape (UF 2.5), définie dans `monde/` pour que l'état du monde puisse porter sa route (UF 3.1).
 // La construction (`creerEtape`) reste dans `moteur/etape.ts`, qui a le droit de tout assembler.
@@ -85,4 +86,6 @@ export interface Etape {
    */
   projeter(x_m: number, y_m: number, indice_s_m?: number): ProjectionEtape | null;
   echantillonner(pas_m: number): EchantillonsEtape;
+  /** La trajectoire d'une ligne sur cette étape (UF 3.5) : calculée à la première demande, puis gardée. */
+  trajectoire(ligne: Ligne): Trajectoire;
 }

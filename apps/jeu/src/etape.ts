@@ -1,6 +1,6 @@
 // Vue « Étape » (UF 2.5) : carte de toute l'étape, profil d'altitude, loupe sur la route, curseur synchronisé.
 // Canvas 2D : le choix du moteur graphique (PixiJS ou non) se tranche à l'UF 2.6, pour le défilement.
-import { TYPES_ETAPE, creerEtape, type EchantillonsEtape, type Etape, type TypeEtape } from '@pedale/sim';
+import { TYPES_ETAPE, creerEtape, type EchantillonsEtape, type Etape, type Ligne, type TypeEtape } from '@pedale/sim';
 import {
   altitude, capDegres, courbureLisible, distance, largeurRoute, NOMS_CLASSE_PENTE, NOMS_TRONCON, NOMS_TYPE_ETAPE, penteSignee, pourcent,
   positionKm,
@@ -9,7 +9,8 @@ import {
 interface Reglages { graine: number; type: TypeEtape; km: number }
 const DEFAUT: Reglages = { graine: 1, type: 'montagne', km: 100 };
 const KM_MIN = 20, KM_MAX = 250;
-const DEMI_LOUPE_M = 130;
+/** Demi-largeur de la loupe (m), choisie dans la vue : large pour voir la route, serrée pour voir les lignes dans un virage. */
+const ECHELLES_LOUPE_M = [{ nom: 'Loupe large (260 m)', demi_m: 130, repere_m: 50 }, { nom: 'Loupe serrée (100 m)', demi_m: 50, repere_m: 20 }, { nom: 'Loupe très serrée (50 m)', demi_m: 25, repere_m: 10 }] as const;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, classe?: string, texte?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -37,7 +38,7 @@ export function ecrireReglages(r: Reglages): string {
 }
 
 type CleCouleur = 'carte' | 'fond' | 'texte' | 'discret' | 'trait' | 'accent' | 'faible' | 'moyenne' | 'forte'
-  | 'plat' | 'bosse' | 'col' | 'descente' | 'chaussee' | 'accotement' | 'marquage';
+  | 'plat' | 'bosse' | 'col' | 'descente' | 'chaussee' | 'accotement' | 'marquage' | 'exterieure' | 'course';
 type Couleurs = Record<CleCouleur, string>;
 
 function couleurs(): Couleurs {
@@ -48,6 +49,7 @@ function couleurs(): Couleurs {
     faible: v('--pente-faible'), moyenne: v('--pente-moyenne'), forte: v('--pente-forte'),
     plat: v('--troncon-plat'), bosse: v('--troncon-bosse'), col: v('--troncon-col'), descente: v('--troncon-descente'),
     chaussee: v('--chaussee'), accotement: v('--accotement'), marquage: v('--marquage'),
+    exterieure: v('--serie-2'), course: v('--serie-1'),
   };
 }
 
@@ -106,7 +108,11 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
   const loupe = el('canvas', 'cv-loupe'); loupe.setAttribute('role', 'img'); loupe.setAttribute('aria-label', 'Route autour du curseur');
   const lecture = el('dl', 'lecture');
   const colG = el('div', 'etape-col'); colG.append(carte, profil, curseur, legende);
-  const colD = el('aside', 'etape-col'); colD.append(el('h3', undefined, 'Au curseur'), loupe, lecture);
+  const selLoupe = el('select'); selLoupe.title = 'Échelle de la loupe';
+  ECHELLES_LOUPE_M.forEach((e, i) => selLoupe.append(new Option(e.nom, String(i))));
+  const cocheLignes = el('input'); cocheLignes.type = 'checkbox'; cocheLignes.checked = true;
+  const libelleLignes = el('label', 'legende'); libelleLignes.append(cocheLignes, ' Montrer les lignes : extérieure (orange), de course (bleu) ; la médiane est l\'axe en pointillés');
+  const colD = el('aside', 'etape-col'); colD.append(el('h3', undefined, 'Au curseur'), loupe, selLoupe, libelleLignes, lecture);
   const grille = el('div', 'etape-grille'); grille.append(colG, colD);
   racine.append(form, resume, grille);
   parent.append(racine);
@@ -120,7 +126,7 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
   let reglages: Reglages = { ...DEFAUT };
   let transformCarte = { ox: 0, oy: 0, k: 1 };
 
-  const champsLecture = ['Position', 'Altitude', 'Pente', 'Classe de pente', 'Tronçon', 'Courbure', 'Cap', 'Largeur de chaussée', 'Lacets', 'Coordonnées'];
+  const champsLecture = ['Position', 'Altitude', 'Pente', 'Classe de pente', 'Tronçon', 'Courbure', 'Cap', 'Largeur de chaussée', 'Lacets', 'Longueur des lignes', 'Coordonnées'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dt = el('dt', undefined, nom); const dd = el('dd'); valeurs.set(nom, dd); lecture.append(dt, dd); }
 
@@ -170,6 +176,10 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
     set('Classe de pente', NOMS_CLASSE_PENTE[l.classePente] ?? l.classePente);
     set('Tronçon', NOMS_TRONCON[l.troncon] ?? l.troncon);
     set('Courbure', courbureLisible(l.rayon_m, l.courbure_rad_m));
+    const demiFenetre_m = (ECHELLES_LOUPE_M[Number(selLoupe.value)] ?? ECHELLES_LOUPE_M[0]).demi_m;
+    const a = Math.max(0, l.s_m - 2 * demiFenetre_m), z = Math.min(etape.longueur_m, l.s_m + 2 * demiFenetre_m);
+    const long = (ligne: Ligne) => `${etape!.trajectoire(ligne).longueurParcourue(a, z).toFixed(1).replace('.', ',')} m`;
+    set('Longueur des lignes', `sur ${Math.round(z - a)} m : extérieure ${long('exterieure')} · médiane ${long('mediane')} · course ${long('course')}`);
     set('Cap', capDegres(l.cap_rad));
     set('Largeur de chaussée', `${largeurRoute(l.largeurChaussee_m)} + accotements de ${largeurRoute(l.accotement_m)}`);
     set('Lacets', l.enLacets ? 'oui' : 'non');
@@ -275,6 +285,8 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
   function dessinerLoupe(c: Couleurs): void {
     const { ctx, w, h } = preparer(loupe);
     if (!etape) return;
+    const echelle = ECHELLES_LOUPE_M[Number(selLoupe.value)] ?? ECHELLES_LOUPE_M[0];
+    const DEMI_LOUPE_M = echelle.demi_m;
     const l = etape.lire(s_m);
     const k = w / (2 * DEMI_LOUPE_M); // pixels par mètre
     const X = (x: number) => w / 2 + (x - l.x_m) * k, Y = (y: number) => h / 2 - (y - l.y_m) * k;
@@ -300,6 +312,14 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
     };
     trait(gauches, c.marquage, 1.2); trait(droites, c.marquage, 1.2);
     trait(axe, c.marquage, 1, [8, 10]);
+    if (cocheLignes.checked) {
+      for (const [ligne, couleur] of [['exterieure', c.exterieure], ['course', c.course]] as const) {
+        const tr = etape.trajectoire(ligne);
+        const pts: [number, number][] = [];
+        for (let s = s0; s <= s1 + 1e-9; s += 2) { const sc = Math.min(s, etape.longueur_m); const q = etape.versMonde(sc, tr.decalage(sc)); pts.push([X(q.x_m), Y(q.y_m)]); }
+        trait(pts, couleur, 2.5);
+      }
+    }
     // curseur au centre, avec le sens de la marche
     const cx = w / 2, cy = h / 2, a = -l.cap_rad;
     ctx.fillStyle = c.accent; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 2 * Math.PI); ctx.fill();
@@ -307,7 +327,7 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
     ctx.lineTo(cx + 18 * Math.cos(a), cy + 18 * Math.sin(a)); ctx.stroke();
     // échelle de la loupe : 50 m
     ctx.strokeStyle = c.texte; ctx.fillStyle = c.texte; ctx.lineWidth = 2; ctx.font = '11px system-ui, sans-serif';
-    ctx.beginPath(); ctx.moveTo(10, h - 12); ctx.lineTo(10 + 50 * k, h - 12); ctx.stroke(); ctx.fillText('50 m', 10 + 50 * k + 6, h - 8);
+    ctx.beginPath(); ctx.moveTo(10, h - 12); ctx.lineTo(10 + echelle.repere_m * k, h - 12); ctx.stroke(); ctx.fillText(`${echelle.repere_m} m`, 10 + echelle.repere_m * k + 6, h - 8);
     ctx.fillStyle = c.discret; ctx.fillText('nord ↑', w - 48, 16);
   }
 
@@ -343,6 +363,8 @@ export function monterVueEtape(parent: HTMLElement): VueEtape {
     placer(ech.s_m[meilleur] as number);
   });
   curseur.addEventListener('input', () => placer(Number(curseur.value)));
+  cocheLignes.addEventListener('change', () => { sale = true; });
+  selLoupe.addEventListener('change', () => { sale = true; });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const km = Math.min(KM_MAX, Math.max(KM_MIN, Math.round(Number(inKm.value) || DEFAUT.km)));

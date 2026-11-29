@@ -1,13 +1,13 @@
 import {
-  ACCOTEMENT_M, RAYON_DROITE_M, TYPES_ETAPE, analyserTrace, classePente, creerRoute2D, genererLargeur, genererProfil, genererTrace,
-  type ClassePente, type TypeEtape, type TypeTroncon,
+  ACCOTEMENT_M, RAYON_DROITE_M, TYPES_ETAPE, LIGNES, creerTrajectoire, analyserTrace, classePente, creerRoute2D, genererLargeur, genererProfil, genererTrace,
+  type ClassePente, type TypeEtape, type TypeTroncon, type Ligne, type Trajectoire,
   type Etape, type LectureEtape, type BordsEtape, type ProjectionEtape, type EchantillonsEtape, type BilanEtape, type TronconEtape, type ZoneEtape, type Point2D,
 } from '../monde/index.ts';
 import { creerAlea } from './alea.ts';
 
-export { TYPES_ETAPE };
+export { TYPES_ETAPE, LIGNES };
 export type {
-  ClassePente, TypeEtape, TypeTroncon,
+  ClassePente, TypeEtape, TypeTroncon, Ligne, Trajectoire,
   Etape, LectureEtape, BordsEtape, ProjectionEtape, EchantillonsEtape, BilanEtape, TronconEtape, ZoneEtape, Point2D,
 };
 
@@ -37,7 +37,8 @@ export function creerEtape(graine: number, type: TypeEtape, longueur_m: number):
     zMin = Math.min(zMin, z); zMax = Math.max(zMax, z); wMin = Math.min(wMin, w); wMax = Math.max(wMax, w);
   }
 
-  return {
+  const trajectoires = new Map<Ligne, Trajectoire>();
+  const etape: Etape = {
     graine: g,
     type,
     longueur_m,
@@ -88,5 +89,11 @@ export function creerEtape(graine: number, type: TypeEtape, longueur_m: number):
       }
       return { pas_m, s_m: s, x_m: x, y_m: y, altitude_m: z, classe: c };
     },
+    trajectoire(ligne) {
+      let tr = trajectoires.get(ligne);
+      if (!tr) { tr = creerTrajectoire(etape, ligne); trajectoires.set(ligne, tr); }
+      return tr;
+    },
   };
+  return etape;
 }

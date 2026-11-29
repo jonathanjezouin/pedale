@@ -2,7 +2,7 @@ export type { CoureurReel, EtatMonde } from './etat.ts';
 export { creerMondeTemoin } from './temoin.ts';
 export { observer } from './observation.ts';
 export { appliquerPhysique } from './physique.ts';
-export { PHYSIQUE, EXPLOSION, FOND, ETAPE_TEMOIN, VENT_CALME } from './parametres.ts';
+export { PHYSIQUE, EXPLOSION, FOND, TRAJECTOIRE, ETAPE_TEMOIN, VENT_CALME } from './parametres.ts';
 export { creerRoute } from './route.ts';
 export type { SegmentRoute, DepartRoute, Vecteur, PointRoute, Route } from './route.ts';
 export { genererTrace } from './generation.ts';
@@ -25,3 +25,5 @@ export type { Etape, LectureEtape, BordsEtape, ProjectionEtape, EchantillonsEtap
 export { airRelatif } from './vent.ts';
 export type { VentReel, AirRelatif } from './vent.ts';
 export { poidsIntensite, usureFond_j, seuilEffectif_w } from './fond.ts';
+export { creerTrajectoire, LIGNES } from './trajectoire.ts';
+export type { Trajectoire, Ligne, ParametresTrajectoire } from './trajectoire.ts';

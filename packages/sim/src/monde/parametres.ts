@@ -55,3 +55,26 @@ export const OBSERVATION = {
   distancesRoute_m: [0, 10, 50, 100, 200], // où la route est échantillonnée ; 0 = sous le coureur (pente, largeur ici)
   visibilite_m: 150, // distance max à laquelle un autre coureur est vu
 } as const;
+
+/**
+ * Trajectoire : le décalage latéral d(s) qu'un coureur suit sur la chaussée (UF 3.5).
+ * Chaque ligne est une cible (côté extérieur, centre, ou « course » : extérieur à l'entrée, intérieur au milieu du virage, extérieur à la sortie)
+ * lissée par un noyau gaussien dont l'échelle se déduit des bornes de pente et de courbure du décalage : ces bornes sont tenues par construction.
+ */
+export const TRAJECTOIRE = {
+  pas_m: 2, // pas d'échantillonnage de d(s) ; très inférieur à l'échelle de lissage (plusieurs dizaines de mètres)
+  margeBord_m: 0.75, // le coureur reste à au moins 0,75 m du bord de la chaussée (guidon et épaules, marge de sécurité)
+  penteMax_ratio: 0.05, // |d′| ≤ 5 cm de décalage par mètre : 1 m/s de vitesse latérale à 20 m/s, la limite de la physique
+  courbureDecalageMax_par_m: 0.003, // |d″| ≤ 0,003 m⁻¹ : accélération latérale du décalage de 1,2 m/s² à 20 m/s (72 km/h)
+  courbureNegligeable_par_m: 1 / 3000, // en deçà (rayon > 3 km), le virage est une droite : aucune ligne à choisir
+  courbureComplete_par_m: 1 / 300, // au-delà (rayon < 300 m), le virage appelle toute l'amplitude de la ligne ; entre les deux, proportionnellement
+  // Ligne de course, en part de la longueur du virage : le coureur prépare le virage à l'extérieur (avant l'entrée), reste à l'extérieur jusqu'à 5 %
+  // du virage, rentre en douceur jusqu'à 20 % (apex tenu jusqu'à 80 %), puis ressort à l'extérieur, symétriquement.
+  // Valeurs choisies en comparant des formes sur 146 virages réels (voir chantiers.md, UF 3.5) : cette forme est la plus rapide que la médiane dans tous.
+  anticipationLigneCourse_ratio: 0.1, // longueur de route, avant l'entrée et après la sortie, où il se place à l'extérieur
+  anticipationLigneCourseMax_m: 80, // plafond de cette longueur (un très long virage n'appelle pas 300 m de préparation)
+  exterieurEntreeLigneCourse_ratio: 0.05,
+  apexLigneCourse_ratio: 0.2,
+  securiteEchelle_ratio: 1.05, // marge sur l'échelle de lissage (noyau tronqué et échantillonné)
+  noyauEcartsTypes: 4, // le noyau gaussien est tronqué à ± 4 écarts types
+} as const;
