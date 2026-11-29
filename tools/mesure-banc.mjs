@@ -270,6 +270,43 @@ console.log('\n10. Thème sombre et écran étroit');
   await etroit.context().close();
 }
 
+// ── 10 bis. la ligne suivie et la vitesse de sécurité (UF 3.6) ──────────────────────────────────────────────────────────
+console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
+{
+  const arrivees = {};
+  for (const ligne of ['exterieure', 'mediane', 'course']) {
+    const page = await ouvrir(`?type=vallonne&km=30&graine=4&p=300&k=64&l=${ligne}`);
+    await simuler(page, 3 * 3600);
+    const e = await etat(page); const statut = await page.textContent('.banc-statut');
+    arrivees[ligne] = { t: e.t_s, arrive: e.arrive, statut, reglage: e.reglages.ligne };
+    await page.context().close();
+  }
+  const t = (l) => arrivees[l].t;
+  verdict('la ligne choisie change le temps d\'arrivée : course < médiane < extérieure', Object.values(arrivees).every((a) => a.arrive) && t('course') < t('mediane') && t('mediane') < t('exterieure'),
+    `30 km vallonnés à 300 W : extérieure ${t('exterieure').toFixed(1)} s, médiane ${t('mediane').toFixed(1)} s, course ${t('course').toFixed(1)} s (course −${(t('mediane') - t('course')).toFixed(1)} s, extérieure +${(t('exterieure') - t('mediane')).toFixed(1)} s)`);
+  verdict('le statut d\'arrivée nomme la ligne', arrivees.course.statut.includes('« de course »') && arrivees.exterieure.statut.includes('« extérieure »') && arrivees.mediane.reglage === 'mediane', `« ${arrivees.course.statut.slice(0, 70)}… »`);
+
+  const page = await ouvrir('?type=montagne&km=40&graine=3&p=450&k=64&l=course');
+  await simuler(page, 1500); await page.waitForTimeout(200);
+  const r = await page.evaluate(() => {
+    const pts = window.__banc.echantillons();
+    return { n: pts.length, depasse: Math.max(...pts.map((p) => p.vitesse_m_s - p.limite_m_s)), min: Math.min(...pts.map((p) => p.limite_m_s)), droite: pts.filter((p) => p.limite_m_s > 24.99).length, lecture: window.__banc.lecture()['Limite de sécurité'] };
+  });
+  verdict('la vitesse ne dépasse jamais la limite de sécurité, et la limite baisse dans les virages', r.depasse <= 1e-9 && r.min < 12 && r.droite > 10, `${r.n} points : dépassement maximal ${r.depasse.toExponential(1)} m/s ; limite minimale ${(r.min * 3.6).toFixed(0)} km/h ; ${r.droite} points sans limite (lignes droites) ; lecture « ${r.lecture} »`);
+  // la limite est dessinée (trait pointillé gris dans le panneau de vitesse) : pixels de la couleur « discret » dans le panneau
+  const px = await page.evaluate(() => {
+    const cv = document.querySelector('canvas.cv-courbes'); const g = window.__banc.geometrie(); const pal = window.__banc.couleurs(); const ctx = cv.getContext('2d');
+    const m = pal.discret.match(/#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i); const c = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+    const p = g.panneaux.find((x) => x.cle === 'vitesse'); const dpr = cv.width / cv.clientWidth;
+    const d = ctx.getImageData(Math.round(g.x0 * dpr), Math.round((p.top - 4) * dpr), Math.round((g.x1 - g.x0) * dpr), Math.round((p.hauteur + 8) * dpr)).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - c[0]) + Math.abs(d[i + 1] - c[1]) + Math.abs(d[i + 2] - c[2]) < 24) n++;
+    return n;
+  });
+  verdict('la limite de sécurité est dessinée dans le panneau de vitesse', px > 150, `${px} pixels de la couleur de la limite dans le panneau (hors grille et légende)`);
+  if (captures) await page.screenshot({ path: 'docs/captures/uf-3-6-banc-course.png', fullPage: true });
+  await page.context().close();
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');

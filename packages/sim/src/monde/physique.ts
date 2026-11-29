@@ -2,10 +2,21 @@ import type { CoureurReel, EtatMonde } from './etat.ts';
 import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
 import { seuilEffectif_w, usureFond_j } from './fond.ts';
-import { EXPLOSION, PHYSIQUE } from './parametres.ts';
+import { EXPLOSION, PHYSIQUE, VIRAGE } from './parametres.ts';
+import { vitesseSecurite_m_s } from './securite.ts';
 import { airRelatif, type VentReel } from './vent.ts';
 
 const borner = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
+
+/**
+ * Avancement de l'abscisse `s` pendant un pas (UF 3.6). La vitesse du coureur est celle de son trajet réel : en un pas il parcourt `v·dt` de route.
+ * Dans le repère (s, d), un déplacement de longueur ℓ qui change le décalage de Δd fait avancer s de √(ℓ² − Δd²) / (1 − κ·d) :
+ * à l'extérieur d'un virage (1 − κ·d > 1) il faut plus de route pour la même abscisse ; à l'intérieur, moins ; et changer de ligne coûte de l'avancement.
+ */
+function avancementAbscisse_m(vitesse_m_s: number, dt_s: number, dDecalage_m: number, courbure_rad_m: number, decalageMoyen_m: number): number {
+  const parcouru_m = vitesse_m_s * dt_s;
+  return Math.sqrt(Math.max(0, parcouru_m * parcouru_m - dDecalage_m * dDecalage_m)) / Math.max(1 - courbure_rad_m * decalageMoyen_m, 0.05);
+}
 
 /**
  * Puissance vers vitesse (UF 3.2). Le coureur fournit la puissance P à la roue ; le bilan des forces le long de la route est :
@@ -40,19 +51,32 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
   const freinage_N = frein * c.masse_kg * PHYSIQUE.gravite_m_s2 * 0.5;
   const acceleration_m_s2 = (force_N - pesanteur_N - roulement_N - trainee_N - freinage_N) / c.masse_kg;
 
-  const vitesse_m_s = borner(v + acceleration_m_s2 * dt_s, 0, PHYSIQUE.vitesseMax_m_s);
+  const vitesseProvisoire_m_s = borner(v + acceleration_m_s2 * dt_s, 0, PHYSIQUE.vitesseMax_m_s);
 
   // Le décalage latéral reste sur la chaussée, dont la largeur varie avec l'abscisse : on borne à la largeur d'arrivée.
-  const s_m = c.position.s_m + vitesse_m_s * dt_s;
-  const demiChaussee_m = etape.demiChaussee(Math.min(s_m, etape.longueur_m));
-  const cibleD_m = borner(cmd?.positionLateraleVisee_m ?? c.position.d_m, -demiChaussee_m, demiChaussee_m);
+  const sApproche_m = c.position.s_m + vitesseProvisoire_m_s * dt_s;
+  const demiChausseeProvisoire_m = etape.demiChaussee(Math.min(sApproche_m, etape.longueur_m));
+  const cibleD_m = borner(cmd?.positionLateraleVisee_m ?? c.position.d_m, -demiChausseeProvisoire_m, demiChausseeProvisoire_m);
   const deplacementMax_m = PHYSIQUE.vitesseLateraleMax_m_s * dt_s;
-  const d_m = borner(c.position.d_m + borner(cibleD_m - c.position.d_m, -deplacementMax_m, deplacementMax_m), -demiChaussee_m, demiChaussee_m);
+  const dProvisoire_m = borner(c.position.d_m + borner(cibleD_m - c.position.d_m, -deplacementMax_m, deplacementMax_m), -demiChausseeProvisoire_m, demiChausseeProvisoire_m);
+  const dDecalage_m = dProvisoire_m - c.position.d_m;
+  const decalageMoyen_m = (dProvisoire_m + c.position.d_m) / 2;
+  const sProvisoire_m = c.position.s_m + avancementAbscisse_m(vitesseProvisoire_m_s, dt_s, dDecalage_m, ici.courbure_rad_m, decalageMoyen_m);
+
+  // Sécurité en virage (UF 3.6) : au-delà de la vitesse de sécurité à l'endroit où il arrive, le coureur freine, aussi fort que son corps le permet mais pas plus.
+  const limiteVirage_m_s = vitesseSecurite_m_s(etape, Math.min(sProvisoire_m, etape.longueur_m), dProvisoire_m, vitesseProvisoire_m_s);
+  const vitesse_m_s = vitesseProvisoire_m_s > limiteVirage_m_s
+    ? Math.max(limiteVirage_m_s, v - VIRAGE.freinageMaximal_m_s2 * dt_s, 0)
+    : vitesseProvisoire_m_s;
+  const s_m = c.position.s_m + avancementAbscisse_m(vitesse_m_s, dt_s, dDecalage_m, ici.courbure_rad_m, decalageMoyen_m);
+  const demiChaussee_m = etape.demiChaussee(Math.min(s_m, etape.longueur_m));
+  const d_m = borner(dProvisoire_m, -demiChaussee_m, demiChaussee_m);
 
   return {
     ...c,
     position: { ...c.position, s_m, d_m },
     vitesse_m_s,
+    limiteVirage_m_s,
     puissanceDelivree_w: puissance_w,
     explosion_j,
     travail_j: c.travail_j + puissance_w * dt_s,

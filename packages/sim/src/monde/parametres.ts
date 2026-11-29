@@ -78,3 +78,17 @@ export const TRAJECTOIRE = {
   securiteEchelle_ratio: 1.05, // marge sur l'échelle de lissage (noyau tronqué et échantillonné)
   noyauEcartsTypes: 4, // le noyau gaussien est tronqué à ± 4 écarts types
 } as const;
+
+/**
+ * Virages : la vitesse de sécurité (UF 3.6). Le coureur ne dépasse jamais la vitesse que lui permet l'accélération latérale qu'il s'autorise (la prudence)
+ * sur le rayon qu'il décrit, et il freine à l'avance pour y arriver. L'adhérence est ce que la route tient : la sortie de chaussée commence au-delà.
+ */
+export const VIRAGE = {
+  accelerationLateralePrudence_m_s2: 3.0, // ≈ 0,3 g, environ 17° d'inclinaison : un rayon de 20 m (lacet) se prend à 28 km/h, 100 m à 62 km/h
+  accelerationLateraleAdherence_m_s2: 4.5, // ≈ 0,46 g, environ 25° d'inclinaison, sur route sèche ; la marge couvre ce que la limite de prudence néglige
+  freinageAnticipe_m_s2: 3.5, // freinage avec lequel le coureur prépare un ralentissement : lisse, avant le virage
+  freinageMaximal_m_s2: 6.0, // freinage maximal, sec : la physique ne ralentit jamais plus vite
+  pasAnticipation_m: 5, // la route devant est examinée tous les 5 m
+  margeAnticipation_m: 10, // distance ajoutée à la distance de freinage pour regarder devant
+  anticipationMax_m: 250, // on ne regarde jamais plus loin
+} as const;

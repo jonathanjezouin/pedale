@@ -19,6 +19,8 @@ export interface Instantane {
     readonly travail_j: number;
     /** Seuil soutenable du moment (le seuil nominal, abaissé par le fond) : pour les diagnostics, pas pour un coureur. */
     readonly seuil_w: number;
+    /** Vitesse de sécurité du moment (UF 3.6) : la plus haute vitesse que la route devant permet au coureur, avec ce qu'il lui faut pour ralentir à temps. */
+    readonly limite_m_s: number;
   }[];
 }
 
@@ -78,6 +80,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         explosion_ratio: c.explosion_j / c.explosionMax_j,
         travail_j: c.travail_j,
         seuil_w: seuilEffectif_w(c),
+        limite_m_s: c.limiteVirage_m_s,
       })),
     }),
   };

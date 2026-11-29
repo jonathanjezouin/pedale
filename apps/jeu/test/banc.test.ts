@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
-  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
+import { LIGNES } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 
 // UF 3.4 — Banc d'essai : mémoire bornée des courbes, réglages de l'essai, mise en forme.
 
 const point = (t_s: number, s_m = t_s * 10): Echantillon => ({
-  t_s, s_m, vitesse_m_s: 10, puissance_w: 250, seuil_w: 280, explosion_ratio: 1, fond_ratio: 1, travail_j: 250 * t_s, altitude_m: 100, pente_ratio: 0,
+  t_s, s_m, vitesse_m_s: 10, puissance_w: 250, seuil_w: 280, limite_m_s: 25, explosion_ratio: 1, fond_ratio: 1, travail_j: 250 * t_s, altitude_m: 100, pente_ratio: 0,
 });
 const n = (s: string): string => s.replace(/[  ]/g, ' ');
 
@@ -105,13 +106,24 @@ describe('banc d’essai : réglages de l’essai', () => {
     expect(normaliser({})).toEqual(REGLAGES_DEFAUT);
   });
 
-  it('adresse : aller-retour exact, pour chaque multiplicateur et chaque direction', () => {
+  it('adresse : aller-retour exact, pour chaque multiplicateur, chaque direction et chaque ligne', () => {
     for (const k of MULTIPLICATEURS) {
       for (const d of DIRECTIONS_VENT) {
-        const r = normaliser({ type: 'montagne', km: 120, graine: 77, ventKmh: 25, direction: d.cle, puissance_w: 315, multiplicateur: k });
-        expect(lireReglages(ecrireReglages(r))).toEqual(r);
+        for (const ligne of LIGNES) {
+          const r = normaliser({ type: 'montagne', km: 120, graine: 77, ventKmh: 25, direction: d.cle, puissance_w: 315, multiplicateur: k, ligne });
+          expect(lireReglages(ecrireReglages(r))).toEqual(r);
+        }
       }
     }
+  });
+
+  it('la ligne : médiane par défaut ; une ligne inconnue (dans l’adresse ou ailleurs) redevient la médiane ; les trois lignes ont un nom lisible', () => {
+    expect(REGLAGES_DEFAUT.ligne).toBe('mediane');
+    expect(lireReglages('#banc?l=course').ligne).toBe('course');
+    expect(lireReglages('#banc?l=exterieure').ligne).toBe('exterieure');
+    expect(lireReglages('#banc?l=zigzag').ligne).toBe('mediane');
+    expect(normaliser({ ligne: 'zigzag' as never }).ligne).toBe('mediane');
+    expect(LIGNES.map((l) => NOMS_LIGNE[l])).toEqual(['Extérieure', 'Médiane', 'De course']);
   });
 
   it('adresse vide, partielle ou abîmée : réglages par défaut, sans erreur', () => {

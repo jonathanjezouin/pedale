@@ -66,7 +66,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
   canvas.style.width = '100%';
   canvas.style.height = `${HAUTEUR_TOTALE}px`;
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Courbes de l\'essai selon la distance : altitude, vitesse, puissance et seuil, explosion et fond. Flèches gauche et droite : lire les valeurs ; un tableau suit.');
+  canvas.setAttribute('aria-label', 'Courbes de l\'essai selon la distance : altitude, vitesse et limite de sécurité, puissance et seuil, explosion et fond. Flèches gauche et droite : lire les valeurs ; un tableau suit.');
   const info = el('div', 'courbes-info');
   info.hidden = true;
   info.setAttribute('role', 'status');
@@ -174,6 +174,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         ctx.beginPath(); ctx.moveTo(lx, top - 12); ctx.lineTo(lx + 16, top - 12); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = c.discret; ctx.fillText(texte, lx + 22, top - 12); lx += 22 + ctx.measureText(texte).width + 14;
       };
+      if (pan.cle === 'vitesse') { cle(c.vitesse, 'vitesse', false); cle(c.discret, 'limite de sécurité (zone grisée : interdite)', true); }
       if (pan.cle === 'puissance') { cle(c.puissance, 'délivrée', false); cle(c.discret, 'seuil du moment', true); }
       if (pan.cle === 'reserves') { cle(c.explosion, 'explosion', false); cle(c.fond, 'fond', false); }
 
@@ -200,6 +201,15 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         ctx.stroke();
         ligne(c.texte, (e) => e.altitude_m, 2);
       } else if (pan.cle === 'vitesse') {
+        // La limite de sécurité est un plafond : plafonnée au haut du graphique en ligne droite, elle plonge en encoche dans chaque virage ; la zone interdite au-dessus est teintée.
+        if (pts.length > 0) {
+          const haut = (e: Echantillon): number => Y(Math.min(e.limite_m_s * 3.6, dom.max));
+          ctx.beginPath(); ctx.moveTo(X((pts[0] as Echantillon).s_m), top - 4);
+          pts.forEach((e) => ctx.lineTo(X(e.s_m), haut(e)));
+          ctx.lineTo(X((pts[pts.length - 1] as Echantillon).s_m), top - 4); ctx.closePath();
+          ctx.fillStyle = c.discret; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        ligne(c.discret, (e) => Math.min(e.limite_m_s * 3.6, dom.max), 1.5, true);
         ligne(c.vitesse, (e) => e.vitesse_m_s * 3.6);
       } else if (pan.cle === 'puissance') {
         ligne(c.discret, (e) => e.seuil_w, 2, true);
@@ -219,7 +229,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
       const cible = survol !== null ? (d.serie.lire(survol) ?? dernier) : dernier;
       if (cible) {
         if (pan.cle === 'altitude') marque(cible, cible.altitude_m, c.accent);
-        else if (pan.cle === 'vitesse') marque(cible, cible.vitesse_m_s * 3.6, c.vitesse);
+        else if (pan.cle === 'vitesse') { if (cible.limite_m_s * 3.6 < dom.max) marque(cible, cible.limite_m_s * 3.6, c.discret); marque(cible, cible.vitesse_m_s * 3.6, c.vitesse); }
         else if (pan.cle === 'puissance') { marque(cible, cible.seuil_w, c.discret); marque(cible, cible.puissance_w, c.puissance); }
         else { marque(cible, cible.fond_ratio * 100, c.fond); marque(cible, cible.explosion_ratio * 100, c.explosion); }
       }
@@ -273,6 +283,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
       l.append(cle, v, n); info.append(l);
     };
     ligne(c.vitesse, false, 'vitesse', kmh(e.vitesse_m_s));
+    ligne(c.discret, true, 'limite de sécurité', e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s));
     ligne(c.puissance, false, 'puissance', watts(e.puissance_w));
     ligne(c.discret, true, 'seuil du moment', watts(e.seuil_w));
     ligne(c.explosion, false, 'explosion', pourcent(e.explosion_ratio));
@@ -314,7 +325,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { sale = true; });
 
   // — tableau de valeurs (toujours disponible : rien n'est réservé à l'infobulle) —
-  const ENTETES = ['Distance', 'Temps', 'Vitesse', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Altitude', 'Pente'];
+  const ENTETES = ['Distance', 'Temps', 'Vitesse', 'Limite', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Altitude', 'Pente'];
   function remplirTableau(): void {
     tableauSale = false;
     const d = donnees;
@@ -328,7 +339,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
       const e = d?.serie.lire(lignes === 1 ? 0 : Math.round((k * (n - 1)) / (lignes - 1)));
       if (!e) continue;
       const l = el('tr');
-      for (const v of [positionKm(e.s_m), duree(e.t_s), kmh(e.vitesse_m_s), watts(e.puissance_w), watts(e.seuil_w), pourcent(e.explosion_ratio), pourcent(e.fond_ratio), altitude(e.altitude_m), penteSignee(e.pente_ratio)]) l.append(el('td', undefined, v));
+      for (const v of [positionKm(e.s_m), duree(e.t_s), kmh(e.vitesse_m_s), e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s), watts(e.puissance_w), watts(e.seuil_w), pourcent(e.explosion_ratio), pourcent(e.fond_ratio), altitude(e.altitude_m), penteSignee(e.pente_ratio)]) l.append(el('td', undefined, v));
       tbody.append(l);
     }
     tableau.replaceChildren(thead, tbody);
