@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
   DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
@@ -158,5 +159,51 @@ describe('banc d’essai : mise en forme', () => {
     expect(arrondiHaut(61, 10)).toBe(70);
     expect(arrondiHaut(60, 10)).toBe(60);
     expect(arrondiHaut(0.1, 100)).toBe(100);
+  });
+});
+
+describe('banc d’essai : fluidité du mouvement (interpolation entre deux pas)', () => {
+  const PAS = 0.25;
+
+  it('part du pas précédent et arrive au pas courant, sans jamais sortir de l’intervalle', () => {
+    expect(positionAffichee(100, 102.5, 0, PAS, false)).toBe(100);
+    expect(positionAffichee(100, 102.5, PAS, PAS, false)).toBe(102.5);
+    expect(positionAffichee(100, 102.5, PAS / 2, PAS, false)).toBeCloseTo(101.25, 12);
+    expect(positionAffichee(100, 102.5, 3, PAS, false)).toBe(102.5); // jamais au-delà du pas courant : on n'extrapole pas
+    expect(positionAffichee(100, 102.5, -1, PAS, false)).toBe(100);
+  });
+
+  it('à l’arrêt (pause, arrivée), on montre l’état exact du dernier pas', () => {
+    expect(positionAffichee(100, 102.5, 0.1, PAS, true)).toBe(102.5);
+    expect(positionAffichee(100, 102.5, 0.1, 0, false)).toBe(102.5);
+  });
+
+  it('à ×1 (17 ms par image), la position affichée avance à chaque image ; sans interpolation, elle ne bougeait qu’une image sur quinze', () => {
+    const image_s = 1 / 60, v = 11; // 40 km/h
+    let accumule = 0, prec = 0, cour = 0, vue = 0;
+    const avances: number[] = [], brutes: number[] = [];
+    let dernierBrut = 0;
+    for (let i = 0; i < 600; i++) {
+      accumule += image_s;
+      while (accumule >= PAS) { accumule -= PAS; prec = cour; cour += v * PAS; }
+      const nouvelle = positionAffichee(prec, cour, accumule, PAS, false);
+      if (i > 30) { avances.push(nouvelle - vue); brutes.push(cour - dernierBrut); }
+      vue = nouvelle; dernierBrut = cour;
+    }
+    const moyenne = avances.reduce((a, b) => a + b, 0) / avances.length;
+    expect(Math.min(...avances)).toBeGreaterThan(0.5 * moyenne); // aucune image immobile, aucun saut
+    expect(Math.max(...avances)).toBeLessThan(1.5 * moyenne);
+    expect(brutes.filter((x) => x === 0).length / brutes.length).toBeGreaterThan(0.8); // témoin : sans interpolation, plus de 80 % d'images immobiles
+  });
+
+  it('la position affichée ne recule jamais', () => {
+    let accumule = 0, prec = 0, cour = 0, vue = 0;
+    for (let i = 0; i < 2_000; i++) {
+      accumule += 0.0173;
+      while (accumule >= PAS) { accumule -= PAS; prec = cour; cour += 3 * PAS + (i % 7) * 0.01; }
+      const nouvelle = positionAffichee(prec, cour, accumule, PAS, false);
+      expect(nouvelle).toBeGreaterThanOrEqual(vue - 1e-9);
+      vue = nouvelle;
+    }
   });
 });

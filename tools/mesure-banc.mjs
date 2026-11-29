@@ -228,6 +228,29 @@ console.log('\n9. Fluidité en temps réel (rien n\'est simulé « d\'avance » 
   verdict('mémoire des courbes bornée', pireSerie <= capacite, `${pireSerie} points au plus, capacité ${capacite}`);
 }
 
+// ── 9 bis. fluidité du mouvement : la position dessinée avance à chaque image, même à ×1 ─────────────────────────────────
+console.log('\n9 bis. Fluidité du mouvement du coureur (position réellement dessinée, image par image)');
+{
+  const duree = rapide ? 3 : 5;
+  const lignes = [];
+  let pire = { arrets: 0, ecart: 0 };
+  for (const k of [1, 4, 16, 64]) {
+    const page = await ouvrir(`?type=plaine&km=250&graine=2&p=250&k=${k}`);
+    await page.evaluate(() => { window.__fluide = { s: [], on: true }; const f = () => { if (window.__fluide.on) { window.__fluide.s.push(window.__banc.positionAffichee()); requestAnimationFrame(f); } }; requestAnimationFrame(f); window.__banc.pause(false); });
+    await page.waitForTimeout(duree * 1000);
+    const s = await page.evaluate(() => { window.__fluide.on = false; return window.__fluide.s; });
+    const inc = s.slice(1).map((x, i) => x - s[i]).slice(20);
+    const moy = inc.reduce((a, b) => a + b, 0) / inc.length; // avance moyenne par image : la référence (la médiane vaut 0 quand le mouvement est saccadé)
+    const arrets = inc.filter((x) => x < 0.25 * moy).length / inc.length; // images où le coureur « n'a presque pas bougé »
+    const ecart = Math.max(...inc) / moy;
+    lignes.push(`×${k} : ${inc.length} images, avance moyenne ${moy.toFixed(3)} m/image, ${(100 * arrets).toFixed(0)} % d'images presque immobiles, plus grand saut = ${ecart.toFixed(1)} × la moyenne`);
+    pire = { arrets: Math.max(pire.arrets, arrets), ecart: Math.max(pire.ecart, ecart) };
+    await page.context().close();
+  }
+  for (const l of lignes) console.log('    ' + l);
+  verdict('mouvement continu à toutes les vitesses (×1, ×4, ×16, ×64)', pire.arrets <= 0.03 && pire.ecart <= 2, `au plus ${(100 * pire.arrets).toFixed(0)} % d'images presque immobiles, plus grand saut ${pire.ecart.toFixed(1)} × la moyenne`);
+}
+
 // ── 10. thème sombre et petit écran ──────────────────────────────────────────────────────────────────────────────────────
 console.log('\n10. Thème sombre et écran étroit');
 {

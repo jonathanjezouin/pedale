@@ -8,6 +8,7 @@ import { Rendu } from '../defilement/rendu.ts';
 import {
   altitude, duree, kmh, NOMS_TYPE_ETAPE, penteSignee, pourcent, positionKm, ventRessentiLisible, watts,
 } from '../format.ts';
+import { positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
   DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, PUISSANCE_MAX_W, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
@@ -19,8 +20,6 @@ const COUREUR = 'temoin';
 const ZOOM_SCENE_PX_M = 6;
 /** Au plus ce nombre de pas de simulation par image : au-delà, on ralentit plutôt que de figer l'écran. */
 const PAS_MAX_PAR_IMAGE = 4_000;
-/** Au-delà de ce multiplicateur, la scène (qui défile trop vite pour être lue) n'est redessinée que 5 fois par seconde. */
-const MULTIPLICATEUR_SCENE_FLUIDE = 64;
 
 /** Résultat d'une mesure : l'état lu à un instant, pour les contrôles automatiques. */
 export interface EtatBanc {
@@ -104,6 +103,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let rendu: Rendu | null = null;
   const serie = new Serie();
   let dernierInst: Instantane | null = null;
+  /** Position avant le dernier pas de simulation : sert à interpoler l'affichage (voir `affichage.ts`). */
+  let sPrecedent = 0;
   let dernierPercu: Percu | null = null;
   let puissance_w = reglages.puissance_w;
   let enPause = false;
@@ -112,7 +113,6 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let dernierT: number | null = null;
   let accumule_s = 0;
   let derniereLecture = 0;
-  let derniereScene = 0;
 
   const pilote = (entree: { readonly percu: Percu }): Commandes => {
     dernierPercu = entree.percu;
@@ -145,9 +145,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const etape = sim.etape;
     const ech = etape.echantillonner(Math.max(20, etape.longueur_m / 1500));
     serie.vider();
-    arrive = false; enPause = false; accumule_s = 0; dernierT = null; derniereLecture = 0; derniereScene = 0;
+    arrive = false; enPause = false; accumule_s = 0; dernierT = null; derniereLecture = 0;
     bPause.textContent = 'Pause'; bPause.disabled = false; statut.textContent = '';
     dernierInst = instantane();
+    sPrecedent = dernierInst.coureurs[0]?.s_m ?? 0;
     serie.ajouter(echantillon(dernierInst), true);
     graphiques.definir({ serie, longueur_m: etape.longueur_m, profil: { s_m: ech.s_m, altitude_m: ech.altitude_m } });
     rendu = new Rendu(cvScene, etape, {
@@ -202,6 +203,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     if (n > plafond) n = plafond; // on ralentit plutôt que de figer l'écran (le temps en trop est abandonné, pas rattrapé)
     const longueur = sim.etape.longueur_m;
     for (let k = 0; k < n; k++) {
+      sPrecedent = dernierInst?.coureurs[0]?.s_m ?? 0;
       sim.avancer(1);
       const i = instantane();
       dernierInst = i;
@@ -245,11 +247,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 
-  function dessinerScene(maintenant: number): void {
+  let sAffichee = 0;
+  function dessinerScene(): void {
     if (!rendu || !dernierInst) return;
-    if (reglages.multiplicateur > MULTIPLICATEUR_SCENE_FLUIDE && maintenant - derniereScene < 200) return;
-    derniereScene = maintenant;
-    rendu.dessiner(dernierInst.coureurs[0]?.s_m ?? 0);
+    sAffichee = positionAffichee(sPrecedent, dernierInst.coureurs[0]?.s_m ?? 0, accumule_s, dernierInst.pas_s, enPause || arrive);
+    rendu.dessiner(sAffichee);
   }
 
   function image(t: number): void {
@@ -259,7 +261,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const dt = dernierT === null ? 0 : Math.min((t - dernierT) / 1000, 0.1);
     dernierT = t;
     if (!enPause && !arrive) avancer(dt * reglages.multiplicateur);
-    dessinerScene(t);
+    dessinerScene();
     graphiques.dessiner();
     majLecture();
   }
@@ -286,6 +288,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     /** Fait avancer la simulation de `duree_s` secondes simulées, sans attendre le temps réel (comme le ferait la boucle). */
     simuler(duree_s: number): void { avancer(duree_s, Infinity); graphiques.dessiner(); majLecture(true); },
     echantillons: (): readonly Echantillon[] => serie.tous,
+    /** Position (m) à laquelle la scène a été dessinée à la dernière image. */
+    positionAffichee: (): number => sAffichee,
     couleurs: () => graphiques.couleurs(),
     geometrie: () => graphiques.geometrie(),
     lecture: (): Record<string, string> => Object.fromEntries([...valeurs].map(([k, v]) => [k, v.textContent ?? ''])),
