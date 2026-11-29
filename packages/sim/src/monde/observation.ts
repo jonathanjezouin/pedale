@@ -16,17 +16,21 @@ function trouver(monde: EtatMonde, id: CoureurId): CoureurReel {
  */
 export function observer(monde: EtatMonde, id: CoureurId): Observation {
   const moi = trouver(monde, id);
-  const distanceArrivee_m = Math.max(0, monde.piste.longueur_m - moi.position.s_m);
+  const distanceArrivee_m = Math.max(0, monde.etape.longueur_m - moi.position.s_m);
 
   const routeDevant: EchantillonRoute[] = OBSERVATION.distancesRoute_m
     .filter((devant_m) => devant_m <= distanceArrivee_m)
-    .map((devant_m) => ({
-      devant_m,
-      pente_ratio: 0,
-      courbure_rad_m: 0,
-      demiLargeurGauche_m: monde.piste.demiLargeur_m,
-      demiLargeurDroite_m: monde.piste.demiLargeur_m,
-    }));
+    .map((devant_m) => {
+      const r = monde.etape.lire(Math.min(moi.position.s_m + devant_m, monde.etape.longueur_m));
+      return {
+        devant_m,
+        pente_ratio: r.pente_ratio,
+        courbure_rad_m: r.courbure_rad_m,
+        // Route symétrique autour de l'axe ; la chaussée seule (l'accotement n'est pas une route).
+        demiLargeurGauche_m: r.largeurChaussee_m / 2,
+        demiLargeurDroite_m: r.largeurChaussee_m / 2,
+      };
+    });
 
   const coureursVisibles: CoureurVisible[] = monde.coureurs
     .filter((c) => c.id !== id && Math.abs(c.position.s_m - moi.position.s_m) <= OBSERVATION.visibilite_m)

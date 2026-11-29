@@ -1,7 +1,8 @@
 import type { CoureurId, Pilote } from '../contrats/index.ts';
+import type { Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
-import { creerPartieTemoin, DEPENDANCES_TEMOIN } from './temoin.ts';
+import { creerPartieTemoin, DEPENDANCES_TEMOIN, type ParcoursTemoin } from './temoin.ts';
 
 /** Photo immuable de ce qu'une interface a besoin d'afficher. Elle ne permet d'écrire dans rien. */
 export interface Instantane {
@@ -25,6 +26,8 @@ export interface Simulation {
   /** Avance de `nbPas_n` pas fixes. Le résultat ne dépend pas de la façon dont on découpe les appels. */
   avancer(nbPas_n: number): void;
   readonly journal: JournalTraces;
+  /** La route que court la simulation, en lecture seule. */
+  readonly etape: Etape;
   instantane(): Instantane;
   /** Confie (ou reprend, avec `null`) les décisions d'un coureur à une source externe. */
   definirPilote(coureurId: CoureurId, pilote: Pilote | null): void;
@@ -32,6 +35,8 @@ export interface Simulation {
 
 export interface OptionsSimulation {
   readonly capaciteJournal_n?: number;
+  /** Type et longueur de l'étape (par défaut : celle du coureur témoin). */
+  readonly parcours?: ParcoursTemoin;
   readonly dependances?: Dependances;
   readonly pilotes?: ReadonlyMap<CoureurId, Pilote>;
 }
@@ -39,11 +44,12 @@ export interface OptionsSimulation {
 export function creerSimulation(graine: number, options: OptionsSimulation = {}): Simulation {
   const dep = options.dependances ?? DEPENDANCES_TEMOIN;
   const journal = creerJournal(options.capaciteJournal_n ?? 2000);
-  let partie = creerPartieTemoin(graine);
+  let partie = creerPartieTemoin(graine, options.parcours);
   const pilotes = new Map<CoureurId, Pilote>(options.pilotes ?? dep.pilotes ?? []);
 
   return {
     journal,
+    etape: partie.monde.etape,
     avancer(nbPas_n) {
       for (let i = 0; i < nbPas_n; i++) {
         const r = pas(partie, { ...dep, pilotes });

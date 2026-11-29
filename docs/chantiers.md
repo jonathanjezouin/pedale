@@ -380,7 +380,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 
 | UF | Contenu | Critères repris |
 |---|---|---|
-| **3.1 Le coureur sur la route** | Brancher la route par `creerEtape` à la place de `Piste` : position `(s, d)`, pente, courbure, largeur. Remplir `routeDevant` dans l'Observation. | Branchement noté « à brancher au chantier 3 » dans la note du chantier 2 |
+| **3.1 Le coureur sur la route** *(réalisée)* | Brancher la route par `creerEtape` à la place de `Piste` : position `(s, d)`, pente, courbure, largeur. Remplir `routeDevant` dans l'Observation. | Branchement noté « à brancher au chantier 3 » dans la note du chantier 2 |
 | **3.2 Physique longitudinale** | Puissance vers vitesse : pente, résistances, vent de face, de côté et de dos, plafond en descente. | Vitesses d'équilibre, effet du vent, descente |
 | **3.3a Explosion et sprint** | Réservoir W′ (« explosion ») qui se vide au-dessus du seuil soutenable et se recharge en dessous, sprint borné par une puissance maximale, compteur de travail mécanique. | Explosion, sprint, conservation |
 | **3.3b Fond** | Usure de la journée (« fond ») pondérée par l'intensité, effet progressif sur le seuil soutenable (coefficient réglable à zéro). | Fond, effet du fond |
@@ -389,6 +389,21 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 | **3.6 Vitesse et sécurité en virage** | Vitesse maximale selon la ligne, aucune sortie de chaussée, trois façons de prendre le même virage. | Temps ordonnés, 1 000 routes |
 | **3.7 Choix de la ligne par le coureur** *(jalon 2)* | Le Vouloir choisit sa ligne. Capture de la trajectoire superposée à la route. | Ligne naturelle, capture |
 | **3.8 Estimation du reste à parcourir** *(jalon 3)* | Trois niveaux de connaissance du profil (complet, partiel, aucun), planification de l'effort, erreur d'estimation volontaire, courbe planifiée contre réalisée. | Comparaison sur 100 seeds, effort plus bas avant une montée dure, « garder des forces » puis « lâcher » |
+
+### UF 3.1 — Le coureur sur la route  *(réalisée : `monde/etape.ts` (types), `monde/observation.ts`, `monde/physique.ts`, `moteur/temoin.ts`, `test/route-coureur.test.ts`, 15 tests ; version 0.3.1 ; en attente de la validation du propriétaire)*
+
+La route de l'étape remplace la piste droite du chantier 1. Le monde porte une `Etape` (au lieu de `Piste`), le coureur témoin part au début de l'étape de sa graine (par défaut plaine, 100 km), et l'Observation lit la route.
+
+- [auto] **Même graine, même route** : deux parties de même graine ont la même étape ; deux graines différentes, des étapes différentes ; mêmes traces sur 400 pas.
+- [auto] **`routeDevant` lu dans l'étape** : aux distances 0 (sous le coureur), 10, 50, 100 et 200 m, la pente, la courbure et les demi-largeurs (chaussée seule, sans accotement, de chaque côté) sont exactement ceux de `lire(s + devant)`, en 7 positions et pour les trois types d'étape. Le test vérifie aussi que la route n'est pas triviale (pentes et courbures de signes variés en montagne).
+- [auto] **Arrivée** : `distanceArrivee_m` = longueur de l'étape − `s` ; les échantillons au-delà de l'arrivée sont omis ; à l'arrivée il ne reste que l'échantillon « ici ».
+- [auto] **Rien de plus** n'est exposé : l'Observation n'a que les champs du contrat (ni altitude, ni tracé, ni objet d'étape).
+- [auto] **Sur la chaussée** : en visant le bord de chaque côté pendant 3 000 pas, le décalage `d` reste dans la demi-chaussée locale (largeur variable), et le bord est réellement atteint ; même sur une route factice qui se rétrécit plus vite que le déplacement latéral permis (garde-fou).
+- [auto] **Lecture seule** : l'étape est la même (même objet, mêmes valeurs lues) après 1 000 pas complets ; la pureté du monde (test existant) tient toujours.
+- [visuel] Capture `docs/captures/uf-3-1-panneau-route.png` : le panneau « Pourquoi ? » montre la position `(s, d)`, la pente et la largeur de chaussée sous le coureur, la pente à 200 m.
+- Défauts volontaires attrapés : pente forcée à 0, courbure inversée, largeur doublée, lecture sans décalage `s + devant`, bord pris sur l'accotement, route indépendante de la graine, suppression du garde-fou latéral (un seul survivait au premier essai : le garde-fou, d'où le test dédié).
+
+**Décisions de l'UF.** Les types de lecture d'étape (`Etape`, `LectureEtape`…) vivent dans `monde/etape.ts` pour que l'état du monde puisse porter sa route ; la construction (`creerEtape`) reste dans `moteur/`, seul endroit qui assemble (la façade publique ne change pas). Le coureur est borné à la **chaussée** (l'accotement n'est pas une route ; la sortie de chaussée en virage est l'affaire de l'UF 3.6). La pente n'agit pas encore sur la vitesse : c'est l'UF 3.2. Le cap relatif reste à 0 jusqu'à l'UF 3.5. La simulation accepte `parcours: { type, longueur_m }` et expose `etape` en lecture seule.
 
 ### Critères du chantier entier (à décliner en UF au démarrage)
 
@@ -471,3 +486,4 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 | 2026-11-27 | UF 1.4 | Critères [auto] passés (cadre respecté sur 1 000 tirages, remontée au niveau juste au-dessus, cadences, raisons de chaque niveau dans la trace) | Impossibilité = le cadre ne suffit pas à *tenir* la vitesse visée (pas : la puissance demandée dépasse le plafond) ; seule une impossibilité nouvelle remonte |
 | 2026-11-27 | UF 1.5 | Critères [auto] passés (une trace par décision, perçu et réel côte à côte, mémoire bornée sur 100 000 pas, même trace à ×1, ×10 et ×64). Critère [visuel] : capture `docs/captures/uf-1-5-panneau-pourquoi.png`, validée par le propriétaire | La façade `Simulation` est le seul moyen d'avancer le temps : l'enregistrement des traces ne dépend donc pas de la discipline de l'appelant |
 | 2026-11-27 | UF 1.6 | Critères [auto] passés (un pilote rejouant les Commandes ou les Volontés de l'IA donne exactement la même trajectoire ; la source externe ne reçoit que Perçu et Croyances, y compris quand un état caché change) | Point d'injection après Interpréter ; le type d'entrée du pilote n'a aucun champ pour le monde, donc la garantie est aussi vérifiée par la compilation |
+| 2026-11-29 | UF 3.1 | Critères [auto] passés (234 tests au total, 15 nouveaux ; 7 défauts volontaires attrapés) ; capture du panneau | Types d'étape déplacés dans `monde/`, `architecture.md` renuméroté (chantiers 3 à 7) ; validation du propriétaire en attente |

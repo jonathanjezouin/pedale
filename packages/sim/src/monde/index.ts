@@ -1,8 +1,8 @@
-export type { Piste, CoureurReel, EtatMonde } from './etat.ts';
+export type { CoureurReel, EtatMonde } from './etat.ts';
 export { creerMondeTemoin } from './temoin.ts';
 export { observer } from './observation.ts';
 export { appliquerPhysique } from './physique.ts';
-export { PHYSIQUE } from './parametres.ts';
+export { PHYSIQUE, ETAPE_TEMOIN } from './parametres.ts';
 export { creerRoute } from './route.ts';
 export type { SegmentRoute, DepartRoute, Vecteur, PointRoute, Route } from './route.ts';
 export { genererTrace } from './generation.ts';
@@ -21,3 +21,4 @@ export { creerLargeur, genererLargeur, creerRoute2D } from './route2d.ts';
 export type { Largeur, TronconLargeur, Route2D, PointProjete, BordsRoute, SurfaceRoute } from './route2d.ts';
 export { ACCOTEMENT_M, VARIATION_LARGEUR_MAX_M_PAR_M, PARAMETRES_LARGEUR } from './etapes.ts';
 export type { ParametresLargeur } from './etapes.ts';
+export type { Etape, LectureEtape, BordsEtape, ProjectionEtape, EchantillonsEtape, BilanEtape, TronconEtape, ZoneEtape, Point2D } from './etape.ts';

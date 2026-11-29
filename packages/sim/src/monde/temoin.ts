@@ -1,11 +1,12 @@
 import type { EtatMonde } from './etat.ts';
-import { COUREUR_TEMOIN, PISTE_TEMOIN } from './parametres.ts';
+import type { Etape } from './etape.ts';
+import { COUREUR_TEMOIN } from './parametres.ts';
 
-/** Monde de départ : une piste droite, un coureur témoin à l'arrêt. */
-export function creerMondeTemoin(): EtatMonde {
+/** Monde de départ : le coureur témoin à l'arrêt, au départ de l'étape donnée. */
+export function creerMondeTemoin(etape: Etape): EtatMonde {
   return {
     instant_s: 0,
-    piste: { ...PISTE_TEMOIN },
+    etape,
     coureurs: [
       {
         id: 'temoin',

@@ -70,7 +70,14 @@ export const valeurVisee = valeurDeGrandeur;
 
 function scene(o: Observation | Percu): string[] {
   const c = o.corps;
+  const ici = o.routeDevant[0];
+  const loin = o.routeDevant[o.routeDevant.length - 1];
+  const route = ici && loin
+    ? `route : ici pente ${nf(ici.pente_ratio * 100, 1)} %, chaussée ${largeurRoute(ici.demiLargeurGauche_m + ici.demiLargeurDroite_m)} ; à ${distance(loin.devant_m)} pente ${nf(loin.pente_ratio * 100, 1)} %`
+    : 'route : rien devant';
   return [
+    `position ${distance(o.position.s_m)} le long de la route, décalage ${distance(o.position.d_m)}`,
+    route,
     `vitesse ${kmh(c.vitesse_m_s)} · puissance ${watts(c.puissanceDelivree_w)}`,
     `réserve de fond ${pourcent(c.reserveLongue_ratio)} · réserve courte ${pourcent(c.reserveCourte_ratio)}`,
     `arrivée dans ${distance(o.distanceArrivee_m)} · ${o.routeDevant.length} points de route visibles · ${o.coureursVisibles.length} coureur(s) en vue`,

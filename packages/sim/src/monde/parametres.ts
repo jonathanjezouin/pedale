@@ -18,12 +18,13 @@ export const COUREUR_TEMOIN = {
   energieCourte_j: 20_000, // réserve explosive (non consommée au chantier 1)
 } as const;
 
-export const PISTE_TEMOIN = {
-  longueur_m: 100_000, // piste droite fictive, assez longue pour ne jamais finir en test
-  demiLargeur_m: 3,
+/** Étape par défaut du coureur témoin (UF 3.1) : une vraie route, assez longue pour ne jamais finir en test. */
+export const ETAPE_TEMOIN = {
+  type: 'plaine',
+  longueur_m: 100_000,
 } as const;
 
 export const OBSERVATION = {
-  distancesRoute_m: [10, 50, 100, 200], // où la route devant est échantillonnée
+  distancesRoute_m: [0, 10, 50, 100, 200], // où la route est échantillonnée ; 0 = sous le coureur (pente, largeur ici)
   visibilite_m: 150, // distance max à laquelle un autre coureur est vu
 } as const;

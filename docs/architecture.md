@@ -22,7 +22,7 @@ Un coureur est une **chaîne de quatre fonctions**, et rien d'autre ne décide �
 Trois conséquences qui évitent de « partir dans tous les sens » :
 
 1. **Seule la physique modifie la position et l'énergie d'un coureur.** Les étages de décision produisent des données, jamais des effets.
-2. **Un étage ne lit que la sortie de l'étage précédent** (plus sa propre mémoire explicite). En particulier, *Vouloir* et *Agir* ne voient jamais la vérité du monde, seulement les croyances. C'est ce qui rend possible le brouillard de perception (chantier 9) sans rien réécrire.
+2. **Un étage ne lit que la sortie de l'étage précédent** (plus sa propre mémoire explicite). En particulier, *Vouloir* et *Agir* ne voient jamais la vérité du monde, seulement les croyances. C'est ce qui rend possible le brouillard de perception (chantier 7) sans rien réécrire.
 3. **Tout ce qu'une fonctionnalité ajoute a une place prévue** : elle s'ajoute à un étage, pas à côté. Le tableau du §6 indique laquelle.
 
 ## 2. Les cinq couches du code
@@ -104,14 +104,12 @@ Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 pu
 | Chantier | Étage(s) touché(s) | Ce qui est ajouté |
 |---|---|---|
 | 1 Architecture | tous (squelette) | contrats, règles, coureur témoin avec chaîne complète triviale |
-| 2 Route | `monde` | route, profil, repère `(s, d)` ; **Observation** : la route devant |
-| 3 Physique et énergie | `monde` (physique), `agir` (puissance) | applique les Commandes ; deux réserves ; observation de ses propres jambes |
-| 4 Estimation du reste | `interpréter`, `vouloir` | Croyances sur le reste à parcourir ; Intention « tenir un plan d'effort » |
-| 5 Trajectoire | `vouloir` (Manœuvre), `agir` (latéral) | Manœuvre « ligne » ; Commande de déplacement latéral |
-| 6 Aspiration | `monde` (physique), `percevoir` | sillage dans la physique ; observation des coureurs proches |
-| 7 Groupe | `interpréter`, `vouloir` | Croyances sur le groupe ; Intentions « rester dans le groupe », « prendre un relais »… |
-| 8 Décision | `vouloir` (tous niveaux) | raisons nommées, vetos, hiérarchie complète, profils de coureurs |
-| 9 Joueur | `percevoir`, injection | brouillard de perception, remplacement de Vouloir/Agir, radio |
+| 2 Route | `monde` | route, profil, repère `(s, d)` |
+| 3 Coureur seul | `monde` (physique, route), `interpréter`, `vouloir`, `agir` | route branchée et **Observation** : la route devant (UF 3.1) ; physique et deux réserves, observation de ses propres jambes (3.2 à 3.4) ; Manœuvre « ligne » et Commande de déplacement latéral (3.5 à 3.7) ; Croyances sur le reste à parcourir, Intention « tenir un plan d'effort » (3.8) |
+| 4 Deux coureurs : aspiration | `monde` (physique), `percevoir` | sillage dans la physique ; observation des coureurs proches |
+| 5 Le groupe | `interpréter`, `vouloir` | Croyances sur le groupe ; Intentions « rester dans le groupe », « prendre un relais »… |
+| 6 La décision | `vouloir` (tous niveaux) | raisons nommées, vetos, hiérarchie complète, profils de coureurs |
+| 7 Le joueur | `percevoir`, injection | brouillard de perception, remplacement de Vouloir/Agir, radio |
 
 Le point de vigilance : **un coureur seul (chantier 3) utilise déjà la chaîne complète.** Sa décision est simple, mais elle passe par les quatre étages et laisse une trace, de sorte qu'aucun chantier n'a à « ajouter l'architecture » après coup.
 
@@ -130,7 +128,7 @@ Statut : **retenu pour démarrer**, à réviser aux chantiers 5 et 6 si l'expér
 1. **Niveaux de Vouloir** : trois (Objectif, Intention, Manœuvre) dès le début. *(décidé)*
 2. **Cadre descendant** : *par défaut*, un cadre est une liste de **bornes simples** sur des grandeurs que le niveau inférieur produit ou observe (ex. « puissance visée ≤ X W », « écart à la roue la plus proche ≤ 10 m »). Le niveau inférieur choisit librement à l'intérieur ; un test peut vérifier qu'il n'en sort jamais.
 3. **Remontée d'impossibilité** : *par défaut*, **immédiate** : dès qu'un niveau constate qu'il ne peut plus respecter son cadre, le niveau juste au-dessus (et lui seul) se réévalue au pas suivant, sans attendre sa cadence normale.
-4. **Point d'injection du joueur** : un point unique, placé **après Interpréter**. La source externe reçoit `{ percu, croyances }` (type `EntreePilote`, sans aucun champ pour le monde) et rend soit des **Volontés** (Agir les traduit), soit des **Commandes** (Vouloir et Agir sont alors contournés). *(retenu, réalisé à l'UF 1.6 ; à confirmer au chantier 9)*
+4. **Point d'injection du joueur** : un point unique, placé **après Interpréter**. La source externe reçoit `{ percu, croyances }` (type `EntreePilote`, sans aucun champ pour le monde) et rend soit des **Volontés** (Agir les traduit), soit des **Commandes** (Vouloir et Agir sont alors contournés). *(retenu, réalisé à l'UF 1.6 ; à confirmer au chantier 7)*
 5. **Mémoire du coureur** : *par défaut*, **un bloc de mémoire par étage**, passé en entrée et rendu en sortie de la fonction (fonctions pures), et visible dans la trace.
 
 ### Précisions apprises en construisant l'UF 1.4

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Commandes, Croyances, Observation, Percu, Volontes } from '../src/contrats/index.ts';
 import { agir, interpreter, percevoir, vouloir } from '../src/esprit/index.ts';
 import { creerMondeTemoin, observer, appliquerPhysique } from '../src/monde/index.ts';
-import { creerAlea, creerPartieTemoin, DEPENDANCES_TEMOIN, memoireInitiale, pas } from '../src/moteur/index.ts';
+import { creerAlea, creerEtape, creerPartieTemoin, DEPENDANCES_TEMOIN, memoireInitiale, pas } from '../src/moteur/index.ts';
 import type { Dependances, Partie } from '../src/moteur/index.ts';
 
 // ---------- Entrées écrites à la main ----------
@@ -89,7 +89,7 @@ describe('le monde cache ce que l’Observation n’expose pas', () => {
     const c = interpreter(p, memoire.interpreter).sortie;
     return { p, c };
   };
-  const monde = creerMondeTemoin();
+  const monde = creerMondeTemoin(creerEtape(1, 'plaine', 100_000));
   const [moi] = monde.coureurs;
   if (!moi) throw new Error('monde témoin sans coureur');
 
@@ -155,7 +155,7 @@ describe('pureté des étages et de la physique', () => {
   });
 
   it('la physique ne modifie pas le monde qu’elle reçoit', () => {
-    const monde = geler(creerMondeTemoin());
+    const monde = geler(creerMondeTemoin(creerEtape(1, 'plaine', 100_000)));
     const cmd: Commandes = { etage: 'commandes', instant_s: 0, puissanceVisee_w: 300, positionLateraleVisee_m: 1, freinage_ratio: 0 };
     const suivant = appliquerPhysique(monde, new Map([['temoin', cmd]]), 0.25);
     expect(suivant).not.toBe(monde);

@@ -1,9 +1,5 @@
 import type { CoureurId, PositionRoute } from '../contrats/index.ts';
-
-export interface Piste {
-  readonly longueur_m: number;
-  readonly demiLargeur_m: number;
-}
+import type { Etape } from './etape.ts';
 
 /** Vérité sur un coureur. Les champs « cachés » ne sont jamais exposés par l'Observation. */
 export interface CoureurReel {
@@ -23,6 +19,7 @@ export interface CoureurReel {
 /** Vérité du monde à un instant. */
 export interface EtatMonde {
   readonly instant_s: number;
-  readonly piste: Piste;
+  /** La route : lue (jamais écrite) par la physique et par l'Observation. */
+  readonly etape: Etape;
   readonly coureurs: readonly CoureurReel[];
 }
