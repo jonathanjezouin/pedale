@@ -1,6 +1,7 @@
 import type { CoureurReel, EtatMonde } from './etat.ts';
 import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
+import { seuilEffectif_w, usureFond_j } from './fond.ts';
 import { EXPLOSION, PHYSIQUE } from './parametres.ts';
 import { airRelatif, type VentReel } from './vent.ts';
 
@@ -16,11 +17,13 @@ const borner = (x: number, min: number, max: number): number => Math.min(max, Ma
 function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape, vent: VentReel, dt_s: number): CoureurReel {
   // La physique applique les commandes AVEC ses limites : puissance bornée par le corps réel (sprint),
   // puis par l'explosion restante : au-dessus du seuil, on ne dépense pas plus que ce qu'il reste (à zéro : le seuil).
+  // Le seuil est celui du moment : le fond l'a un peu abaissé.
+  const seuil_w = seuilEffectif_w(c);
   const visee_w = borner(cmd?.puissanceVisee_w ?? 0, 0, c.puissanceMax_w);
-  const puissance_w = visee_w > c.seuil_w ? Math.min(visee_w, c.seuil_w + c.explosion_j / dt_s) : visee_w;
-  const explosion_j = puissance_w > c.seuil_w
-    ? Math.max(0, c.explosion_j - (puissance_w - c.seuil_w) * dt_s)
-    : c.explosionMax_j - (c.explosionMax_j - c.explosion_j) * Math.exp(-EXPLOSION.rendementRecharge_ratio * (c.seuil_w - puissance_w) * dt_s / c.explosionMax_j);
+  const puissance_w = visee_w > seuil_w ? Math.min(visee_w, seuil_w + c.explosion_j / dt_s) : visee_w;
+  const explosion_j = puissance_w > seuil_w
+    ? Math.max(0, c.explosion_j - (puissance_w - seuil_w) * dt_s)
+    : c.explosionMax_j - (c.explosionMax_j - c.explosion_j) * Math.exp(-EXPLOSION.rendementRecharge_ratio * (seuil_w - puissance_w) * dt_s / c.explosionMax_j);
   const frein = borner(cmd?.freinage_ratio ?? 0, 0, 1);
   const v = c.vitesse_m_s;
 
@@ -53,7 +56,7 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
     puissanceDelivree_w: puissance_w,
     explosion_j,
     travail_j: c.travail_j + puissance_w * dt_s,
-    fond_j: Math.max(0, c.fond_j - puissance_w * dt_s),
+    fond_j: Math.max(0, c.fond_j - usureFond_j(puissance_w, c.seuil_w, dt_s)),
   };
 }
 

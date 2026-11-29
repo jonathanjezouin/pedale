@@ -23,6 +23,7 @@ export function creerMondeTemoin(etape: Etape, vent: VentReel = VENT_CALME): Eta
         masse_kg: COUREUR_TEMOIN.masseAvecVelo_kg,
         puissanceMax_w: COUREUR_TEMOIN.puissanceMax_w,
         seuil_w: COUREUR_TEMOIN.seuil_w,
+        sensibiliteFond_ratio: COUREUR_TEMOIN.sensibiliteFond_ratio,
       },
     ],
   };

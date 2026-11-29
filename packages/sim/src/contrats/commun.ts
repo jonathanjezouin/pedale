@@ -30,7 +30,7 @@ export interface PositionRoute {
 export interface Corps {
   readonly vitesse_m_s: number;
   readonly puissanceDelivree_w: number;
-  /** Fond (usure de la journée) ressenti : 1 = plein, 0 = vide. */
+  /** Fond (usure de la journée) ressenti : 1 = plein, 0 = vide. Il ne remonte pas pendant l'étape. */
   readonly fond_ratio: number;
   /** Explosion (W′, ce qu'il reste à dépenser au-dessus du seuil) ressentie : 1 = pleine, 0 = vide. */
   readonly explosion_ratio: number;

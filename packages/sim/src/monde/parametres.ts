@@ -15,9 +15,22 @@ export const PHYSIQUE = {
 export const COUREUR_TEMOIN = {
   masseAvecVelo_kg: 78, // 70 kg + 8 kg de vélo
   puissanceMax_w: 1_000, // sprint de 10 à 15 s d'un coureur fort ; la physique ne délivre jamais plus
-  fond_j: 2_000_000, // réserve de fond (arbitraire jusqu'à l'UF 3.3b)
+  fond_j: 7_000_000, // fond : 6 h à 70 % du seuil en usent un peu plus de la moitié (voir FOND)
+  sensibiliteFond_ratio: 0.08, // fond vide : seuil abaissé de 8 % ; 5 % après une longue étape normale
   seuil_w: 280, // puissance soutenable réelle : 4 W/kg pour 70 kg, un bon coureur
   explosion_j: 18_000, // W′ : 15 à 25 kJ chez un coureur entraîné
+} as const;
+
+/**
+ * Fond : chaque joule de travail use le fond d'un poids qui croît avec l'intensité I = puissance / seuil nominal :
+ * poids = (I / I_réf)^n, I plafonnée à 1 (au-dessus du seuil, c'est l'explosion qui encaisse).
+ * Valeurs choisies pour les ordres de grandeur d'une étape, pas tirées d'une publication : 1 h à 90 % du seuil use 4 fois plus
+ * que 1 h à 55 % ; 6 h à 70 % en usent 60 % ; un régime d'étape normal ne vide jamais le fond.
+ */
+export const FOND = {
+  intensiteReference_ratio: 0.7, // intensité d'un régime d'étape : poids 1
+  exposant: 2, // à travail égal, 90 % du seuil pèse 2,7 fois 55 %
+  intensiteMax_ratio: 1, // plafond de l'intensité qui compte
 } as const;
 
 /**

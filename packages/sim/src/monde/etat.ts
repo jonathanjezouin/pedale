@@ -8,7 +8,7 @@ export interface CoureurReel {
   readonly position: PositionRoute;
   readonly vitesse_m_s: number;
   readonly puissanceDelivree_w: number;
-  /** Fond : usure de la journée (UF 3.3b). Provisoirement l'ancienne réserve unique, qui baisse de P·dt. */
+  /** Fond : usure de la journée, en joules pondérés par l'intensité (UF 3.3b). Ne se recharge pas pendant l'étape. */
   readonly fond_j: number;
   readonly fondMax_j: number;
   /** Explosion (W′) : ce qu'on peut dépenser au-dessus du seuil, avant d'être ramené au seuil (UF 3.3a). */
@@ -22,6 +22,8 @@ export interface CoureurReel {
   readonly puissanceMax_w: number;
   /** Puissance soutenable (seuil, « puissance critique ») : au-dessus, l'explosion se vide ; en dessous, elle se recharge. */
   readonly seuil_w: number;
+  /** Part du seuil perdue quand le fond est vide (0 = le fond n'agit pas sur le seuil). */
+  readonly sensibiliteFond_ratio: number;
 }
 
 /** Vérité du monde à un instant. */

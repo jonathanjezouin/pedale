@@ -15,9 +15,10 @@ function routeFictive(pente_ratio: number) {
   const base = creerEtape(1, 'plaine', 100_000);
   return { ...base, lire: (s_m: number) => ({ ...base.lire(s_m), pente_ratio, cap_rad: 0, courbure_rad_m: 0 }), demiChaussee: () => 3 };
 }
+// Le coefficient du fond sur le seuil est mis à zéro : les tests de l'explosion isolent les deux réserves (UF 3.3b).
 const depart = (pente = 0, modifs: Partial<CoureurReel> = {}): EtatMonde => {
   const m = creerMondeTemoin(routeFictive(pente));
-  return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, ...modifs })) };
+  return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, sensibiliteFond_ratio: 0, ...modifs })) };
 };
 const cmd = (P_w: number): Commandes => ({ etage: 'commandes', instant_s: 0, puissanceVisee_w: P_w, positionLateraleVisee_m: 0, freinage_ratio: 0 });
 const moi = (m: EtatMonde): CoureurReel => { const c = m.coureurs[0]; if (!c) throw new Error('pas de coureur'); return c; };
@@ -185,7 +186,7 @@ describe('UF 3.3a — sprint', () => {
 
   it('il n’existe que deux réserves (fond et explosion) : l’état du coureur n’a pas de troisième', () => {
     const cles = Object.keys(moi(depart())).sort();
-    expect(cles.filter((k) => /reserve|energie|fond|explosion|sprint/i.test(k))).toEqual(['explosion_j', 'explosionMax_j', 'fond_j', 'fondMax_j'].sort());
+    expect(cles.filter((k) => /reserve|energie|sprint|_j$/i.test(k) && k !== 'travail_j')).toEqual(['explosion_j', 'explosionMax_j', 'fond_j', 'fondMax_j'].sort());
   });
 
   it('un sprint accélère vraiment : à puissance maximale, la vitesse dépasse nettement celle de 250 W', () => {
