@@ -1,6 +1,7 @@
 import { VERSION_SIM, creerSimulation } from '@pedale/sim';
 import { secondes } from './format.ts';
 import { monterVueDefilement } from './defilement/vue.ts';
+import { monterVueBanc } from './banc/vue.ts';
 import { monterVueEtape } from './etape.ts';
 import { rendrePanneau } from './panneau.ts';
 import './style.css';
@@ -42,7 +43,8 @@ nav.className = 'vues';
 const bVueCoureur = bouton('Coureur témoin', 'Les décisions du coureur', () => afficherVue('coureur'));
 const bVueEtape = bouton('Étape', 'La route : tracé, profil, largeur', () => afficherVue('etape'));
 const bVueDefilement = bouton('Défilement', 'La route qui défile sous le coureur', () => afficherVue('defilement'));
-nav.append(bVueCoureur, bVueEtape, bVueDefilement);
+const bVueBanc = bouton('Banc d\'essai', 'Régler la puissance du coureur et lire ses courbes', () => afficherVue('banc'));
+nav.append(bVueCoureur, bVueEtape, bVueDefilement, bVueBanc);
 const commandes = document.createElement('div');
 commandes.className = 'commandes';
 commandes.append(bPause, bPrec, bSuiv, selVitesse, position);
@@ -52,8 +54,9 @@ panneau.className = 'panneau';
 app.append(entete, panneau);
 const vueEtape = monterVueEtape(app);
 const vueDefilement = monterVueDefilement(app);
+const vueBanc = monterVueBanc(app);
 
-type Vue = 'coureur' | 'etape' | 'defilement';
+type Vue = 'coureur' | 'etape' | 'defilement' | 'banc';
 let vue: Vue = 'coureur';
 function afficherVue(nom: Vue): void {
   vue = nom;
@@ -61,12 +64,15 @@ function afficherVue(nom: Vue): void {
   commandes.hidden = nom !== 'coureur';
   vueEtape.racine.hidden = nom !== 'etape';
   if (nom !== 'defilement') vueDefilement.fermer();
+  if (nom !== 'banc') vueBanc.fermer();
   bVueCoureur.ariaCurrent = nom === 'coureur' ? 'page' : null;
   bVueEtape.ariaCurrent = nom === 'etape' ? 'page' : null;
   bVueDefilement.ariaCurrent = nom === 'defilement' ? 'page' : null;
+  bVueBanc.ariaCurrent = nom === 'banc' ? 'page' : null;
   if (nom === 'etape') vueEtape.ouvrir();
   else if (nom === 'defilement') vueDefilement.ouvrir();
-  else if (location.hash.startsWith('#etape') || location.hash.startsWith('#defilement')) history.replaceState(null, '', location.pathname + location.search);
+  else if (nom === 'banc') vueBanc.ouvrir();
+  else if (location.hash.startsWith('#etape') || location.hash.startsWith('#defilement') || location.hash.startsWith('#banc')) history.replaceState(null, '', location.pathname + location.search);
 }
 
 function basculerPause(): void {
@@ -119,5 +125,5 @@ function image(maintenant: number): void {
   requestAnimationFrame(image);
 }
 sim.avancer(1); // une première décision à montrer dès l'ouverture
-afficherVue(location.hash.startsWith('#defilement') ? 'defilement' : location.hash.startsWith('#etape') ? 'etape' : 'coureur');
+afficherVue(location.hash.startsWith('#banc') ? 'banc' : location.hash.startsWith('#defilement') ? 'defilement' : location.hash.startsWith('#etape') ? 'etape' : 'coureur');
 requestAnimationFrame(image);

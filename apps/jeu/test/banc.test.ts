@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
+import {
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+} from '../src/banc/reglages.ts';
+import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
+import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
+
+// UF 3.4 — Banc d'essai : mémoire bornée des courbes, réglages de l'essai, mise en forme.
+
+const point = (t_s: number, s_m = t_s * 10): Echantillon => ({
+  t_s, s_m, vitesse_m_s: 10, puissance_w: 250, seuil_w: 280, explosion_ratio: 1, fond_ratio: 1, travail_j: 250 * t_s, altitude_m: 100, pente_ratio: 0,
+});
+const n = (s: string): string => s.replace(/[  ]/g, ' ');
+
+describe('banc d’essai : mémoire des courbes (Serie)', () => {
+  it('garde le premier point, puis un point par pas d’échantillonnage', () => {
+    const s = new Serie(100);
+    expect(s.ajouter(point(0))).toBe(true);
+    expect(s.ajouter(point(0.25))).toBe(false);
+    expect(s.ajouter(point(0.75))).toBe(false);
+    expect(s.ajouter(point(PAS_ECHANTILLON_S))).toBe(true);
+    expect(s.ajouter(point(1.5))).toBe(false);
+    expect(s.ajouter(point(2))).toBe(true);
+    expect(s.tous.map((p) => p.t_s)).toEqual([0, 1, 2]);
+  });
+
+  it('un point forcé est toujours gardé ; à la même date il remplace le précédent', () => {
+    const s = new Serie(100);
+    s.ajouter(point(0)); s.ajouter(point(1));
+    expect(s.ajouter(point(1.2), true)).toBe(true);
+    expect(s.ajouter(point(1.2, 99), true)).toBe(true);
+    expect(s.tous.map((p) => p.t_s)).toEqual([0, 1, 1.2]);
+    expect(s.dernier?.s_m).toBe(99);
+  });
+
+  it('ne dépasse jamais sa capacité, quelle que soit la durée de l’essai (6 h en pas de 0,25 s, 100 points)', () => {
+    const s = new Serie(100);
+    const fin = 6 * 3600;
+    let maxVu = 0;
+    for (let t = 0; t <= fin; t += 0.25) { s.ajouter(point(t)); maxVu = Math.max(maxVu, s.longueur_n); }
+    expect(maxVu).toBeLessThanOrEqual(101); // 100 plus le point qui vient d'être ajouté, avant allègement
+    expect(s.longueur_n).toBeLessThanOrEqual(100);
+    expect(s.longueur_n).toBeGreaterThan(50); // et la série n'est pas vidée pour autant
+    expect(s.pasCourant_s).toBeGreaterThan(PAS_ECHANTILLON_S); // le pas a doublé plusieurs fois
+  });
+
+  it('allégée, la série couvre toujours tout l’essai : départ conservé, dernier point proche de la fin, dates strictement croissantes, pas régulier', () => {
+    const s = new Serie(64);
+    const fin = 20_000;
+    for (let t = 0; t <= fin; t += 1) s.ajouter(point(t));
+    const t = s.tous.map((p) => p.t_s);
+    expect(t[0]).toBe(0);
+    expect(fin - (t[t.length - 1] as number)).toBeLessThanOrEqual(s.pasCourant_s);
+    for (let i = 1; i < t.length; i++) expect(t[i]).toBeGreaterThan(t[i - 1] as number);
+    const ecarts = t.slice(1).map((x, i) => x - (t[i] as number));
+    expect(Math.max(...ecarts)).toBeLessThanOrEqual(2 * s.pasCourant_s);
+  });
+
+  it('l’allègement garde toujours le dernier point, que le nombre de points soit pair ou impair', () => {
+    for (const capacite of [5, 6, 7, 8]) {
+      const s = new Serie(capacite);
+      for (let t = 0; t < 200; t++) {
+        s.ajouter(point(t), true); // forcé : chaque point est proposé comme dernier
+        expect(s.dernier?.t_s).toBe(t);
+        expect(s.longueur_n).toBeLessThanOrEqual(capacite);
+      }
+    }
+  });
+
+  it('plusProche : trouve le point le plus proche d’une distance (comparé à une recherche exhaustive, 2 000 requêtes, avec des paliers)', () => {
+    const s = new Serie(500);
+    let d = 0;
+    for (let t = 0; t < 400; t++) { d += t % 50 < 10 ? 0 : (t % 7) + 1; s.ajouter(point(t, d)); } // la distance ne décroît jamais, avec des arrêts
+    const dist = s.tous.map((p) => p.s_m);
+    for (let q = 0; q < 2_000; q++) {
+      const cible = (q / 2_000) * (d + 20) - 10;
+      const i = s.plusProche(cible);
+      const meilleur = Math.min(...dist.map((x) => Math.abs(x - cible)));
+      expect(Math.abs(dist[i] as number - cible)).toBeCloseTo(meilleur, 9);
+    }
+    expect(new Serie(10).plusProche(5)).toBe(-1);
+  });
+
+  it('vider remet la série et le pas à zéro', () => {
+    const s = new Serie(8);
+    for (let t = 0; t < 100; t++) s.ajouter(point(t));
+    expect(s.pasCourant_s).toBeGreaterThan(PAS_ECHANTILLON_S);
+    s.vider();
+    expect(s.longueur_n).toBe(0);
+    expect(s.pasCourant_s).toBe(PAS_ECHANTILLON_S);
+    expect(s.dernier).toBeUndefined();
+    expect(() => new Serie(2)).toThrow();
+    expect(CAPACITE_SERIE).toBeGreaterThan(1_000);
+  });
+});
+
+describe('banc d’essai : réglages de l’essai', () => {
+  it('valeurs hors bornes ou inconnues : ramenées à des réglages valides', () => {
+    const r = normaliser({ type: 'inconnu' as never, km: 5_000, graine: -4, ventKmh: 900, direction: 'ZZ' as never, puissance_w: 99_999, multiplicateur: 3 });
+    expect(r).toEqual({ ...REGLAGES_DEFAUT, km: KM_MAX, graine: 0, ventKmh: VENT_MAX_KMH, puissance_w: PUISSANCE_MAX_W });
+    expect(normaliser({ km: 1, puissance_w: -50, ventKmh: -3 })).toMatchObject({ km: KM_MIN, puissance_w: 0, ventKmh: 0 });
+    expect(normaliser({ km: Number.NaN })).toEqual(REGLAGES_DEFAUT);
+    expect(normaliser({})).toEqual(REGLAGES_DEFAUT);
+  });
+
+  it('adresse : aller-retour exact, pour chaque multiplicateur et chaque direction', () => {
+    for (const k of MULTIPLICATEURS) {
+      for (const d of DIRECTIONS_VENT) {
+        const r = normaliser({ type: 'montagne', km: 120, graine: 77, ventKmh: 25, direction: d.cle, puissance_w: 315, multiplicateur: k });
+        expect(lireReglages(ecrireReglages(r))).toEqual(r);
+      }
+    }
+  });
+
+  it('adresse vide, partielle ou abîmée : réglages par défaut, sans erreur', () => {
+    expect(lireReglages('')).toEqual(REGLAGES_DEFAUT);
+    expect(lireReglages('#banc')).toEqual(REGLAGES_DEFAUT);
+    expect(lireReglages('#banc?km=abc&p=&type=nimporte&k=7')).toEqual(REGLAGES_DEFAUT);
+    expect(lireReglages('#banc?p=400')).toEqual({ ...REGLAGES_DEFAUT, puissance_w: 400 });
+  });
+
+  it('directions du vent : l’est est à 0 rad, le nord à π/2, huit directions distinctes', () => {
+    expect(provenanceRad('E')).toBe(0);
+    expect(provenanceRad('N')).toBeCloseTo(Math.PI / 2, 12);
+    expect(provenanceRad('O')).toBeCloseTo(Math.PI, 12);
+    expect(provenanceRad('S')).toBeCloseTo((3 * Math.PI) / 2, 12);
+    expect(new Set(DIRECTIONS_VENT.map((d) => d.rad)).size).toBe(8);
+  });
+});
+
+describe('banc d’essai : mise en forme', () => {
+  it('le vent ressenti se décrit de face, de côté (gauche ou droite) et de dos', () => {
+    expect(provenanceLisible(0)).toBe('de face');
+    expect(provenanceLisible(0.2)).toBe('de face');
+    expect(provenanceLisible(Math.PI / 2)).toBe('de côté (gauche)');
+    expect(provenanceLisible(-Math.PI / 2)).toBe('de côté (droite)');
+    expect(provenanceLisible(Math.PI)).toBe('de dos');
+    expect(provenanceLisible(-Math.PI)).toBe('de dos');
+    expect(provenanceLisible(Math.PI / 4)).toBe('de trois quarts face (gauche)');
+    expect(provenanceLisible((-3 * Math.PI) / 4)).toBe('de trois quarts dos (droite)');
+    expect(n(ventRessentiLisible(10, 0))).toBe('36,0 km/h, de face');
+  });
+
+  it('graduations rondes (1, 2 ou 5 × 10^k) et arrondis des échelles', () => {
+    expect(pasRond(1000, 3)).toBe(500);
+    expect(pasRond(100, 3)).toBe(50);
+    expect(pasRond(60, 3)).toBe(20);
+    expect(pasRond(2000, 3)).toBe(1000);
+    expect(pasRond(0.8, 3)).toBeCloseTo(0.5, 12);
+    for (const max of [3, 17, 80, 150, 640, 1200, 99_999]) {
+      const p = pasRond(max, 3);
+      expect(p * 3).toBeGreaterThanOrEqual(max - 1e-9); // trois graduations couvrent au moins l'étendue
+      expect(p).toBeLessThan(max); // pas de pas plus grand que l'étendue
+      const mantisse = p / Math.pow(10, Math.floor(Math.log10(p)));
+      expect([1, 2, 5]).toContain(Math.round(mantisse * 1e6) / 1e6);
+    }
+    expect(arrondiHaut(61, 10)).toBe(70);
+    expect(arrondiHaut(60, 10)).toBe(60);
+    expect(arrondiHaut(0.1, 100)).toBe(100);
+  });
+});

@@ -1,0 +1,305 @@
+// Vue « Banc d'essai » (UF 3.4) : un coureur seul roule sur une étape à la puissance que l'on règle à la main ;
+// on le voit sur la route et on lit, le long de l'étape, sa vitesse, sa puissance et ses réserves.
+// La simulation est celle du chantier 1 : le réglage manuel passe par le point d'injection du pilote (Perçu + Croyances en entrée, Commandes en sortie).
+import { TYPES_ETAPE, creerSimulation, type Commandes, type Instantane, type Percu, type Simulation } from '@pedale/sim';
+import { biomeEffectif } from '../defilement/biomes.ts';
+import { orientationEffective } from '../defilement/camera.ts';
+import { Rendu } from '../defilement/rendu.ts';
+import {
+  altitude, duree, kmh, NOMS_TYPE_ETAPE, penteSignee, pourcent, positionKm, ventRessentiLisible, watts,
+} from '../format.ts';
+import { monterGraphiques } from './graphiques.ts';
+import {
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, PUISSANCE_MAX_W, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  type CleDirection, type ReglagesBanc, type ReglagesPartiels,
+} from './reglages.ts';
+import { Serie, type Echantillon } from './serie.ts';
+
+const COUREUR = 'temoin';
+const ZOOM_SCENE_PX_M = 6;
+/** Au plus ce nombre de pas de simulation par image : au-delà, on ralentit plutôt que de figer l'écran. */
+const PAS_MAX_PAR_IMAGE = 4_000;
+/** Au-delà de ce multiplicateur, la scène (qui défile trop vite pour être lue) n'est redessinée que 5 fois par seconde. */
+const MULTIPLICATEUR_SCENE_FLUIDE = 64;
+
+/** Résultat d'une mesure : l'état lu à un instant, pour les contrôles automatiques. */
+export interface EtatBanc {
+  readonly t_s: number; readonly s_m: number; readonly longueur_m: number;
+  readonly vitesse_m_s: number; readonly puissance_w: number; readonly seuil_w: number;
+  readonly explosion_ratio: number; readonly fond_ratio: number; readonly travail_j: number;
+  readonly pointsSerie: number; readonly pasSerie_s: number; readonly capaciteSerie: number;
+  readonly enPause: boolean; readonly arrive: boolean; readonly visible: boolean;
+  readonly reglages: ReglagesBanc;
+}
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, classe?: string, texte?: string): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+};
+
+export interface VueBanc { readonly racine: HTMLElement; ouvrir(): void; fermer(): void }
+
+export function monterVueBanc(parent: HTMLElement): VueBanc {
+  const racine = el('section', 'banc');
+  racine.hidden = true;
+
+  // — réglages de l'essai (étape et vent) —
+  const form = el('form', 'etape-commandes');
+  const champ = (texte: string, c: HTMLElement): HTMLLabelElement => { const l = el('label', 'champ'); l.append(texte, c); return l; };
+  const selType = el('select'); for (const t of TYPES_ETAPE) selType.append(new Option(NOMS_TYPE_ETAPE[t] ?? t, t));
+  const inKm = el('input'); inKm.type = 'number'; inKm.min = String(KM_MIN); inKm.max = String(KM_MAX); inKm.step = '5';
+  const inGraine = el('input'); inGraine.type = 'number'; inGraine.min = '0'; inGraine.step = '1';
+  const inVent = el('input'); inVent.type = 'number'; inVent.min = '0'; inVent.max = String(VENT_MAX_KMH); inVent.step = '5';
+  const selDirection = el('select'); selDirection.title = 'D\'où vient le vent, sur la carte (nord en haut)';
+  for (const d of DIRECTIONS_VENT) selDirection.append(new Option(d.nom, d.cle));
+  const bNouvel = el('button', undefined, 'Nouvel essai'); bNouvel.type = 'submit'; bNouvel.title = 'Repart du départ avec ces réglages (Entrée)';
+  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), bNouvel);
+
+  // — pilotage : la puissance —
+  const pilotage = el('div', 'banc-pilotage');
+  const curseurP = el('input', 'banc-curseur'); curseurP.type = 'range'; curseurP.min = '0'; curseurP.max = String(PUISSANCE_MAX_W); curseurP.step = '5';
+  curseurP.setAttribute('aria-label', 'Puissance demandée, en watts');
+  const inP = el('input', 'banc-p'); inP.type = 'number'; inP.min = '0'; inP.max = String(PUISSANCE_MAX_W); inP.step = '5'; inP.setAttribute('aria-label', 'Puissance demandée (W)');
+  const labelP = el('label', 'champ banc-puissance'); labelP.append('Puissance demandée (W) — flèches haut/bas : ±10 W', el('span', 'banc-p-ligne'));
+  (labelP.lastChild as HTMLElement).append(curseurP, inP);
+  const raccourcis = el('div', 'banc-raccourcis');
+  const bR = (texte: string, titre: string, valeur: () => number): HTMLButtonElement => {
+    const b = el('button', undefined, texte); b.type = 'button'; b.title = titre;
+    b.addEventListener('click', () => fixerPuissance(valeur()));
+    return b;
+  };
+  raccourcis.append(
+    bR('0 W', 'Roue libre', () => 0), bR('150 W', 'Récupération', () => 150), bR('250 W', 'Allure d\'entretien', () => 250),
+    bR('Seuil', 'La puissance du seuil du moment', () => Math.round(dernierInst?.coureurs[0]?.seuil_w ?? 280)), bR('Sprint', 'Puissance maximale', () => PUISSANCE_MAX_W),
+  );
+  const selTemps = el('select'); selTemps.title = 'Secondes simulées par seconde réelle';
+  for (const k of MULTIPLICATEURS) selTemps.append(new Option(`Temps ×${k}`, String(k)));
+  const bPause = el('button', undefined, 'Pause'); bPause.type = 'button'; bPause.title = 'Espace';
+  const bRecommencer = el('button', undefined, 'Recommencer'); bRecommencer.type = 'button'; bRecommencer.title = 'Repart du départ, mêmes réglages';
+  pilotage.append(labelP, raccourcis, selTemps, bPause, bRecommencer);
+
+  // — scène et lecture —
+  const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
+  const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
+  const lecture = el('dl', 'lecture banc-lecture');
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti'];
+  const valeurs = new Map<string, HTMLElement>();
+  for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
+  const statut = el('p', 'banc-statut');
+  statut.setAttribute('role', 'status');
+  const haut = el('div', 'banc-haut'); haut.append(scene, lecture);
+
+  const graphiques = monterGraphiques(racine);
+  racine.insertBefore(form, graphiques.racine);
+  racine.insertBefore(pilotage, graphiques.racine);
+  racine.insertBefore(haut, graphiques.racine);
+  racine.insertBefore(statut, graphiques.racine);
+  parent.append(racine);
+
+  // — état de l'essai —
+  let reglages: ReglagesBanc = lireReglages('');
+  let sim: Simulation | null = null;
+  let rendu: Rendu | null = null;
+  const serie = new Serie();
+  let dernierInst: Instantane | null = null;
+  let dernierPercu: Percu | null = null;
+  let puissance_w = reglages.puissance_w;
+  let enPause = false;
+  let arrive = false;
+  let visible = false;
+  let dernierT: number | null = null;
+  let accumule_s = 0;
+  let derniereLecture = 0;
+  let derniereScene = 0;
+
+  const pilote = (entree: { readonly percu: Percu }): Commandes => {
+    dernierPercu = entree.percu;
+    return { etage: 'commandes', instant_s: entree.percu.instant_s, puissanceVisee_w: puissance_w, positionLateraleVisee_m: 0, freinage_ratio: 0 };
+  };
+
+  function echantillon(i: Instantane): Echantillon {
+    const c = i.coureurs[0];
+    const s = c ? sim?.etape.lire(Math.min(c.s_m, sim.etape.longueur_m)) : undefined;
+    if (!c || !s) throw new Error('Pas de coureur');
+    return {
+      t_s: i.instant_s, s_m: c.s_m, vitesse_m_s: c.vitesse_m_s, puissance_w: c.puissance_w, seuil_w: c.seuil_w, explosion_ratio: c.explosion_ratio,
+      fond_ratio: c.fond_ratio, travail_j: c.travail_j, altitude_m: s.altitude_m, pente_ratio: s.pente_ratio,
+    };
+  }
+
+  function instantane(): Instantane { return (sim as Simulation).instantane(); }
+
+  function demarrer(r: ReglagesBanc): void {
+    reglages = r;
+    selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
+    selTemps.value = String(r.multiplicateur);
+    puissance_w = r.puissance_w; curseurP.value = String(puissance_w); inP.value = String(puissance_w);
+    sim = creerSimulation(r.graine, {
+      capaciteJournal_n: 50,
+      parcours: { type: r.type, longueur_m: r.km * 1000, vent: { vitesse_m_s: r.ventKmh / 3.6, provenance_rad: provenanceRad(r.direction) } },
+    });
+    sim.definirPilote(COUREUR, pilote as never);
+    sim.avancer(1);
+    const etape = sim.etape;
+    const ech = etape.echantillonner(Math.max(20, etape.longueur_m / 1500));
+    serie.vider();
+    arrive = false; enPause = false; accumule_s = 0; dernierT = null; derniereLecture = 0; derniereScene = 0;
+    bPause.textContent = 'Pause'; bPause.disabled = false; statut.textContent = '';
+    dernierInst = instantane();
+    serie.ajouter(echantillon(dernierInst), true);
+    graphiques.definir({ serie, longueur_m: etape.longueur_m, profil: { s_m: ech.s_m, altitude_m: ech.altitude_m } });
+    rendu = new Rendu(cvScene, etape, {
+      orientation: orientationEffective('auto', r.multiplicateur), zoom_px_m: ZOOM_SCENE_PX_M, controle: false, biome: biomeEffectif('auto', r.type),
+    });
+    history.replaceState(null, '', ecrireReglages(r));
+    majLecture(true);
+  }
+
+  function fixerPuissance(w: number): void {
+    puissance_w = Math.min(PUISSANCE_MAX_W, Math.max(0, Math.round(w)));
+    curseurP.value = String(puissance_w); inP.value = String(puissance_w);
+    reglages = { ...reglages, puissance_w };
+    history.replaceState(null, '', ecrireReglages(reglages));
+  }
+
+  function lireFormulaire(): ReglagesBanc {
+    return normaliser({
+      type: selType.value as ReglagesBanc['type'], km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value),
+      direction: selDirection.value as CleDirection, puissance_w, multiplicateur: Number(selTemps.value),
+    });
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); demarrer(lireFormulaire()); });
+  bRecommencer.addEventListener('click', () => demarrer({ ...reglages, puissance_w }));
+  curseurP.addEventListener('input', () => fixerPuissance(Number(curseurP.value)));
+  inP.addEventListener('change', () => fixerPuissance(Number(inP.value)));
+  selTemps.addEventListener('change', () => {
+    reglages = { ...reglages, multiplicateur: Number(selTemps.value) };
+    if (rendu) rendu.options = { ...rendu.options, orientation: orientationEffective('auto', reglages.multiplicateur) };
+    history.replaceState(null, '', ecrireReglages(reglages));
+  });
+  const basculerPause = (): void => { if (arrive) return; enPause = !enPause; dernierT = null; bPause.textContent = enPause ? 'Reprendre' : 'Pause'; };
+  bPause.addEventListener('click', basculerPause);
+  addEventListener('keydown', (e) => {
+    if (!visible) return;
+    const c = e.target as HTMLElement;
+    if (c.tagName === 'INPUT' || c.tagName === 'SELECT' || c.tagName === 'TEXTAREA') return;
+    if (e.key === ' ' && c.tagName !== 'BUTTON') { e.preventDefault(); basculerPause(); }
+    else if (e.key === 'ArrowUp' && c !== graphiques.canvas) { e.preventDefault(); fixerPuissance(puissance_w + (e.shiftKey ? 50 : 10)); }
+    else if (e.key === 'ArrowDown' && c !== graphiques.canvas) { e.preventDefault(); fixerPuissance(puissance_w - (e.shiftKey ? 50 : 10)); }
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rendu?.rafraichirPalette());
+
+  /** Avance la simulation de `dtSim_s` secondes simulées, en enregistrant les courbes ; s'arrête à l'arrivée. */
+  function avancer(dtSim_s: number, plafond = PAS_MAX_PAR_IMAGE): void {
+    if (!sim || arrive) return;
+    accumule_s += dtSim_s;
+    const pas_s = (dernierInst as Instantane).pas_s;
+    let n = Math.floor(accumule_s / pas_s);
+    accumule_s -= n * pas_s;
+    if (n > plafond) n = plafond; // on ralentit plutôt que de figer l'écran (le temps en trop est abandonné, pas rattrapé)
+    const longueur = sim.etape.longueur_m;
+    for (let k = 0; k < n; k++) {
+      sim.avancer(1);
+      const i = instantane();
+      dernierInst = i;
+      if (i.instant_s - (serie.dernier?.t_s ?? -Infinity) >= serie.pasCourant_s - 1e-9) serie.ajouter(echantillon(i));
+      if ((i.coureurs[0]?.s_m ?? 0) >= longueur) { terminer(); break; }
+    }
+    graphiques.marquerSale();
+  }
+
+  function terminer(): void {
+    arrive = true; enPause = true;
+    const i = dernierInst as Instantane;
+    serie.ajouter(echantillon(i), true);
+    bPause.textContent = 'Arrivée'; bPause.disabled = true;
+    const c = i.coureurs[0];
+    statut.textContent = c
+      ? `Arrivée en ${duree(i.instant_s)} (moyenne ${kmh((c.s_m) / Math.max(1, i.instant_s))}), travail ${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ, fond restant ${pourcent(c.fond_ratio)}, explosion ${pourcent(c.explosion_ratio)}.`
+      : '';
+    majLecture(true);
+  }
+
+  function majLecture(force = false): void {
+    const i = dernierInst;
+    if (!i || !sim) return;
+    const maintenant = performance.now();
+    if (!force && maintenant - derniereLecture < 100) return;
+    derniereLecture = maintenant;
+    const c = i.coureurs[0];
+    if (!c) return;
+    const lieu = sim.etape.lire(Math.min(c.s_m, sim.etape.longueur_m));
+    const poser = (nom: string, texte: string): void => { const dd = valeurs.get(nom); if (dd && dd.textContent !== texte) dd.textContent = texte; };
+    poser('Distance', `${positionKm(c.s_m)} sur ${positionKm(sim.etape.longueur_m)}`);
+    poser('Temps', duree(i.instant_s));
+    poser('Vitesse', kmh(c.vitesse_m_s));
+    poser('Pente et altitude', `${penteSignee(lieu.pente_ratio)} · ${altitude(lieu.altitude_m)}`);
+    poser('Puissance', Math.abs(puissance_w - c.puissance_w) > 1 ? `${watts(c.puissance_w)} (demandés : ${watts(puissance_w)})` : watts(c.puissance_w));
+    poser('Seuil du moment', watts(c.seuil_w));
+    poser('Explosion', pourcent(c.explosion_ratio));
+    poser('Fond', pourcent(c.fond_ratio));
+    poser('Travail', `${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ`);
+    poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
+  }
+
+  function dessinerScene(maintenant: number): void {
+    if (!rendu || !dernierInst) return;
+    if (reglages.multiplicateur > MULTIPLICATEUR_SCENE_FLUIDE && maintenant - derniereScene < 200) return;
+    derniereScene = maintenant;
+    rendu.dessiner(dernierInst.coureurs[0]?.s_m ?? 0);
+  }
+
+  function image(t: number): void {
+    requestAnimationFrame(image);
+    // Ni simulation ni dessin hors de la vue : ce serait du travail (et de la mémoire) pris sur les autres vues.
+    if (!visible || !sim) { dernierT = null; return; }
+    const dt = dernierT === null ? 0 : Math.min((t - dernierT) / 1000, 0.1);
+    dernierT = t;
+    if (!enPause && !arrive) avancer(dt * reglages.multiplicateur);
+    dessinerScene(t);
+    graphiques.dessiner();
+    majLecture();
+  }
+  requestAnimationFrame(image);
+
+  // — crochets pour la mesure automatique (navigateur piloté) —
+  const hooks = {
+    etat(): EtatBanc {
+      const i = dernierInst as Instantane;
+      const c = i.coureurs[0];
+      return {
+        t_s: i.instant_s, s_m: c?.s_m ?? 0, longueur_m: sim?.etape.longueur_m ?? 0, vitesse_m_s: c?.vitesse_m_s ?? 0, puissance_w: c?.puissance_w ?? 0, seuil_w: c?.seuil_w ?? 0,
+        explosion_ratio: c?.explosion_ratio ?? 0, fond_ratio: c?.fond_ratio ?? 0, travail_j: c?.travail_j ?? 0,
+        pointsSerie: serie.longueur_n, pasSerie_s: serie.pasCourant_s, capaciteSerie: serie.capacite_n, enPause, arrive, visible, reglages: { ...reglages, puissance_w },
+      };
+    },
+    /** Modifie la puissance demandée et/ou relance un essai avec d'autres réglages. */
+    regler(r: ReglagesPartiels, relancer = false): void {
+      if (r.puissance_w !== undefined) fixerPuissance(r.puissance_w);
+      if (r.multiplicateur !== undefined) { selTemps.value = String(r.multiplicateur); selTemps.dispatchEvent(new Event('change')); }
+      if (relancer) demarrer(normaliser({ ...reglages, ...r, puissance_w }));
+    },
+    pause(valeur: boolean): void { if (enPause !== valeur) basculerPause(); },
+    /** Fait avancer la simulation de `duree_s` secondes simulées, sans attendre le temps réel (comme le ferait la boucle). */
+    simuler(duree_s: number): void { avancer(duree_s, Infinity); graphiques.dessiner(); majLecture(true); },
+    echantillons: (): readonly Echantillon[] => serie.tous,
+    couleurs: () => graphiques.couleurs(),
+    geometrie: () => graphiques.geometrie(),
+    lecture: (): Record<string, string> => Object.fromEntries([...valeurs].map(([k, v]) => [k, v.textContent ?? ''])),
+  };
+  (window as unknown as { __banc: typeof hooks }).__banc = hooks;
+
+  return {
+    racine,
+    ouvrir() {
+      racine.hidden = false; visible = true;
+      if (!sim) demarrer(lireReglages(location.hash));
+      dernierT = null;
+      graphiques.marquerSale();
+    },
+    fermer() { racine.hidden = true; visible = false; },
+  };
+}

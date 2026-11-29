@@ -384,7 +384,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 | **3.2 Physique longitudinale** *(réalisée)* | Puissance vers vitesse : pente, résistances, vent de face, de côté et de dos, plafond en descente. | Vitesses d'équilibre, effet du vent, descente |
 | **3.3a Explosion et sprint** *(réalisée)* | Réservoir W′ (« explosion ») qui se vide au-dessus du seuil soutenable et se recharge en dessous, sprint borné par une puissance maximale, compteur de travail mécanique. | Explosion, sprint, conservation |
 | **3.3b Fond** *(réalisée)* | Usure de la journée (« fond ») pondérée par l'intensité, effet progressif sur le seuil soutenable (coefficient réglable à zéro). | Fond, effet du fond |
-| **3.4 Banc d'essai** *(jalon 1)* | Panneau de courbes (vitesse, puissance, réserves) et réglage manuel de la puissance. | Courbes lisibles, essai de réglage de la puissance |
+| **3.4 Banc d'essai** *(jalon 1, réalisée)* | Panneau de courbes (vitesse, puissance, réserves) et réglage manuel de la puissance. | Courbes lisibles, essai de réglage de la puissance |
 | **3.5 Géométrie de la trajectoire** | Décalage latéral `d(s)`, ligne extérieure, médiane ou de course, distance parcourue, accélération latérale bornée, lissage. | Distances géométriques, trajectoire sans zigzag |
 | **3.6 Vitesse et sécurité en virage** | Vitesse maximale selon la ligne, aucune sortie de chaussée, trois façons de prendre le même virage. | Temps ordonnés, 1 000 routes |
 | **3.7 Choix de la ligne par le coureur** *(jalon 2)* | Le Vouloir choisit sa ligne. Capture de la trajectoire superposée à la route. | Ligne naturelle, capture |
@@ -470,6 +470,43 @@ Le **fond** (`fond_j` sur `fondMax_j`, en joules pondérés) s'use avec le trava
 - Défauts volontaires attrapés (11) : poids linéaire au lieu du carré, intensité non plafonnée, seuil en marche d'escalier, coefficient codé en dur, coefficient ignoré, usure sans pondération, fond qui se recharge, seuil nominal dans la physique de l'explosion, fond qui devient négatif, plafond de l'intensité modifié, usure calculée sur la puissance visée (celui-ci a d'abord survécu, d'où le test dédié).
 
 **Décisions de l'UF.** Le fond mesure l'usure du coureur, pas sa fraîcheur du moment : la récupération entre deux étapes n'est pas du chantier 3. Le coefficient de 8 % donne 5 % de baisse après une longue étape normale ; il est volontairement modeste et réglable. Le témoin du chantier 1 ne change pas de comportement ; ses décisions lisent toujours le fond en rapport (`fond_ratio`).
+
+### UF 3.4 — Banc d'essai *(jalon 1)*  *(réalisée : `apps/jeu/src/banc/` (`serie.ts`, `reglages.ts`, `graphiques.ts`, `vue.ts`), `tools/mesure-banc.mjs`, `apps/jeu/test/banc.test.ts`, 13 tests ; version 0.3.5 ; en attente de la validation du propriétaire)*
+
+Une nouvelle vue « Banc d'essai » dans l'application. Un coureur seul roule sur une étape à la **puissance que l'on règle à la main** ; on le voit sur la route (le rendu du Défilement, avec la position simulée) et on lit, le long de l'étape, son altitude, sa vitesse, sa puissance (avec le seuil du moment) et ses réserves (explosion, fond). La simulation est celle du chantier 1 : le réglage manuel passe par le **point d'injection du pilote** (la source externe ne reçoit que Perçu et Croyances, et rend des Commandes), donc le coureur piloté est indiscernable d'un coureur IA pour la physique.
+
+**Ce que l'on peut régler** : type d'étape, longueur, graine, vent (vitesse et direction d'où il vient, huit directions, nord en haut) ; puissance demandée (curseur, saisie, flèches haut/bas à ±10 W et Maj à ±50 W, raccourcis 0 W, 150 W, 250 W, Seuil, Sprint) ; temps ×1, ×4, ×16, ×64, ×256, ×1024 ; pause (Espace), « Recommencer », « Nouvel essai ». Les réglages vivent dans l'adresse (`#banc?type=…&km=…&graine=…&vent=…&dir=…&p=…&k=…`).
+
+**Ce que l'on lit** : une colonne de valeurs (distance, temps, vitesse, pente et altitude, puissance — avec « demandés : X W » quand le corps n'en donne pas autant —, seuil du moment, explosion, fond, travail, vent ressenti) ; quatre courbes empilées qui partagent l'axe des distances (une seule mesure par axe) ; au survol ou aux flèches, un repère vertical et une infobulle qui donne toutes les valeurs ; un tableau de valeurs. Couleurs : les quatre premières teintes de la palette de référence, dans l'ordre (vitesse, puissance, explosion, fond ; le seuil en gris pointillé), validées en clair et en sombre ; le contraste insuffisant de certaines teintes en mode clair est compensé par les valeurs écrites et le tableau.
+
+**Mémoire bornée** : les courbes gardent au plus 4 000 points ; au-delà, un point sur deux est gardé et le pas double, du départ jusqu'à l'instant courant. À l'écran, rien ne tourne hors de la vue (simulation, dessin). Ajout à la simulation : `Instantane.coureurs[].seuil_w` (le seuil du moment, réservé aux diagnostics).
+
+**Critères et chiffres**
+- [auto, `npm test`] 13 tests : échantillonnage, mémoire bornée (6 h en pas de 0,25 s dans 100 points), couverture de tout l'essai après allègement, recherche du point le plus proche (comparée à une recherche exhaustive, 2 000 requêtes), réglages (bornes, aller-retour exact de l'adresse pour 6 multiplicateurs × 8 directions, adresses abîmées), directions du vent, description du vent ressenti, graduations rondes. 9 défauts volontaires sur 10 attrapés, le dixième est équivalent (départage d'égalités).
+- [auto, navigateur : `node tools/mesure-banc.mjs`, 20 critères sur 20] :
+  - **Courbes dessinées** : les quatre séries ont des centaines de pixels à leur couleur après 40 min simulées (contre quelques dizaines au départ).
+  - **Courbes conformes aux données** : 584 points contrôlés sur 5 courbes et 2 densités d'écran, écart maximal 1,6 px à la valeur de la simulation (trait de 2 px, tolérance liée à la pente de la courbe).
+  - **Lecture = simulation** : vitesse à 0,05 km/h, seuil à 0,5 W, réserves à 0,5 point, distance au centième de km.
+  - **Réglage de la puissance** : 150 W donne 21,9 km/h et 300 W donne 46,0 km/h sur le même terrain ; clavier (±10 W, ±50 W), saisie et curseur synchronisés, raccourcis ; « demandés » affiché quand on demande plus que possible.
+  - **Fatigue** : à 400 W l'explosion tombe à 0 % en 3 min, puis remonte à 83 % en 15 min à 100 W ; le fond baisse sans remonter (100 → 64 % après 3 h à 70 % du seuil) et le seuil du moment baisse de 2,9 %.
+  - **Arrivée** : détectée à 20,00 km, essai figé, dernier point des courbes = arrivée, « Recommencer » repart du départ.
+  - **Déterminisme** : mêmes valeurs au dernier chiffre pour un essai découpé en 1, 90 ou 360 appels.
+  - **Hors de la vue** : rien ne tourne ; la simulation reprend à son retour.
+  - **Fluidité** : ×1, ×64 et ×1024 en temps réel pendant 12 s chacun (2 147 images) : aucune image au-dessus de 17 ms ; ×1024 simule bien 12 305 s en 12 s ; mémoire des courbes plafonnée.
+  - **Thème sombre** et **écran de 390 px** : courbes visibles, aucun défilement horizontal.
+  - **Console** : aucune erreur.
+- [visuel] captures à regarder : `docs/captures/uf-3-4-essai-montagne.png` (écran large, essai en montagne : 250 W, puis 400 W, puis 150 W), `uf-3-4-essai-survol.png` (repère et infobulle), `uf-3-4-essai-sombre.png`, `uf-3-4-essai-etroit.png`. On doit y voir l'explosion s'effondrer pendant le palier à 400 W (courbe verte à zéro), puis remonter pendant celui à 150 W ; le fond (jaune) baisser lentement ; la puissance délivrée (orange) plafonner au seuil (gris pointillé) quand l'explosion est vide.
+- [valid] **À faire par le propriétaire (jalon 1).** `npm run dev`, bouton « Banc d'essai ». Le scénario :
+  1. Laisser rouler quelques secondes à 250 W (type « Vallonné », ×64) : le triangle bleu avance sur la route, les courbes se tracent de gauche à droite.
+  2. Passer à 400 W (curseur ou flèche haut) : la vitesse monte ; au bout de trois minutes simulées, l'explosion tombe à 0 % et la puissance délivrée retombe au seuil (la ligne « Puissance » affiche « demandés : 400 W »).
+  3. Redescendre à 150 W : l'explosion se recharge lentement ; le fond, lui, ne remonte pas.
+  4. Choisir « Montagne » : dans une côte à 8 %, le coureur monte à 15-25 km/h pour 250 à 400 W ; en descente à 0 W, il dépasse 60 km/h.
+  5. Essayer un vent de 30 km/h : le coureur est plus lent ou plus rapide selon que la route va vers le vent ou en sens inverse ; la ligne « Vent ressenti » le dit.
+  6. Survoler les courbes : l'infobulle donne les valeurs à cet endroit de l'étape.
+
+  À dire en retour : est-ce que le coureur monte, descend et se fatigue comme vous l'attendez ? Les courbes sont-elles lisibles ? Que manque-t-il ?
+
+**Décisions de l'UF.** Les courbes ont pour abscisse la **distance** (« le long de l'étape », et on voit le profil), pas le temps. Le temps simulé maximal par image est plafonné (4 000 pas) : si l'ordinateur ne suit pas, la simulation ralentit au lieu de figer l'écran. À partir de ×256, la scène (qui défile trop vite pour être lue) n'est redessinée que cinq fois par seconde. Le coureur n'a ni freinage ni décalage latéral dans le banc (puissance seule, ligne au centre) : la trajectoire est l'objet des UF 3.5 à 3.7. Les crochets `window.__banc` servent uniquement à la mesure automatique.
 
 ### Critères du chantier entier (à décliner en UF au démarrage)
 
@@ -559,3 +596,5 @@ Le **fond** (`fond_j` sur `fondMax_j`, en joules pondérés) s'use avec le trava
 | 2026-11-29 | UF 3.3a | Critères [auto] passés (276 tests, 23 nouveaux ; 9 défauts volontaires attrapés) ; vocabulaire fond/explosion | Recharge de W′ en forme différentielle (un défaut de la forme exponentielle a été trouvé) ; validation du propriétaire en attente |
 | 2026-11-29 | UF 3.3a | Validée par le propriétaire | — |
 | 2026-11-29 | UF 3.3b | Critères [auto] passés (294 tests, 18 nouveaux ; 11 défauts volontaires attrapés) | Fond pondéré (poids `(I/0,7)²`, I plafonnée à 1), pas de recharge, seuil abaissé de 8 % à fond vide (4,8 % après 6 h à 70 %) ; validation du propriétaire en attente |
+| 2026-11-29 | UF 3.3b | Validée par le propriétaire | — |
+| 2026-11-29 | UF 3.4 | Critères [auto] passés (308 tests ; 20 critères sur 20 en navigateur) ; captures dans `docs/captures/` | Courbes selon la distance, réglage de la puissance par le point d'injection du pilote ; **jalon 1 : validation du propriétaire en attente** (scénario dans l'UF 3.4) |

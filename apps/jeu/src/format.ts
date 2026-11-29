@@ -146,3 +146,19 @@ export const NOMS_CLASSE_PENTE: Record<string, string> = { faible: 'faible (< 3 
 export function positionKm(m: number): string {
   return `${nf(m / 1000, 2)} km`;
 }
+
+// — Banc d'essai (UF 3.4) —
+
+/** D'où l'air arrive, relativement au coureur : « de face », « de côté (gauche) », « de dos »… */
+export function provenanceLisible(rad: number): string {
+  const deg = Math.abs((rad * 180) / Math.PI);
+  if (deg < 20) return 'de face';
+  if (deg > 160) return 'de dos';
+  const cote = rad > 0 ? 'gauche' : 'droite';
+  if (deg < 70) return `de trois quarts face (${cote})`;
+  if (deg > 110) return `de trois quarts dos (${cote})`;
+  return `de côté (${cote})`;
+}
+
+/** Le vent ressenti (air apparent) : « 41,2 km/h, de face ». */
+export const ventRessentiLisible = (vitesse_m_s: number, provenance_rad: number): string => `${kmh(vitesse_m_s)}, ${provenanceLisible(provenance_rad)}`;

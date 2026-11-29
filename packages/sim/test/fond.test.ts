@@ -213,4 +213,14 @@ describe('UF 3.3b — ce que le coureur peut en savoir', () => {
     expect(avant).toBeLessThan(1);
     expect(avant).toBeGreaterThan(0.95);
   });
+
+  it('l’instantané (pour les diagnostics) donne le seuil du moment : nominal au départ, abaissé par le fond ensuite', () => {
+    const sim = creerSimulation(3);
+    sim.avancer(1);
+    expect(sim.instantane().coureurs[0]?.seuil_w).toBeCloseTo(SEUIL, 1);
+    sim.avancer(8_000);
+    const apres = sim.instantane().coureurs[0];
+    expect(apres?.seuil_w).toBeLessThan(SEUIL);
+    expect(apres?.seuil_w).toBeGreaterThan(SEUIL * (1 - K));
+  });
 });

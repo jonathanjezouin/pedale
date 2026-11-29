@@ -1,5 +1,5 @@
 import type { CoureurId, Pilote } from '../contrats/index.ts';
-import type { Etape } from '../monde/index.ts';
+import { seuilEffectif_w, type Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
 import { creerPartieTemoin, DEPENDANCES_TEMOIN, type ParcoursTemoin } from './temoin.ts';
@@ -17,6 +17,8 @@ export interface Instantane {
     readonly fond_ratio: number;
     readonly explosion_ratio: number;
     readonly travail_j: number;
+    /** Seuil soutenable du moment (le seuil nominal, abaissé par le fond) : pour les diagnostics, pas pour un coureur. */
+    readonly seuil_w: number;
   }[];
 }
 
@@ -75,6 +77,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         fond_ratio: c.fond_j / c.fondMax_j,
         explosion_ratio: c.explosion_j / c.explosionMax_j,
         travail_j: c.travail_j,
+        seuil_w: seuilEffectif_w(c),
       })),
     }),
   };
