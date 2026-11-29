@@ -62,7 +62,7 @@ function pile(v: Volontes): HTMLElement {
 function percuReel(t: TraceDecision): HTMLElement {
   const lignes = t.ecartsPercuReel.map((e) =>
     el('tr', null,
-      el('th', null, e.grandeur === 'reserveLongue' ? 'réserve de fond' : e.grandeur),
+      el('th', null, e.grandeur === 'fond' ? 'fond' : e.grandeur),
       el('td', null, valeurSelonUnite(e.percu, e.unite)),
       el('td', null, valeurSelonUnite(e.reel, e.unite)),
       el('td', null, ecartSelonUnite(e))));

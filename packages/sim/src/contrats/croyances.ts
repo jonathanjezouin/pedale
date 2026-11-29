@@ -3,8 +3,8 @@ import type { CoureurId, EchantillonRoute } from './commun.ts';
 /** Ce que le coureur pense de lui-même. */
 export interface CroyancesSoi {
   readonly vitesse_m_s: number;
-  readonly reserveLongueEstimee_ratio: number;
-  readonly reserveCourteEstimee_ratio: number;
+  readonly fondEstime_ratio: number;
+  readonly explosionEstimee_ratio: number;
   /** Puissance qu'il croit pouvoir tenir longtemps. */
   readonly puissanceSoutenable_w: number;
   /** Part de l'effort aérodynamique évitée grâce à l'abri : 0 = plein vent, 1 = totalement abrité. */

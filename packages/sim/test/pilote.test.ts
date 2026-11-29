@@ -101,7 +101,7 @@ describe('critère 2 : la source externe ne reçoit que Perçu et Croyances, jam
 
   it('aucun champ caché du monde n’apparaît dans ce que reçoit le pilote', () => {
     const [vue] = entreeVuePar().vues;
-    for (const cache of ['masse_kg', 'puissanceMax_w', 'energieLongue_j', 'energieLongueMax_j', 'energieCourte_j']) {
+    for (const cache of ['masse_kg', 'puissanceMax_w', 'fond_j', 'fondMax_j', 'explosion_j']) {
       expect(vue).not.toContain(cache);
     }
   });

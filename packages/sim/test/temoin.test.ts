@@ -9,7 +9,7 @@ import type { Dependances, Partie } from '../src/moteur/index.ts';
 const observation = (vitesse_m_s: number, reserve = 1): Observation => ({
   etage: 'observation',
   instant_s: 12,
-  corps: { vitesse_m_s, puissanceDelivree_w: 200, reserveLongue_ratio: reserve, reserveCourte_ratio: 1 },
+  corps: { vitesse_m_s, puissanceDelivree_w: 200, fond_ratio: reserve, explosion_ratio: 1 },
   position: { s_m: 500, d_m: 0, capRelatif_rad: 0 },
   distanceArrivee_m: 9_500,
   routeDevant: [{ devant_m: 10, pente_ratio: 0, courbure_rad_m: 0, demiLargeurGauche_m: 3, demiLargeurDroite_m: 3 }],
@@ -35,7 +35,7 @@ describe('chaque étage seul, avec des entrées écrites à la main', () => {
     const r = interpreter(percuDe(observation(10, 0.5)), memoire.interpreter);
     expect(r.sortie.etage).toBe('croyances');
     expect(r.sortie.soi.vitesse_m_s).toBe(10);
-    expect(r.sortie.soi.reserveLongueEstimee_ratio).toBe(0.5);
+    expect(r.sortie.soi.fondEstime_ratio).toBe(0.5);
     expect(r.sortie.resteAParcourir.distance_m).toBe(9_500);
     expect(r.sortie.resteAParcourir.tempsEstime_s).toBeCloseTo(950);
     expect(r.sortie.autres).toHaveLength(1);
@@ -192,7 +192,7 @@ describe('le moteur', () => {
     }
     expect(t.percevoir.produit).toBe(t.interpreter.recu);
     expect(t.vouloir.produit).toBe(t.agir.recu);
-    expect(t.ecartsPercuReel.map((e) => e.grandeur)).toEqual(['vitesse', 'reserveLongue']);
+    expect(t.ecartsPercuReel.map((e) => e.grandeur)).toEqual(['vitesse', 'fond']);
   });
 
   it('le témoin avance et se stabilise près de sa vitesse cible (sur le plat : depuis l’UF 3.2 la pente freine, et le témoin n’y adapte pas encore sa puissance)', () => {

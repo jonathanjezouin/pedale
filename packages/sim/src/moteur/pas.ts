@@ -33,10 +33,10 @@ export function memoireInitiale(): MemoireCoureur {
   };
 }
 
-function ecartsPercuReel(reel: CoureurReel, percu: { corps: { vitesse_m_s: number; reserveLongue_ratio: number } }): EcartPercuReel[] {
+function ecartsPercuReel(reel: CoureurReel, percu: { corps: { vitesse_m_s: number; fond_ratio: number } }): EcartPercuReel[] {
   return [
     { grandeur: 'vitesse', unite: 'm/s', percu: percu.corps.vitesse_m_s, reel: reel.vitesse_m_s },
-    { grandeur: 'reserveLongue', unite: 'ratio', percu: percu.corps.reserveLongue_ratio, reel: reel.energieLongue_j / reel.energieLongueMax_j },
+    { grandeur: 'fond', unite: 'ratio', percu: percu.corps.fond_ratio, reel: reel.fond_j / reel.fondMax_j },
   ];
 }
 

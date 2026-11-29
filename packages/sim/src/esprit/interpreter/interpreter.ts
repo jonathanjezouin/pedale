@@ -3,15 +3,15 @@ import { TEMOIN } from '../parametres.ts';
 
 /** Étage 2. Le témoin en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
 export const interpreter: Interpreter = (percu, _memoire) => {
-  const reserve = percu.corps.reserveLongue_ratio;
+  const reserve = percu.corps.fond_ratio;
   return {
     sortie: {
       etage: 'croyances',
       instant_s: percu.instant_s,
       soi: {
         vitesse_m_s: percu.corps.vitesse_m_s,
-        reserveLongueEstimee_ratio: reserve,
-        reserveCourteEstimee_ratio: percu.corps.reserveCourte_ratio,
+        fondEstime_ratio: reserve,
+        explosionEstimee_ratio: percu.corps.explosion_ratio,
         puissanceSoutenable_w:
           TEMOIN.puissanceSoutenableBase_w *
           (1 - TEMOIN.partReserveSurSoutenable_ratio + TEMOIN.partReserveSurSoutenable_ratio * reserve),

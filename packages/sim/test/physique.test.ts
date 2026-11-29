@@ -18,7 +18,7 @@ function routeFictive(pente_ratio: number, cap_rad = 0) {
 
 const monde = (pente_ratio: number, vent: VentReel = VENT_CALME, cap_rad = 0, masse_kg = MASSE_TOTALE_KG): EtatMonde => {
   const m = creerMondeTemoin(routeFictive(pente_ratio, cap_rad), vent);
-  return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, masse_kg, puissanceMax_w: 2_000, energieLongue_j: 1e12, energieLongueMax_j: 1e12 })) };
+  return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, masse_kg, puissanceMax_w: 2_000, seuil_w: 5_000, fond_j: 1e12, fondMax_j: 1e12 })) };
 };
 const cmd = (puissance_w: number, freinage_ratio = 0): Commandes =>
   ({ etage: 'commandes', instant_s: 0, puissanceVisee_w: puissance_w, positionLateraleVisee_m: 0, freinage_ratio });
@@ -220,7 +220,7 @@ describe('UF 3.2 — le vent ressenti (Observation) est l’air apparent', () =>
 describe('UF 3.2 — sur la vraie route', () => {
   it('sur une étape de montagne, la vitesse suit la pente de la route lue : plus lente dans les pentes fortes, plus rapide en descente, à puissance constante', () => {
     const etape = creerEtape(21, 'montagne', 60_000);
-    let m: EtatMonde = { ...creerMondeTemoin(etape), coureurs: creerMondeTemoin(etape).coureurs.map((c) => ({ ...c, puissanceMax_w: 2_000, energieLongue_j: 1e12, energieLongueMax_j: 1e12 })) };
+    let m: EtatMonde = { ...creerMondeTemoin(etape), coureurs: creerMondeTemoin(etape).coureurs.map((c) => ({ ...c, puissanceMax_w: 2_000, seuil_w: 5_000, fond_j: 1e12, fondMax_j: 1e12 })) };
     const vitesses: { pente: number; v: number }[] = [];
     while ((m.coureurs[0]?.position.s_m ?? 0) < 59_000) {
       m = appliquerPhysique(m, new Map([['temoin', cmd(250)]]), 0.25);

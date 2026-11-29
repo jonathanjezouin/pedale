@@ -10,8 +10,8 @@ const croyances = ({ t, v = 10, reserve = 1, reste = 9_000 }: Cas): Croyances =>
   instant_s: t,
   soi: {
     vitesse_m_s: v,
-    reserveLongueEstimee_ratio: reserve,
-    reserveCourteEstimee_ratio: 1,
+    fondEstime_ratio: reserve,
+    explosionEstimee_ratio: 1,
     puissanceSoutenable_w: 250 * (0.6 + 0.4 * reserve),
     abriEstime_ratio: 0,
   },

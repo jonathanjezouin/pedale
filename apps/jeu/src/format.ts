@@ -79,14 +79,14 @@ function scene(o: Observation | Percu): string[] {
     `position ${distance(o.position.s_m)} le long de la route, décalage ${distance(o.position.d_m)}`,
     route,
     `vitesse ${kmh(c.vitesse_m_s)} · puissance ${watts(c.puissanceDelivree_w)}`,
-    `réserve de fond ${pourcent(c.reserveLongue_ratio)} · réserve courte ${pourcent(c.reserveCourte_ratio)}`,
+    `fond ${pourcent(c.fond_ratio)} · explosion ${pourcent(c.explosion_ratio)}`,
     `arrivée dans ${distance(o.distanceArrivee_m)} · ${o.routeDevant.length} points de route visibles · ${o.coureursVisibles.length} coureur(s) en vue`,
   ];
 }
 
 function croyances(c: Croyances): string[] {
   return [
-    `je me crois à ${kmh(c.soi.vitesse_m_s)} avec ${pourcent(c.soi.reserveLongueEstimee_ratio)} de réserve`,
+    `je me crois à ${kmh(c.soi.vitesse_m_s)} avec ${pourcent(c.soi.fondEstime_ratio)} de fond`,
     `je pense tenir ${watts(c.soi.puissanceSoutenable_w)} longtemps`,
     `il me reste ${distance(c.resteAParcourir.distance_m)}, soit environ ${duree(c.resteAParcourir.tempsEstime_s)}`,
   ];

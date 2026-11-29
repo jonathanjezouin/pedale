@@ -53,8 +53,8 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
     corps: {
       vitesse_m_s: moi.vitesse_m_s,
       puissanceDelivree_w: moi.puissanceDelivree_w,
-      reserveLongue_ratio: moi.energieLongue_j / moi.energieLongueMax_j,
-      reserveCourte_ratio: moi.energieCourte_j / moi.energieCourteMax_j,
+      fond_ratio: moi.fond_j / moi.fondMax_j,
+      explosion_ratio: moi.explosion_j / moi.explosionMax_j,
     },
     position: { ...moi.position },
     distanceArrivee_m,

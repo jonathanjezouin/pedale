@@ -1,7 +1,7 @@
 import type { CoureurReel, EtatMonde } from './etat.ts';
 import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
-import { PHYSIQUE } from './parametres.ts';
+import { EXPLOSION, PHYSIQUE } from './parametres.ts';
 import { airRelatif, type VentReel } from './vent.ts';
 
 const borner = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
@@ -14,8 +14,13 @@ const borner = (x: number, min: number, max: number): number => Math.min(max, Ma
  * Simplification assumée : `s` est la distance le long de la route, sans distinguer horizontale et surface (erreur < 1 % à 12 % de pente).
  */
 function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape, vent: VentReel, dt_s: number): CoureurReel {
-  // La physique applique les commandes AVEC ses limites : puissance bornée par le corps réel.
-  const puissance_w = borner(cmd?.puissanceVisee_w ?? 0, 0, c.puissanceMax_w);
+  // La physique applique les commandes AVEC ses limites : puissance bornée par le corps réel (sprint),
+  // puis par l'explosion restante : au-dessus du seuil, on ne dépense pas plus que ce qu'il reste (à zéro : le seuil).
+  const visee_w = borner(cmd?.puissanceVisee_w ?? 0, 0, c.puissanceMax_w);
+  const puissance_w = visee_w > c.seuil_w ? Math.min(visee_w, c.seuil_w + c.explosion_j / dt_s) : visee_w;
+  const explosion_j = puissance_w > c.seuil_w
+    ? Math.max(0, c.explosion_j - (puissance_w - c.seuil_w) * dt_s)
+    : c.explosionMax_j - (c.explosionMax_j - c.explosion_j) * Math.exp(-EXPLOSION.rendementRecharge_ratio * (c.seuil_w - puissance_w) * dt_s / c.explosionMax_j);
   const frein = borner(cmd?.freinage_ratio ?? 0, 0, 1);
   const v = c.vitesse_m_s;
 
@@ -46,7 +51,9 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
     position: { ...c.position, s_m, d_m },
     vitesse_m_s,
     puissanceDelivree_w: puissance_w,
-    energieLongue_j: Math.max(0, c.energieLongue_j - puissance_w * dt_s),
+    explosion_j,
+    travail_j: c.travail_j + puissance_w * dt_s,
+    fond_j: Math.max(0, c.fond_j - puissance_w * dt_s),
   };
 }
 

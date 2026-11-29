@@ -14,7 +14,9 @@ export interface Instantane {
     readonly d_m: number;
     readonly vitesse_m_s: number;
     readonly puissance_w: number;
-    readonly reserveLongue_ratio: number;
+    readonly fond_ratio: number;
+    readonly explosion_ratio: number;
+    readonly travail_j: number;
   }[];
 }
 
@@ -70,7 +72,9 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         d_m: c.position.d_m,
         vitesse_m_s: c.vitesse_m_s,
         puissance_w: c.puissanceDelivree_w,
-        reserveLongue_ratio: c.energieLongue_j / c.energieLongueMax_j,
+        fond_ratio: c.fond_j / c.fondMax_j,
+        explosion_ratio: c.explosion_j / c.explosionMax_j,
+        travail_j: c.travail_j,
       })),
     }),
   };

@@ -8,13 +8,20 @@ export interface CoureurReel {
   readonly position: PositionRoute;
   readonly vitesse_m_s: number;
   readonly puissanceDelivree_w: number;
-  readonly energieLongue_j: number;
-  readonly energieLongueMax_j: number;
-  readonly energieCourte_j: number;
-  readonly energieCourteMax_j: number;
+  /** Fond : usure de la journée (UF 3.3b). Provisoirement l'ancienne réserve unique, qui baisse de P·dt. */
+  readonly fond_j: number;
+  readonly fondMax_j: number;
+  /** Explosion (W′) : ce qu'on peut dépenser au-dessus du seuil, avant d'être ramené au seuil (UF 3.3a). */
+  readonly explosion_j: number;
+  readonly explosionMax_j: number;
+  /** Travail mécanique fourni depuis le départ, ∑ P·dt. Ne se recharge jamais ; distinct du fond (UF 3.3a). */
+  readonly travail_j: number;
   // — cachés —
   readonly masse_kg: number;
+  /** Puissance maximale de sprint : la physique ne délivre jamais plus. */
   readonly puissanceMax_w: number;
+  /** Puissance soutenable (seuil, « puissance critique ») : au-dessus, l'explosion se vide ; en dessous, elle se recharge. */
+  readonly seuil_w: number;
 }
 
 /** Vérité du monde à un instant. */

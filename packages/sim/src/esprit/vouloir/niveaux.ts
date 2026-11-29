@@ -65,7 +65,7 @@ export function evaluerIntention(
     });
   }
   const propre: Cadre = [{ grandeur: 'puissanceVisee_w', min: 0, max: c.soi.puissanceSoutenable_w * TEMOIN.margeCadrePuissance_ratio }];
-  const vide = c.soi.reserveLongueEstimee_ratio <= VOULOIR.seuilReserveVide_ratio;
+  const vide = c.soi.fondEstime_ratio <= VOULOIR.seuilReserveVide_ratio;
   return {
     niveau: 'intention',
     evalueeA_s: c.instant_s,
