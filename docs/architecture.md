@@ -62,7 +62,7 @@ Quatre sortes de données, une par frontière. Elles sont petites et lisibles.
 
 - **Observation** (monde → coureur) : ce que le monde *expose* au coureur : la route devant lui, le vent ressenti, les coureurs visibles autour avec leur position relative, ses propres jambes. Elle est construite par `monde/`, qui décide de ce qui est visible. C'est le seul point où l'on triche ou non avec la vérité.
 - **Perçu** : l'Observation après bruit de perception (biais, retard, grossièreté). Au début, Perçu = Observation.
-- **Croyances** : ce que le coureur en conclut (« je suis frais », « il me reste 18 km », « ce groupe va vite »). Contient l'estimation du reste à parcourir (chantier 4).
+- **Croyances** : ce que le coureur en conclut (« je suis frais », « il me reste 18 km », « ce groupe va vite »). Contient l'estimation du reste à parcourir (chantier 3, UF 3.8).
 - **Volontés** : voir §4.
 - **Commandes** : ce que le corps tente de faire, au niveau le plus bas. Très peu de commandes : une **puissance visée** (W), un **déplacement latéral visé** (m ou vitesse latérale), éventuellement un freinage. La physique les applique **avec ses limites** : ce qui est demandé n'est pas toujours obtenu (la défaillance d'exécution se loge ici).
 
@@ -91,7 +91,7 @@ Volonté(niveau n) = choisir( Croyances, Cadre reçu du niveau n-1, ma mémoire 
 - **Les priorités sont autre chose que les niveaux.** La hiérarchie « survie > consigne > objectif > opportunisme » dit *quelle raison pèse le plus* dans un choix. Elle ne dit pas *à quel niveau* le choix se fait. On ne mélange pas les deux.
 - **Chaque niveau écrit ses raisons**, ce qui donne la trace « pourquoi ? » complète : « J'attaque (intention) parce que… ; je le fais en passant à gauche (manœuvre) parce que… ».
 
-Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 puis aux chantiers 7 et 8. On pourra fusionner Objectif et Intention au début si cela suffit, mais l'interface (cadre descendant, impossibilité remontante) reste la même.
+Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 puis aux chantiers 5 et 6. On pourra fusionner Objectif et Intention au début si cela suffit, mais l'interface (cadre descendant, impossibilité remontante) reste la même.
 
 ## 5. Trace, joueur, rendu
 
@@ -113,7 +113,7 @@ Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 pu
 | 8 Décision | `vouloir` (tous niveaux) | raisons nommées, vetos, hiérarchie complète, profils de coureurs |
 | 9 Joueur | `percevoir`, injection | brouillard de perception, remplacement de Vouloir/Agir, radio |
 
-Le point de vigilance : **un coureur seul (chantiers 3 à 5) utilise déjà la chaîne complète.** Sa décision est simple, mais elle passe par les quatre étages et laisse une trace, de sorte qu'aucun chantier n'a à « ajouter l'architecture » après coup.
+Le point de vigilance : **un coureur seul (chantier 3) utilise déjà la chaîne complète.** Sa décision est simple, mais elle passe par les quatre étages et laisse une trace, de sorte qu'aucun chantier n'a à « ajouter l'architecture » après coup.
 
 ## 7. Ce qu'on refuse explicitement
 
@@ -125,7 +125,7 @@ Le point de vigilance : **un coureur seul (chantiers 3 à 5) utilise déjà la c
 
 ## 8. Décisions du chantier 1
 
-Statut : **retenu pour démarrer**, à réviser aux chantiers 7 et 8 si l'expérience l'exige. Les points marqués « par défaut » n'ont pas été tranchés en profondeur : on a pris le choix le plus simple et le moins coûteux à changer.
+Statut : **retenu pour démarrer**, à réviser aux chantiers 5 et 6 si l'expérience l'exige. Les points marqués « par défaut » n'ont pas été tranchés en profondeur : on a pris le choix le plus simple et le moins coûteux à changer.
 
 1. **Niveaux de Vouloir** : trois (Objectif, Intention, Manœuvre) dès le début. *(décidé)*
 2. **Cadre descendant** : *par défaut*, un cadre est une liste de **bornes simples** sur des grandeurs que le niveau inférieur produit ou observe (ex. « puissance visée ≤ X W », « écart à la roue la plus proche ≤ 10 m »). Le niveau inférieur choisit librement à l'intérieur ; un test peut vérifier qu'il n'en sort jamais.

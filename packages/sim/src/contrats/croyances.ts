@@ -11,7 +11,7 @@ export interface CroyancesSoi {
   readonly abriEstime_ratio: number;
 }
 
-/** Estimation du reste à parcourir (chantier 4). */
+/** Estimation du reste à parcourir (chantier 3, UF 3.8). */
 export interface CroyancesReste {
   readonly distance_m: number;
   readonly tempsEstime_s: number;

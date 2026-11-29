@@ -39,13 +39,11 @@ Le choix du rendu est volontairement réversible : il n'engage que la couche d'a
 | 0 | Archivage et socle | Fait : l'existant est dans `archives/`, ce document existe |
 | 1 | Architecture du code | Structure commune (voir `architecture.md`), règles vérifiées automatiquement, coureur témoin avec la chaîne complète |
 | 2 | La route | Tracé réaliste, profil d'étape, défilement graphique robuste |
-| 3 | Coureur seul : physique et énergie | Puissance, vitesse, pente, vent, deux réserves d'énergie |
-| 4 | Coureur seul : estimation du reste à parcourir | Réguler son effort selon le profil à venir |
-| 5 | Coureur seul : trajectoire | La ligne choisie sur la route et ses conséquences |
-| 6 | Deux coureurs : aspiration | Abri, sillage, prise de roue |
-| 7 | Le groupe | Relais, placement, éventails au vent de côté |
-| 8 | La décision | Intentions, raisons nommées, trace « pourquoi ? » |
-| 9 | Le joueur | Contrôle du coureur, brouillard de perception, radio |
+| 3 | Coureur seul | Physique et énergie à deux réserves, trajectoire sur la chaussée, estimation du reste à parcourir (3 jalons de validation) |
+| 4 | Deux coureurs : aspiration | Abri, sillage, prise de roue |
+| 5 | Le groupe | Relais, placement, éventails au vent de côté |
+| 6 | La décision | Intentions, raisons nommées, trace « pourquoi ? » |
+| 7 | Le joueur | Contrôle du coureur, brouillard de perception, radio |
 
 ---
 
@@ -137,7 +135,7 @@ Le choix du rendu est volontairement réversible : il n'engage que la couche d'a
 **Validé par le propriétaire.** Les types (UF 1.2), la capture du panneau (UF 1.5), les questions de `architecture.md` §8 et le chantier.
 
 **À retenir.**
-- Les décisions 2, 3, 4 et 5 de `architecture.md` §8 sont des choix par défaut, à réviser aux chantiers 7, 8 et 9.
+- Les décisions 2, 3, 4 et 5 de `architecture.md` §8 sont des choix par défaut, à réviser aux chantiers 5, 6 et 7.
 - Les mutations volontaires (casser une règle pour voir si le test l'attrape) ont attrapé tous les défauts introduits ; elles ont aussi révélé trois défauts du Vouloir, corrigés (voir le journal).
 - De l'archive : seule la vision fonctionnelle sert de référence. Aucun code n'a été repris ; le décor de bord de route (UF 2.7) sera le premier emprunt.
 
@@ -372,11 +370,28 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 
 ---
 
-## 7. Chantier 3 — Coureur seul : physique et énergie
+## 7. Chantier 3 — Coureur seul
 
-**But** : un coureur seul avance sur la route du chantier 1 avec une physique crédible et une gestion d'énergie à deux réserves.
+**But** : un coureur seul roule sur la route du chantier 2 avec une physique crédible, une gestion d'énergie à deux réserves, une trajectoire choisie sur la chaussée, et une régulation de son effort selon ce qu'il croit rester à parcourir. Il utilise déjà la chaîne complète (monde, perception, croyances, volontés, commandes) et laisse une trace.
 
-**Critères (à décliner en UF au démarrage)**
+**Décisions de cadrage (propriétaire).** Les anciens chantiers 3 (physique et énergie), 4 (estimation du reste à parcourir) et 5 (trajectoire) sont regroupés en un seul. La **trajectoire est traitée avant l'estimation** : elle modifie les distances et les vitesses en virage, et les seuils de l'estimation se règlent ensuite sur la physique définitive. Le chantier est validé en entier, avec **trois jalons de validation** par le propriétaire (UF 3.4, 3.7, 3.8). Découpage en UF proposé ci-dessous, à confirmer au démarrage de chaque UF.
+
+### Unités fonctionnelles
+
+| UF | Contenu | Critères repris |
+|---|---|---|
+| **3.1 Le coureur sur la route** | Brancher la route par `creerEtape` à la place de `Piste` : position `(s, d)`, pente, courbure, largeur. Remplir `routeDevant` dans l'Observation. | Branchement noté « à brancher au chantier 3 » dans la note du chantier 2 |
+| **3.2 Physique longitudinale** | Puissance vers vitesse : pente, résistances, vent de face, de côté et de dos, plafond en descente. | Vitesses d'équilibre, effet du vent, descente |
+| **3.3 Deux réserves d'énergie** | Endurance et capacité d'explosion, seuil soutenable, conservation de l'énergie. | Deux réserves, conservation |
+| **3.4 Banc d'essai** *(jalon 1)* | Panneau de courbes (vitesse, puissance, réserves) et réglage manuel de la puissance. | Courbes lisibles, essai de réglage de la puissance |
+| **3.5 Géométrie de la trajectoire** | Décalage latéral `d(s)`, ligne extérieure, médiane ou de course, distance parcourue, accélération latérale bornée, lissage. | Distances géométriques, trajectoire sans zigzag |
+| **3.6 Vitesse et sécurité en virage** | Vitesse maximale selon la ligne, aucune sortie de chaussée, trois façons de prendre le même virage. | Temps ordonnés, 1 000 routes |
+| **3.7 Choix de la ligne par le coureur** *(jalon 2)* | Le Vouloir choisit sa ligne. Capture de la trajectoire superposée à la route. | Ligne naturelle, capture |
+| **3.8 Estimation du reste à parcourir** *(jalon 3)* | Trois niveaux de connaissance du profil (complet, partiel, aucun), planification de l'effort, erreur d'estimation volontaire, courbe planifiée contre réalisée. | Comparaison sur 100 seeds, effort plus bas avant une montée dure, « garder des forces » puis « lâcher » |
+
+### Critères du chantier entier (à décliner en UF au démarrage)
+
+*Physique et énergie (UF 3.2 à 3.4)*
 - [auto] Vitesse d'équilibre à puissance constante cohérente avec les ordres de grandeur réels : environ 250 W sur le plat sans vent donne une vitesse de l'ordre de 38 à 42 km/h pour un coureur type ; dans une pente de 8 %, de l'ordre de 15 à 20 km/h pour 6 W/kg.
 - [auto] Le vent de face, de côté et de dos modifie la vitesse dans le bon sens et dans des proportions plausibles ; la descente accélère jusqu'à un plafond raisonnable.
 - [auto] Deux réserves : l'**endurance** se vide lentement avec l'effort soutenu, la **capacité d'explosion** se vide vite et se recharge lentement. Au-dessus de la puissance soutenable, la capacité d'explosion diminue ; à zéro, le coureur ne peut plus dépasser son seuil.
@@ -384,23 +399,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 - [visuel] Courbes de vitesse, puissance et réserves le long de l'étape, lisibles.
 - [valid] Je règle la puissance et je vois le coureur monter, descendre, se fatiguer comme je l'attends.
 
-## 8. Chantier 4 — Coureur seul : estimation du reste à parcourir
-
-**But** : le coureur régule son effort en fonction de ce qu'il croit rester à parcourir (distance et profil), avec une connaissance imparfaite.
-
-**Critères (à décliner en UF au démarrage)**
-- [auto] Sur une étape « 15 km de plat puis 15 km de montée dure », un coureur qui connaît le profil termine plus vite et avec moins de réserve gaspillée qu'un coureur qui l'ignore (écart de temps minimal à fixer au démarrage).
-- [auto] Trois niveaux de connaissance comparés sur les mêmes étapes (profil complet, profil partiel, aucun profil) : ordre des performances attendu (complet ≥ partiel ≥ aucun) sur 100 seeds.
-- [auto] L'effort instantané tient compte de la pente à venir : sur la même portion de plat, la puissance choisie est plus basse quand une montée dure suit que quand l'arrivée est proche.
-- [auto] Une erreur d'estimation volontaire (par exemple croire qu'il reste 10 % de moins) provoque une fin d'étape plus difficile, de façon mesurable.
-- [visuel] Courbes de puissance planifiée contre puissance réalisée, avec l'estimation affichée.
-- [valid] Je vois le coureur « garder des forces » avant la montée et « lâcher » juste avant la fin.
-
-## 9. Chantier 5 — Coureur seul : trajectoire
-
-**But** : le coureur choisit sa ligne sur la route (décalage latéral, ligne de virage), avec des conséquences réelles sur la vitesse et la distance.
-
-**Critères (à décliner en UF au démarrage)**
+*Trajectoire (UF 3.5 à 3.7)*
 - [auto] Distance parcourue en virage : la ligne qui coupe le virage est plus courte que la ligne extérieure, dans les proportions géométriques attendues.
 - [auto] Vitesse en virage et en descente : la ligne choisie influence la vitesse maximale sans sortir de la route ; aucune sortie de chaussée sur 1 000 routes.
 - [auto] Pas de variations brusques : accélération latérale bornée, trajectoire continue et lissée.
@@ -408,7 +407,19 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 - [visuel] Capture de la trajectoire superposée à la route : crédible et sans zigzag.
 - [valid] Je vois le coureur choisir sa ligne de façon naturelle.
 
-## 10. Chantier 6 — Deux coureurs : aspiration
+*Estimation du reste à parcourir (UF 3.8)*
+- [auto] Sur une étape « 15 km de plat puis 15 km de montée dure », un coureur qui connaît le profil termine plus vite et avec moins de réserve gaspillée qu'un coureur qui l'ignore (écart de temps minimal à fixer au démarrage de l'UF).
+- [auto] Trois niveaux de connaissance comparés sur les mêmes étapes (profil complet, profil partiel, aucun profil) : ordre des performances attendu (complet ≥ partiel ≥ aucun) sur 100 seeds.
+- [auto] L'effort instantané tient compte de la pente à venir : sur la même portion de plat, la puissance choisie est plus basse quand une montée dure suit que quand l'arrivée est proche.
+- [auto] Une erreur d'estimation volontaire (par exemple croire qu'il reste 10 % de moins) provoque une fin d'étape plus difficile, de façon mesurable.
+- [visuel] Courbes de puissance planifiée contre puissance réalisée, avec l'estimation affichée.
+- [valid] Je vois le coureur « garder des forces » avant la montée et « lâcher » juste avant la fin.
+
+**Point de vigilance.** Les seuils de l'UF 3.8 se règlent sur la physique et la trajectoire définitives (UF 3.2 à 3.7) ; si l'une de ces UF est reprise après coup, les mesures de 3.8 sont à refaire.
+
+---
+
+## 8. Chantier 4 — Deux coureurs : aspiration
 
 **Critères (à décliner en UF au démarrage)**
 - [auto] La puissance économisée dans la roue d'un autre suit la loi documentée (voir `archives/v0.1.2/docs/v0.0.2-aspiration.md`) en fonction de la distance entre roues, et disparaît au-delà d'une distance donnée.
@@ -417,7 +428,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 - [visuel] Visualisation du sillage (curseur d'aspiration), cohérente avec les chiffres.
 - [valid] Je vois deux coureurs se relayer ou se laisser dépasser de façon crédible.
 
-## 11. Chantier 7 — Le groupe
+## 9. Chantier 5 — Le groupe
 
 **Critères (à décliner en UF au démarrage)**
 - [auto] Des rotations de relais apparaissent sans avoir été écrites, avec un partage de l'effort non dégénéré sur de nombreuses courses.
@@ -426,7 +437,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 - [auto] Les statistiques de course (écart, vitesse moyenne, nombre de changements de tête) restent dans des fourchettes plausibles, avec un batch sans affichage.
 - [visuel] Capture d'un groupe en file, en éventail et en peloton.
 
-## 12. Chantier 8 — La décision
+## 10. Chantier 6 — La décision
 
 **Critères (à décliner en UF au démarrage)**
 - [auto] Chaque décision produit une trace complète (perçu, réel, intentions évaluées avec leurs raisons et vetos, action) ; aucune décision sans trace.
@@ -434,7 +445,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 - [auto] Les profils de coureurs (rouleur, sprinteur, attaquant, opportuniste) se comportent de façon différente et crédible ; le sprinteur gagne souvent, mais pas toujours.
 - [valid] J'interroge « pourquoi ? » sur n'importe quel coureur à n'importe quel moment et la réponse a du sens pour moi.
 
-## 13. Chantier 9 — Le joueur
+## 11. Chantier 7 — Le joueur
 
 **Critères (à décliner en UF au démarrage)**
 - [auto] Le joueur remplace « Vouloir » et « Agir » de son coureur, et reste soumis à la perception : il n'accède pas à l'état exact des autres.
@@ -444,7 +455,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 
 ---
 
-## 14. Journal de validation
+## 12. Journal de validation
 
 À remplir au fil de l'eau : pour chaque UF ou chantier, date, critères validés, chiffres, décisions prises.
 

@@ -1,5 +1,5 @@
 // Paramètres chiffrés de l'esprit du coureur témoin (chantier 1). Valeurs triviales, à remplacer par
-// les profils de coureurs au chantier 8.
+// les profils de coureurs au chantier 6.
 
 export const TEMOIN = {
   vitesseCible_m_s: 10, // 36 km/h
