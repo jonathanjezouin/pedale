@@ -3,6 +3,7 @@ import type {
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from './etat.ts';
 import { OBSERVATION } from './parametres.ts';
+import { airRelatif } from './vent.ts';
 
 function trouver(monde: EtatMonde, id: CoureurId): CoureurReel {
   const c = monde.coureurs.find((x) => x.id === id);
@@ -32,6 +33,11 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
       };
     });
 
+  // Le vent ressenti est l'air apparent : avancement et vent réel composés, relativement au cap du coureur.
+  const cap_rad = monde.etape.lire(Math.min(moi.position.s_m, monde.etape.longueur_m)).cap_rad + moi.position.capRelatif_rad;
+  const air = airRelatif(monde.vent, cap_rad, moi.vitesse_m_s);
+  const ventRessenti = { vitesse_m_s: air.apparente_m_s, provenance_rad: air.provenanceApparente_rad };
+
   const coureursVisibles: CoureurVisible[] = monde.coureurs
     .filter((c) => c.id !== id && Math.abs(c.position.s_m - moi.position.s_m) <= OBSERVATION.visibilite_m)
     .map((c) => ({
@@ -53,8 +59,7 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
     position: { ...moi.position },
     distanceArrivee_m,
     routeDevant,
-    // Air immobile : le vent ressenti est celui de l'avancement, de face.
-    vent: { vitesse_m_s: moi.vitesse_m_s, provenance_rad: 0 },
+    vent: ventRessenti,
     coureursVisibles,
   };
 }

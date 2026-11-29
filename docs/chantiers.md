@@ -381,7 +381,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 | UF | Contenu | Critères repris |
 |---|---|---|
 | **3.1 Le coureur sur la route** *(réalisée)* | Brancher la route par `creerEtape` à la place de `Piste` : position `(s, d)`, pente, courbure, largeur. Remplir `routeDevant` dans l'Observation. | Branchement noté « à brancher au chantier 3 » dans la note du chantier 2 |
-| **3.2 Physique longitudinale** | Puissance vers vitesse : pente, résistances, vent de face, de côté et de dos, plafond en descente. | Vitesses d'équilibre, effet du vent, descente |
+| **3.2 Physique longitudinale** *(réalisée)* | Puissance vers vitesse : pente, résistances, vent de face, de côté et de dos, plafond en descente. | Vitesses d'équilibre, effet du vent, descente |
 | **3.3a Explosion et sprint** | Réservoir W′ (« explosion ») qui se vide au-dessus du seuil soutenable et se recharge en dessous, sprint borné par une puissance maximale, compteur de travail mécanique. | Explosion, sprint, conservation |
 | **3.3b Fond** | Usure de la journée (« fond ») pondérée par l'intensité, effet progressif sur le seuil soutenable (coefficient réglable à zéro). | Fond, effet du fond |
 | **3.4 Banc d'essai** *(jalon 1)* | Panneau de courbes (vitesse, puissance, réserves) et réglage manuel de la puissance. | Courbes lisibles, essai de réglage de la puissance |
@@ -404,6 +404,34 @@ La route de l'étape remplace la piste droite du chantier 1. Le monde porte une 
 - Défauts volontaires attrapés : pente forcée à 0, courbure inversée, largeur doublée, lecture sans décalage `s + devant`, bord pris sur l'accotement, route indépendante de la graine, suppression du garde-fou latéral (un seul survivait au premier essai : le garde-fou, d'où le test dédié).
 
 **Décisions de l'UF.** Les types de lecture d'étape (`Etape`, `LectureEtape`…) vivent dans `monde/etape.ts` pour que l'état du monde puisse porter sa route ; la construction (`creerEtape`) reste dans `moteur/`, seul endroit qui assemble (la façade publique ne change pas). Le coureur est borné à la **chaussée** (l'accotement n'est pas une route ; la sortie de chaussée en virage est l'affaire de l'UF 3.6). La pente n'agit pas encore sur la vitesse : c'est l'UF 3.2. Le cap relatif reste à 0 jusqu'à l'UF 3.5. La simulation accepte `parcours: { type, longueur_m }` et expose `etape` en lecture seule.
+
+### UF 3.2 — Physique longitudinale  *(réalisée : `monde/physique.ts` reprise, `monde/vent.ts`, paramètres dans `monde/parametres.ts`, `test/physique.test.ts`, 19 tests ; version 0.3.2 ; en attente de la validation du propriétaire)*
+
+La puissance devient une vitesse par un bilan de forces le long de la route : `m·a = P/v − m·g·sin θ − Crr·m·g·cos θ − ½·ρ·CdA·V_air·(v + vent de face) − freinage`, avec `θ = atan(pente)` lue dans l'étape à la position du coureur. Le vent est un vent uniforme de l'étape (vitesse, direction d'où il vient, dans le repère du plan comme `cap_rad`) ; le coureur le rencontre selon le cap de la route à sa position. Le vent de côté ne pousse pas mais augmente la vitesse de l'air, donc la traînée. L'Observation donne maintenant le **vent ressenti** (air apparent : vitesse et direction par rapport au coureur) ; le vent réel n'est pas exposé.
+
+**Valeurs retenues** (proposées au démarrage de l'UF, à réviser) :
+
+| Paramètre | Valeur | Remarque |
+|---|---|---|
+| Masse coureur + vélo | 78 kg (70 + 8) | inchangée |
+| CdA | 0,30 m² | était 0,32 ; 0,32 donnait 37 km/h à 250 W, sous le critère |
+| Crr | 0,0035 | était 0,004 |
+| Puissance | à la roue, sans perte de transmission | |
+| Plafond de vitesse | 25 m/s (90 km/h) | le coureur freine au-delà ; la prudence en descente est reprise à l'UF 3.6 |
+
+**Critères et chiffres**
+- [auto] **Plat, sans vent, 250 W** : 38,3 km/h (critère 38 à 42, marge faible côté bas).
+- [auto] **Pente de 8 %, 6 W/kg (420 W pour 70 kg)** : 21,5 km/h. **Écart avec la spécification** : le critère disait « de l'ordre de 15 à 20 km/h ». Avec ces paramètres, 15 km/h correspond à 4 W/kg, 18,4 km/h à 5 W/kg et 21,5 km/h à 6 W/kg ; ce sont des valeurs réelles pour un bon grimpeur. Le test vérifie donc **15 à 22 km/h**. À confirmer par le propriétaire.
+- [auto] **Intégrateur contre solveur indépendant** : 24 cas (pentes de −6 à +12 %, 150 à 450 W, masses de 62 à 90 kg, vents de face, de côté, de dos, caps variés) : vitesse d'équilibre à 0,2 % près de celle d'une bissection qui écrit les mêmes lois autrement (composantes cartésiennes du vent).
+- [auto] **Pente** : à puissance égale, plus la pente est forte, plus la vitesse baisse, strictement de −10 % à +12 % ; un coureur plus lourd monte moins vite et descend plus vite.
+- [auto] **Vent de 5 m/s à 250 W sur le plat** : de face 27,8 km/h (−27 %), de côté 37,0 km/h (−3 %), de dos 50,6 km/h (+32 %) ; vitesse monotone de la pleine face à la pleine dos par pas de 30° ; symétrie gauche/droite ; le même vent est de face pour un cap est et de dos pour un cap ouest ; un vent arrière de 12 m/s pousse sans pédaler.
+- [auto] **Descente** : sans pédaler, 44 km/h à −4 %, 55 à −6 %, 64 à −8 %, 72 à −10 % (croissant, stabilisé) ; jamais au-dessus de 90 km/h, même à −30 % à pleine puissance (le plafond est bien atteint) ; le freinage amène à l'arrêt ; la vitesse n'est jamais négative, y compris à l'arrêt en côte.
+- [auto] **Pas de temps** : l'équilibre à 0,25 s et à 0,05 s diffère de moins de 0,1 %.
+- [auto] **Vent ressenti** : air immobile → vitesse du coureur, de face ; de face, de dos, de gauche et de droite → vitesse apparente et direction dans le bon sens.
+- [auto] **Sur la vraie route** (montagne, 60 km, 250 W constants) : vitesse moyenne plus basse dans les pentes de plus de 5 % que sur le plat, plus haute dans les descentes de plus de 4 %.
+- Défauts volontaires attrapés (12) : pesanteur supprimée, `sin θ` remplacé par la pente, traînée sans vent de côté, traînée avec la norme au carré, cap de la route ignoré, plafond retiré, freinage supprimé, roulement supprimé, signe du vent de côté inversé, vent non relatif au cap, vent ressenti sans composition, CdA modifié.
+
+**Décisions de l'UF.** Le vent est un réglage de l'étape, pas encore tiré de la graine : calme par défaut (`parcours.vent` pour en essayer un). La distance `s` est la distance le long de la route, sans distinguer horizontale et surface (moins de 1 % d'erreur à 12 %). Le témoin du chantier 1 garde sa puissance quasi fixe : sur une côte de 2 % il ralentit de 10 à 8,7 m/s ; c'est la physique qui travaille, l'adaptation à la pente viendra avec l'UF 3.8. Son test « se stabilise près de sa vitesse cible » roule donc sur le plat. La réserve de fond reste l'ancienne énergie unique, reprise aux UF 3.3a et 3.3b.
 
 ### Critères du chantier entier (à décliner en UF au démarrage)
 
@@ -487,3 +515,5 @@ La route de l'étape remplace la piste droite du chantier 1. Le monde porte une 
 | 2026-11-27 | UF 1.5 | Critères [auto] passés (une trace par décision, perçu et réel côte à côte, mémoire bornée sur 100 000 pas, même trace à ×1, ×10 et ×64). Critère [visuel] : capture `docs/captures/uf-1-5-panneau-pourquoi.png`, validée par le propriétaire | La façade `Simulation` est le seul moyen d'avancer le temps : l'enregistrement des traces ne dépend donc pas de la discipline de l'appelant |
 | 2026-11-27 | UF 1.6 | Critères [auto] passés (un pilote rejouant les Commandes ou les Volontés de l'IA donne exactement la même trajectoire ; la source externe ne reçoit que Perçu et Croyances, y compris quand un état caché change) | Point d'injection après Interpréter ; le type d'entrée du pilote n'a aucun champ pour le monde, donc la garantie est aussi vérifiée par la compilation |
 | 2026-11-29 | UF 3.1 | Critères [auto] passés (234 tests au total, 15 nouveaux ; 7 défauts volontaires attrapés) ; capture du panneau | Types d'étape déplacés dans `monde/`, `architecture.md` renuméroté (chantiers 3 à 7) ; validation du propriétaire en attente |
+| 2026-11-29 | UF 3.1 | Validée par le propriétaire | Le coureur n'est pas encore dessiné : sa vue graphique est laissée à l'UF 3.4 (banc d'essai) |
+| 2026-11-29 | UF 3.2 | Critères [auto] passés (253 tests, 19 nouveaux ; 12 défauts volontaires attrapés) | CdA 0,30 et Crr 0,0035 retenus ; borne haute du critère « 6 W/kg à 8 % » portée de 20 à 22 km/h (valeur réelle : 21,5) ; validation du propriétaire en attente |

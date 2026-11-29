@@ -9,3 +9,4 @@ export { creerEtape, TYPES_ETAPE } from './etape.ts';
 export type {
   Etape, LectureEtape, BordsEtape, ProjectionEtape, EchantillonsEtape, BilanEtape, TronconEtape, ZoneEtape, Point2D, ClassePente, TypeEtape, TypeTroncon,
 } from './etape.ts';
+export type { VentReel } from '../monde/index.ts';

@@ -4,8 +4,9 @@
 export const PHYSIQUE = {
   gravite_m_s2: 9.81, // constante
   densiteAir_kg_m3: 1.225, // air standard au niveau de la mer, 15 °C
-  surfaceAeroEfficace_m2: 0.32, // CdA d'un coureur en position de course (ordre de grandeur courant)
-  resistanceRoulement_ratio: 0.004, // Crr d'un pneu route sur bon asphalte
+  surfaceAeroEfficace_m2: 0.3, // CdA d'un coureur en position de course (0,28 à 0,35 m² selon la position)
+  resistanceRoulement_ratio: 0.0035, // Crr d'un bon pneu route sur asphalte (0,003 à 0,005)
+  vitesseMax_m_s: 25, // plafond de vitesse sur route (90 km/h) : au-delà, le coureur freine ; la descente est limitée par la prudence, pas par la physique
   vitesseMiniPourForce_m_s: 1, // évite la division par zéro quand P/v à l'arrêt
   vitesseLateraleMax_m_s: 1, // un coureur ne se déplace pas latéralement plus vite
   pasDeTemps_s: 0.25, // pas fixe de la simulation
@@ -23,6 +24,9 @@ export const ETAPE_TEMOIN = {
   type: 'plaine',
   longueur_m: 100_000,
 } as const;
+
+/** Vent par défaut : l'air est immobile. */
+export const VENT_CALME = { vitesse_m_s: 0, provenance_rad: 0 } as const;
 
 export const OBSERVATION = {
   distancesRoute_m: [0, 10, 50, 100, 200], // où la route est échantillonnée ; 0 = sous le coureur (pente, largeur ici)

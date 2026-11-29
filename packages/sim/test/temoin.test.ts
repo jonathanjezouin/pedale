@@ -195,8 +195,10 @@ describe('le moteur', () => {
     expect(t.ecartsPercuReel.map((e) => e.grandeur)).toEqual(['vitesse', 'reserveLongue']);
   });
 
-  it('le témoin avance et se stabilise près de sa vitesse cible', () => {
-    let partie = creerPartieTemoin(1);
+  it('le témoin avance et se stabilise près de sa vitesse cible (sur le plat : depuis l’UF 3.2 la pente freine, et le témoin n’y adapte pas encore sa puissance)', () => {
+    const vraie = creerEtape(1, 'plaine', 100_000);
+    const plate = { ...vraie, lire: (s: number) => ({ ...vraie.lire(s), pente_ratio: 0 }) };
+    let partie: Partie = { ...creerPartieTemoin(1), monde: creerMondeTemoin(plate) };
     for (let i = 0; i < 600; i++) partie = pas(partie, DEPENDANCES_TEMOIN).partie;
     const c = partie.monde.coureurs[0];
     expect(c?.vitesse_m_s).toBeGreaterThan(9.5);

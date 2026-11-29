@@ -2,22 +2,37 @@ import type { CoureurReel, EtatMonde } from './etat.ts';
 import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
 import { PHYSIQUE } from './parametres.ts';
+import { airRelatif, type VentReel } from './vent.ts';
 
 const borner = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
 
-function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape, dt_s: number): CoureurReel {
+/**
+ * Puissance vers vitesse (UF 3.2). Le coureur fournit la puissance P à la roue ; le bilan des forces le long de la route est :
+ *   m·a = P/v − m·g·sin θ − Crr·m·g·cos θ − ½·ρ·CdA·V_air·(v + vent de face) − freinage
+ * où θ = atan(pente) et V_air est la vitesse de l'air par rapport au coureur (vent de côté compris : il augmente V_air sans pousser).
+ * Une pente négative (descente) devient une force motrice ; un vent arrière plus rapide que le coureur pousse.
+ * Simplification assumée : `s` est la distance le long de la route, sans distinguer horizontale et surface (erreur < 1 % à 12 % de pente).
+ */
+function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape, vent: VentReel, dt_s: number): CoureurReel {
   // La physique applique les commandes AVEC ses limites : puissance bornée par le corps réel.
   const puissance_w = borner(cmd?.puissanceVisee_w ?? 0, 0, c.puissanceMax_w);
   const frein = borner(cmd?.freinage_ratio ?? 0, 0, 1);
   const v = c.vitesse_m_s;
 
-  const force_N = puissance_w / Math.max(v, PHYSIQUE.vitesseMiniPourForce_m_s);
-  const trainee_N = 0.5 * PHYSIQUE.densiteAir_kg_m3 * PHYSIQUE.surfaceAeroEfficace_m2 * v * v;
-  const roulement_N = PHYSIQUE.resistanceRoulement_ratio * c.masse_kg * PHYSIQUE.gravite_m_s2;
-  const freinage_N = frein * c.masse_kg * PHYSIQUE.gravite_m_s2 * 0.5;
-  const acceleration_m_s2 = (force_N - trainee_N - roulement_N - freinage_N) / c.masse_kg;
+  const ici = etape.lire(Math.min(c.position.s_m, etape.longueur_m));
+  const pente = ici.pente_ratio;
+  const cosTheta = 1 / Math.sqrt(1 + pente * pente);
+  const sinTheta = pente * cosTheta;
+  const air = airRelatif(vent, ici.cap_rad + c.position.capRelatif_rad, v);
 
-  const vitesse_m_s = Math.max(0, v + acceleration_m_s2 * dt_s);
+  const force_N = puissance_w / Math.max(v, PHYSIQUE.vitesseMiniPourForce_m_s);
+  const pesanteur_N = c.masse_kg * PHYSIQUE.gravite_m_s2 * sinTheta;
+  const roulement_N = PHYSIQUE.resistanceRoulement_ratio * c.masse_kg * PHYSIQUE.gravite_m_s2 * cosTheta;
+  const trainee_N = 0.5 * PHYSIQUE.densiteAir_kg_m3 * PHYSIQUE.surfaceAeroEfficace_m2 * air.apparente_m_s * air.enAvant_m_s;
+  const freinage_N = frein * c.masse_kg * PHYSIQUE.gravite_m_s2 * 0.5;
+  const acceleration_m_s2 = (force_N - pesanteur_N - roulement_N - trainee_N - freinage_N) / c.masse_kg;
+
+  const vitesse_m_s = borner(v + acceleration_m_s2 * dt_s, 0, PHYSIQUE.vitesseMax_m_s);
 
   // Le décalage latéral reste sur la chaussée, dont la largeur varie avec l'abscisse : on borne à la largeur d'arrivée.
   const s_m = c.position.s_m + vitesse_m_s * dt_s;
@@ -44,6 +59,6 @@ export function appliquerPhysique(
   return {
     ...monde,
     instant_s: monde.instant_s + dt_s,
-    coureurs: monde.coureurs.map((c) => avancerCoureur(c, commandes.get(c.id), monde.etape, dt_s)),
+    coureurs: monde.coureurs.map((c) => avancerCoureur(c, commandes.get(c.id), monde.etape, monde.vent, dt_s)),
   };
 }
