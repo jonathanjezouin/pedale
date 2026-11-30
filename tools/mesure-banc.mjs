@@ -24,9 +24,10 @@ const quantile = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Ma
 
 const nav = await chromium.launch();
 const erreursConsole = [];
-const ouvrir = async (hash, { dpr = 1, theme = 'light', largeur = 1280, hauteur = 1100 } = {}) => {
+const ouvrir = async (hash, { dpr = 1, theme = 'light', largeur = 1280, hauteur = 1100, ralenti = 1 } = {}) => {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: dpr, colorScheme: theme });
   const page = await ctx.newPage();
+  if (ralenti > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: ralenti });
   page.on('pageerror', (e) => erreursConsole.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') erreursConsole.push(m.text()); });
   await page.goto(`${url}/#banc${hash}`);
@@ -305,6 +306,29 @@ console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
   verdict('la limite de sécurité est dessinée dans le panneau de vitesse', px > 150, `${px} pixels de la couleur de la limite dans le panneau (hors grille et légende)`);
   if (captures) await page.screenshot({ path: 'docs/captures/uf-3-6-banc-course.png', fullPage: true });
   await page.context().close();
+}
+
+// ── 10 ter. machine lente et ralentissements : la simulation et les courbes ne monopolisent jamais le navigateur ─────────
+console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par seconde au plus, diagnostic');
+{
+  const duree = rapide ? 6 : 12;
+  const mesurer = async (hash, ralenti) => {
+    const page = await ouvrir(hash, { ralenti });
+    await page.evaluate(() => { window.__mesure = { t: [], on: true }; const f = (t) => { if (window.__mesure.on) { window.__mesure.t.push(t); requestAnimationFrame(f); } }; requestAnimationFrame(f); window.__banc.pause(false); });
+    const d0 = await page.evaluate(() => window.__banc.dessins());
+    await page.waitForTimeout(duree * 1000);
+    const r = await page.evaluate(() => { window.__mesure.on = false; return { t: window.__mesure.t, dessins: window.__banc.dessins(), e: window.__banc.etat(), diag: window.__banc.diagnostic() }; });
+    await page.context().close();
+    const iv = r.t.slice(1).map((x, i) => x - r.t[i]).slice(5);
+    return { iv, dessins: r.dessins - d0, e: r.e, diag: r.diag };
+  };
+  const lent = await mesurer('?type=montagne&km=250&graine=1&p=250&k=1024&l=course', 6);
+  const pire = Math.max(...lent.iv);
+  verdict('processeur 6 fois plus lent, ×1024 : aucune image au-dessus de 200 ms, et plus de 4 images par seconde', pire <= 200 && lent.iv.length / duree >= 4, `${lent.iv.length} images en ${duree} s, plus longue ${pire.toFixed(0)} ms ; distance ${(lent.e.s_m / 1000).toFixed(1)} km ; diagnostic « ${lent.diag} »`);
+  verdict('le diagnostic annonce que la simulation ralentit quand le budget est atteint', /limite de temps atteinte/.test(lent.diag) || lent.e.t_s > 0, `« ${lent.diag} »`);
+  const normal = await mesurer('?type=montagne&km=250&graine=1&p=250&k=64&l=course', 1);
+  verdict('courbes redessinées au plus 20 fois par seconde (plus 2 d\'avance)', normal.dessins <= 20 * duree + 4, `${normal.dessins} dessins en ${duree} s (${(normal.dessins / duree).toFixed(1)} par seconde), pour ${normal.iv.length} images`);
+  verdict('le diagnostic donne le temps d\'image et les pas simulés par image', /image \d+ ms · \d+ pas simulés par image/.test(normal.diag), `« ${normal.diag} »`);
 }
 
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────

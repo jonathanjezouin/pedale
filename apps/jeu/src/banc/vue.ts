@@ -20,6 +20,10 @@ const COUREUR = 'temoin';
 const ZOOM_SCENE_PX_M = 6;
 /** Au plus ce nombre de pas de simulation par image : au-delà, on ralentit plutôt que de figer l'écran. */
 const PAS_MAX_PAR_IMAGE = 4_000;
+/** Temps maximal passé à simuler à chaque image (ms) : au-delà, la simulation ralentit (le temps en trop est abandonné) au lieu de bloquer le navigateur. */
+const BUDGET_SIMULATION_MS = 8;
+/** Une image plus longue que cela est signalée dans la console du navigateur, avec les réglages et la position, pour pouvoir cerner un ralentissement. */
+const IMAGE_LENTE_MS = 300;
 
 /** Résultat d'une mesure : l'état lu à un instant, pour les contrôles automatiques. */
 export interface EtatBanc {
@@ -90,6 +94,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
   statut.setAttribute('role', 'status');
+  const diag = el('p', 'banc-diag');
   const haut = el('div', 'banc-haut'); haut.append(scene, lecture);
 
   const graphiques = monterGraphiques(racine);
@@ -97,6 +102,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   racine.insertBefore(pilotage, graphiques.racine);
   racine.insertBefore(haut, graphiques.racine);
   racine.insertBefore(statut, graphiques.racine);
+  racine.insertBefore(diag, graphiques.racine);
   parent.append(racine);
 
   // — état de l'essai —
@@ -117,6 +123,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let dernierT: number | null = null;
   let accumule_s = 0;
   let derniereLecture = 0;
+  let derniereDiag = 0;
+  const recents: number[] = [];
 
   const pilote = (entree: { readonly percu: Percu }): Commandes => {
     dernierPercu = entree.percu;
@@ -207,7 +215,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rendu?.rafraichirPalette());
 
   /** Avance la simulation de `dtSim_s` secondes simulées, en enregistrant les courbes ; s'arrête à l'arrivée. */
-  function avancer(dtSim_s: number, plafond = PAS_MAX_PAR_IMAGE): void {
+  let pasDerniereImage = 0;
+  let budgetAtteint = false;
+  function avancer(dtSim_s: number, plafond = PAS_MAX_PAR_IMAGE, budget_ms = BUDGET_SIMULATION_MS): void {
+    pasDerniereImage = 0; budgetAtteint = false;
     if (!sim || arrive) return;
     accumule_s += dtSim_s;
     const pas_s = (dernierInst as Instantane).pas_s;
@@ -215,15 +226,28 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     accumule_s -= n * pas_s;
     if (n > plafond) n = plafond; // on ralentit plutôt que de figer l'écran (le temps en trop est abandonné, pas rattrapé)
     const longueur = sim.etape.longueur_m;
+    const debut_ms = performance.now();
     for (let k = 0; k < n; k++) {
+      // Budget de temps : on regarde l'horloge tous les 16 pas ; si on l'a dépassé, on s'arrête là et le temps simulé restant est abandonné.
+      if (k % 16 === 15 && performance.now() - debut_ms > budget_ms) { budgetAtteint = true; accumule_s = 0; break; }
       sPrecedent = dernierInst?.coureurs[0]?.s_m ?? 0;
       sim.avancer(1);
+      pasDerniereImage++;
       const i = instantane();
       dernierInst = i;
+      // Garde : une valeur non finie ne doit jamais atteindre le dessin (une position infinie ou indéfinie peut faire boucler le rendu).
+      const c0 = i.coureurs[0];
+      if (!c0 || !Number.isFinite(c0.s_m + c0.vitesse_m_s + c0.d_m)) { echecSimulation(i); return; }
       if (i.instant_s - (serie.dernier?.t_s ?? -Infinity) >= serie.pasCourant_s - 1e-9) serie.ajouter(echantillon(i));
       if ((i.coureurs[0]?.s_m ?? 0) >= longueur) { terminer(); break; }
     }
     graphiques.marquerSale();
+  }
+
+  function echecSimulation(i: Instantane): void {
+    enPause = true; bPause.textContent = 'Arrêté'; bPause.disabled = true;
+    statut.textContent = 'La simulation s\'est arrêtée : une valeur n\'est plus un nombre fini. Cliquez sur « Recommencer ». (Détail dans la console du navigateur.)';
+    console.error('[banc] valeur non finie', JSON.stringify({ reglages, t_s: i.instant_s, coureur: i.coureurs[0] }));
   }
 
   function terminer(): void {
@@ -272,12 +296,23 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     requestAnimationFrame(image);
     // Ni simulation ni dessin hors de la vue : ce serait du travail (et de la mémoire) pris sur les autres vues.
     if (!visible || !sim) { dernierT = null; return; }
-    const dt = dernierT === null ? 0 : Math.min((t - dernierT) / 1000, 0.1);
+    const intervalle_ms = dernierT === null ? 0 : t - dernierT;
+    const dt = dernierT === null ? 0 : Math.min(intervalle_ms / 1000, 0.1);
     dernierT = t;
+    if (intervalle_ms > IMAGE_LENTE_MS) {
+      console.warn('[banc] image lente', Math.round(intervalle_ms), 'ms', JSON.stringify({ reglages, s_m: Math.round(dernierInst?.coureurs[0]?.s_m ?? 0), points: serie.longueur_n, pasDerniereImage, budgetAtteint }));
+    }
+    recents.push(intervalle_ms); if (recents.length > 60) recents.shift();
     if (!enPause && !arrive) avancer(dt * reglages.multiplicateur);
     dessinerScene();
     graphiques.dessiner();
     majLecture();
+    if (t - derniereDiag > 500) {
+      derniereDiag = t;
+      const moy = recents.length > 1 ? recents.slice(1).reduce((a, b) => a + b, 0) / (recents.length - 1) : 0;
+      const texte = `image ${moy ? moy.toFixed(0) : '–'} ms · ${pasDerniereImage} pas simulés par image${budgetAtteint ? ' · limite de temps atteinte : la simulation ralentit' : ''}`;
+      if (diag.textContent !== texte) diag.textContent = texte;
+    }
   }
   requestAnimationFrame(image);
 
@@ -300,12 +335,14 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     },
     pause(valeur: boolean): void { if (enPause !== valeur) basculerPause(); },
     /** Fait avancer la simulation de `duree_s` secondes simulées, sans attendre le temps réel (comme le ferait la boucle). */
-    simuler(duree_s: number): void { avancer(duree_s, Infinity); graphiques.dessiner(); majLecture(true); },
+    simuler(duree_s: number): void { avancer(duree_s, Infinity, Infinity); graphiques.dessiner(true); majLecture(true); },
     echantillons: (): readonly Echantillon[] => serie.tous,
     /** Position (m) à laquelle la scène a été dessinée à la dernière image. */
     positionAffichee: (): number => sAffichee,
     couleurs: () => graphiques.couleurs(),
     geometrie: () => graphiques.geometrie(),
+    dessins: () => graphiques.dessins(),
+    diagnostic: () => diag.textContent ?? '',
     lecture: (): Record<string, string> => Object.fromEntries([...valeurs].map(([k, v]) => [k, v.textContent ?? ''])),
   };
   (window as unknown as { __banc: typeof hooks }).__banc = hooks;

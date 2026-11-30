@@ -18,12 +18,14 @@ export interface VueGraphiques {
   definir(d: DonneesCourbes): void;
   /** Signale que des points ont été ajoutés (ou que l'affichage doit être refait). */
   marquerSale(): void;
-  /** Redessine si nécessaire. */
-  dessiner(): void;
+  /** Redessine si nécessaire (au plus 20 fois par seconde, sauf `forcer`). */
+  dessiner(forcer?: boolean): void;
   /** Pour les mesures automatiques : les couleurs lues dans la feuille de style. */
   couleurs(): Record<string, string>;
   /** Pour les mesures automatiques : où sont les panneaux et leurs échelles dans la dernière image dessinée (pixels CSS). */
   geometrie(): GeometrieCourbes | null;
+  /** Pour les mesures automatiques : nombre de fois où les courbes ont été réellement redessinées. */
+  dessins(): number;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, classe?: string, texte?: string): HTMLElementTagNameMap[K] => {
@@ -83,6 +85,8 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
   let survol: number | null = null; // indice du point survolé ou choisi au clavier
   let tableauSale = false;
   let geometrie: GeometrieCourbes | null = null;
+  let dernierDessin = 0;
+  let nbDessins = 0;
 
   const cs = () => getComputedStyle(document.documentElement);
   function palette() {
@@ -129,6 +133,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
     const w = Math.max(320, canvas.clientWidth);
     const h = HAUTEUR_TOTALE;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    nbDessins++;
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const c = palette();
@@ -174,7 +179,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         ctx.beginPath(); ctx.moveTo(lx, top - 12); ctx.lineTo(lx + 16, top - 12); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = c.discret; ctx.fillText(texte, lx + 22, top - 12); lx += 22 + ctx.measureText(texte).width + 14;
       };
-      if (pan.cle === 'vitesse') { cle(c.vitesse, 'vitesse', false); cle(c.discret, 'limite de sécurité (zone grisée : interdite)', true); }
+      if (pan.cle === 'vitesse') { cle(c.vitesse, 'vitesse', false); cle(c.discret, 'limite de sécurité (zone grisée : interdite)', false); }
       if (pan.cle === 'puissance') { cle(c.puissance, 'délivrée', false); cle(c.discret, 'seuil du moment', true); }
       if (pan.cle === 'reserves') { cle(c.explosion, 'explosion', false); cle(c.fond, 'fond', false); }
 
@@ -209,7 +214,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
           ctx.lineTo(X((pts[pts.length - 1] as Echantillon).s_m), top - 4); ctx.closePath();
           ctx.fillStyle = c.discret; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1;
         }
-        ligne(c.discret, (e) => Math.min(e.limite_m_s * 3.6, dom.max), 1.5, true);
+        ligne(c.discret, (e) => Math.min(e.limite_m_s * 3.6, dom.max), 1.5); // en trait plein : les pointillés sur de longues polylignes sont ce que le Canvas dessine le plus lentement
         ligne(c.vitesse, (e) => e.vitesse_m_s * 3.6);
       } else if (pan.cle === 'puissance') {
         ligne(c.discret, (e) => e.seuil_w, 2, true);
@@ -283,7 +288,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
       l.append(cle, v, n); info.append(l);
     };
     ligne(c.vitesse, false, 'vitesse', kmh(e.vitesse_m_s));
-    ligne(c.discret, true, 'limite de sécurité', e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s));
+    ligne(c.discret, false, 'limite de sécurité', e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s));
     ligne(c.puissance, false, 'puissance', watts(e.puissance_w));
     ligne(c.discret, true, 'seuil du moment', watts(e.seuil_w));
     ligne(c.explosion, false, 'explosion', pourcent(e.explosion_ratio));
@@ -351,11 +356,15 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
     racine, canvas,
     definir(d) { donnees = d; echelles = { ...ECHELLES_DEPART }; survol = null; info.hidden = true; sale = true; tableauSale = true; },
     marquerSale() { sale = true; tableauSale = true; },
-    dessiner() {
+    dessiner(forcer = false) {
+      // Les courbes n'ont pas besoin de 60 images par seconde : on les redessine au plus 20 fois par seconde (le coût croît avec le nombre de points).
+      if (!forcer && sale && performance.now() - dernierDessin < 50) return;
+      if (sale) dernierDessin = performance.now();
       dessiner();
       if (details.open && tableauSale && performance.now() - dernierTableau > 1000) { dernierTableau = performance.now(); remplirTableau(); }
     },
     couleurs() { const c = palette(); return { ...c }; },
     geometrie() { return geometrie; },
+    dessins() { return nbDessins; },
   };
 }
