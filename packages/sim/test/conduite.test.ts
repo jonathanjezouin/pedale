@@ -199,6 +199,11 @@ describe('UF 3.7 — Vouloir : il prépare ses virages et freine de lui-même', 
     expect(permise[0]).toBeGreaterThan(sure * 2); // loin : bien au-dessus
   });
 
+  it('la vitesse permise est du côté prudent : le virage peut commencer entre deux points, donc il compte la distance du point précédent et laisse un point de marge (épingle vue à 60 m : 40 m)', () => {
+    const p = planifierFreinage(croyances(10, epingle(60)), 'mediane');
+    expect(p.vitessePermise_m_s).toBeCloseTo(Math.sqrt(sure * sure + 2 * CONDUITE.freinageConfortable_m_s2 * 40), 6);
+  });
+
   it('il ne freine pas tant qu’il est assez loin sous la vitesse permise ; il freine au confort quand il l’atteint, plus fort quand il la dépasse, jamais au-delà de son maximum ; sans à-coup (monotone)', () => {
     const base = planifierFreinage(croyances(10, epingle(60)), 'mediane').vitessePermise_m_s;
     const decel = (v: number): number => planifierFreinage(croyances(v, epingle(60)), 'mediane').decelerationVisee_m_s2;

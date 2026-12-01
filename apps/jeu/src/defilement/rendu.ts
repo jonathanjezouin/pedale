@@ -18,6 +18,10 @@ export interface OptionsRendu {
   /** Couleurs de contrôle : sol magenta, accotement vert, chaussée grise, sans décor, pour détecter trous et coutures. */
   controle: boolean;
   biome: CleBiome;
+  /** Dessin ajouté par-dessus la route, avant le coureur (le banc y trace le chemin parcouru). Coordonnées écran : utiliser `versEcran` de la caméra. */
+  surcouche?: (ctx: CanvasRenderingContext2D, camera: Camera) => void;
+  /** Position latérale du coureur sur la chaussée (m, + à gauche) : le marqueur s'y place ; 0 : sur l'axe. */
+  decalage_m?: number;
 }
 
 export interface InfoImage {
@@ -151,7 +155,11 @@ export class Rendu {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cap = this.etape.lire(s_m).cap_rad;
     const ang = this.options.orientation === 'cap' ? -Math.PI / 2 : -cap;
-    const ax = cam.ancrageX_px, ay = cam.ancrageY_px, r = 9;
+    this.options.surcouche?.(ctx, cam);
+    let ax = cam.ancrageX_px, ay = cam.ancrageY_px;
+    const r = 9;
+    const lat = this.options.decalage_m ?? 0;
+    if (lat !== 0) { const q = this.etape.versMonde(s_m, lat); const e = versEcran(cam, q.x_m, q.y_m); ax = e.x_px; ay = e.y_px; }
     ctx.beginPath();
     ctx.moveTo(ax + r * Math.cos(ang), ay + r * Math.sin(ang));
     ctx.lineTo(ax + r * 0.8 * Math.cos(ang + 2.5), ay + r * 0.8 * Math.sin(ang + 2.5));

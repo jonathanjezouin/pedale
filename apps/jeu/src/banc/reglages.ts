@@ -18,6 +18,10 @@ export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
 export const PUISSANCE_MAX_W = 1_000;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 
+/** « auto » : le coureur choisit lui-même sa ligne et son freinage (UF 3.7) ; seule la puissance reste réglée à la main. */
+export type LigneBanc = Ligne | 'auto';
+export const LIGNES_BANC: readonly LigneBanc[] = ['auto', ...LIGNES];
+
 export interface ReglagesBanc {
   readonly type: TypeEtape;
   readonly km: number;
@@ -28,14 +32,14 @@ export interface ReglagesBanc {
   readonly puissance_w: number;
   readonly multiplicateur: number;
   /** La ligne que suit le coureur sur la chaussée (UF 3.6). */
-  readonly ligne: Ligne;
+  readonly ligne: LigneBanc;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
   type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', puissance_w: 250, multiplicateur: 64, ligne: 'mediane',
 };
 
-export const NOMS_LIGNE: Readonly<Record<Ligne, string>> = { exterieure: 'Extérieure', mediane: 'Médiane', course: 'De course' };
+export const NOMS_LIGNE: Readonly<Record<LigneBanc, string>> = { auto: 'Le coureur choisit', exterieure: 'Extérieure', mediane: 'Médiane', course: 'De course' };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
 
@@ -55,7 +59,7 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     direction: DIRECTIONS_VENT.some((x) => x.cle === r.direction) ? (r.direction as CleDirection) : d.direction,
     puissance_w: borner(entier(r.puissance_w, d.puissance_w), 0, PUISSANCE_MAX_W),
     multiplicateur: (MULTIPLICATEURS as readonly number[]).includes(r.multiplicateur ?? 0) ? (r.multiplicateur as number) : d.multiplicateur,
-    ligne: (LIGNES as readonly string[]).includes(r.ligne ?? '') ? (r.ligne as Ligne) : d.ligne,
+    ligne: (LIGNES_BANC as readonly string[]).includes(r.ligne ?? '') ? (r.ligne as LigneBanc) : d.ligne,
   };
 }
 
@@ -66,7 +70,7 @@ export function lireReglages(hash: string): ReglagesBanc {
   return normaliser({
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
     direction: (p.get('dir') ?? undefined) as CleDirection | undefined, puissance_w: nombre('p'), multiplicateur: nombre('k'),
-    ligne: (p.get('l') ?? undefined) as Ligne | undefined,
+    ligne: (p.get('l') ?? undefined) as LigneBanc | undefined,
   });
 }
 
