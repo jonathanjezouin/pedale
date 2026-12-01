@@ -27,6 +27,19 @@ export interface CroyanceAutre {
   readonly fatigueEstimee_ratio: number;
 }
 
+/** Un virage que le coureur croit voir devant lui (déduit de la courbure de la route, jamais lu tel quel). */
+export interface CroyanceVirage {
+  /** Distance jusqu'au début du virage ; 0 quand on y est déjà. */
+  readonly devant_m: number;
+  /** Longueur du virage vue d'ici (un virage long peut dépasser ce qu'on voit). */
+  readonly longueurVue_m: number;
+  /** Rayon le plus serré vu. */
+  readonly rayon_m: number;
+  readonly sens: 'gauche' | 'droite';
+  /** Angle dont la route tourne sur la partie vue. */
+  readonly angleVu_rad: number;
+}
+
 /** Sortie d'INTERPRÉTER : ce que le coureur en conclut. */
 export interface Croyances {
   readonly etage: 'croyances';
@@ -34,5 +47,7 @@ export interface Croyances {
   readonly soi: CroyancesSoi;
   readonly resteAParcourir: CroyancesReste;
   readonly routeDevant: readonly EchantillonRoute[];
+  /** Les virages marqués qu'il voit devant (du plus proche au plus lointain). */
+  readonly virages: readonly CroyanceVirage[];
   readonly autres: readonly CroyanceAutre[];
 }

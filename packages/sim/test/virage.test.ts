@@ -268,22 +268,23 @@ describe('UF 3.6 — la géométrie de la ligne agit sur l’avancement : un cou
     expect(Math.abs(tempsArc(R, -2.5) / t0 - (R + 2.5) / R)).toBeLessThan(0.015);
   });
 
-  it('changer de ligne coûte de l’avancement : à chaque pas, l’abscisse avance de √((v·dt)² − Δd²) au lieu de v·dt (Δd = 0,25 m par pas, vitesse latérale maximale)', () => {
+  it('changer de ligne coûte de l’avancement : à chaque pas, l’abscisse avance de √((v·dt)² − Δd²) au lieu de v·dt (Δd : le déplacement latéral de ce pas)', () => {
     const { etape } = etapeSynthetique([droite(5_000)]);
     const roule = (cibleD: number, pas: number) => {
       let m = coureurLibre(etape);
       m = { ...m, coureurs: m.coureurs.map((c) => ({ ...c, vitesse_m_s: 10 })) };
-      const v: number[] = [];
-      for (let i = 0; i < pas; i++) { m = appliquerPhysique(m, commande(224, cibleD), 0.25); v.push(moi(m).vitesse_m_s); }
-      return { c: moi(m), v };
+      const v: number[] = [], dd: number[] = [];
+      let dPrec = 0;
+      for (let i = 0; i < pas; i++) { m = appliquerPhysique(m, commande(224, cibleD), 0.25); v.push(moi(m).vitesse_m_s); dd.push(moi(m).position.d_m - dPrec); dPrec = moi(m).position.d_m; }
+      return { c: moi(m), v, dd };
     };
-    const droit = roule(0, 10), decote = roule(2.5, 10); // 10 pas : le coureur se décale de 0,25 m à chaque pas, jusqu'à 2,5 m
-    expect(decote.c.position.d_m).toBeCloseTo(2.5, 9);
+    const droit = roule(0, 20), decote = roule(2.5, 20); // le coureur se décale de 2,5 m en une quinzaine de pas
+    expect(decote.c.position.d_m).toBeCloseTo(2.5, 6);
     // mêmes vitesses (la puissance est la même, la route est droite et plate) : la différence d'abscisse est exactement la somme des pertes par pas
     expect(decote.v).toEqual(droit.v);
-    const perte = decote.v.reduce((somme, v) => somme + (v * 0.25 - Math.sqrt((v * 0.25) ** 2 - 0.25 ** 2)), 0);
+    const perte = decote.v.reduce((somme, v, i) => somme + (v * 0.25 - Math.sqrt((v * 0.25) ** 2 - (decote.dd[i] as number) ** 2)), 0);
     expect(droit.c.position.s_m - decote.c.position.s_m).toBeCloseTo(perte, 9);
-    expect(perte).toBeGreaterThan(0.1);
+    expect(perte).toBeGreaterThan(0.05);
     expect(perte).toBeLessThan(0.2);
   });
 

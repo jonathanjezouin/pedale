@@ -9,6 +9,7 @@ export const PHYSIQUE = {
   vitesseMax_m_s: 25, // plafond de vitesse sur route (90 km/h) : au-delà, le coureur freine ; la descente est limitée par la prudence, pas par la physique
   vitesseMiniPourForce_m_s: 1, // évite la division par zéro quand P/v à l'arrêt
   vitesseLateraleMax_m_s: 1, // un coureur ne se déplace pas latéralement plus vite
+  accelerationLateraleMax_m_s2: 1.2, // ... et ne change pas sa vitesse latérale plus vite que cela : 1,2 m/s², soit la borne de la courbure des lignes (|d″| ≤ 0,003 à 20 m/s)
   pasDeTemps_s: 0.25, // pas fixe de la simulation
 } as const;
 
@@ -52,7 +53,9 @@ export const ETAPE_TEMOIN = {
 export const VENT_CALME = { vitesse_m_s: 0, provenance_rad: 0 } as const;
 
 export const OBSERVATION = {
-  distancesRoute_m: [0, 10, 50, 100, 200], // où la route est échantillonnée ; 0 = sous le coureur (pente, largeur ici)
+  // Où la route est échantillonnée ; 0 = sous le coureur (pente, largeur ici). Tous les 10 m jusqu'à 100 m (un lacet fait plus de 30 m), puis plus espacé jusqu'à 250 m :
+  // de quoi voir un virage à temps pour freiner à 25 m/s (90 m de freinage lisse).
+  distancesRoute_m: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250],
   visibilite_m: 150, // distance max à laquelle un autre coureur est vu
 } as const;
 

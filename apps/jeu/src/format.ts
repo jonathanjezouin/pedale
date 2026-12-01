@@ -38,6 +38,7 @@ export function ecartSelonUnite(e: EcartPercuReel): string {
 const NOMS_GRANDEUR: Record<Borne['grandeur'], string> = {
   puissanceVisee_w: 'puissance',
   vitesseVisee_m_s: 'vitesse',
+  decelerationVisee_m_s2: 'décélération',
   positionLateraleVisee_m: 'position latérale',
   ecartRoueProche_m: 'écart à la roue',
   abriMinimal_ratio: 'abri minimal',

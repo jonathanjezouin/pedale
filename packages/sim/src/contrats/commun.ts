@@ -36,6 +36,9 @@ export interface Corps {
   readonly explosion_ratio: number;
 }
 
+/** Les trois lignes qu'un coureur peut suivre sur la chaussée (UF 3.5). */
+export type NomLigne = 'exterieure' | 'mediane' | 'course';
+
 /** La route à une distance donnée devant le coureur. */
 export interface EchantillonRoute {
   readonly devant_m: number;
@@ -45,6 +48,8 @@ export interface EchantillonRoute {
   readonly courbure_rad_m: number;
   readonly demiLargeurGauche_m: number;
   readonly demiLargeurDroite_m: number;
+  /** Décalage latéral de chacune des trois lignes à cet endroit (positif à gauche, 0 pour la médiane) : ce que le coureur voit de la route. */
+  readonly lignes: Readonly<Record<NomLigne, number>>;
 }
 
 /** Vent tel que le coureur le ressent. */

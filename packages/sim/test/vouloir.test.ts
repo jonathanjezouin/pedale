@@ -17,6 +17,7 @@ const croyances = ({ t, v = 10, reserve = 1, reste = 9_000 }: Cas): Croyances =>
   },
   resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1) },
   routeDevant: [],
+  virages: [],
   autres: [],
 });
 

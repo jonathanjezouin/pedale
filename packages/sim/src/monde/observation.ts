@@ -22,7 +22,8 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
   const routeDevant: EchantillonRoute[] = OBSERVATION.distancesRoute_m
     .filter((devant_m) => devant_m <= distanceArrivee_m)
     .map((devant_m) => {
-      const r = monde.etape.lire(Math.min(moi.position.s_m + devant_m, monde.etape.longueur_m));
+      const s_m = Math.min(moi.position.s_m + devant_m, monde.etape.longueur_m);
+      const r = monde.etape.lire(s_m);
       return {
         devant_m,
         pente_ratio: r.pente_ratio,
@@ -30,6 +31,12 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
         // Route symétrique autour de l'axe ; la chaussée seule (l'accotement n'est pas une route).
         demiLargeurGauche_m: r.largeurChaussee_m / 2,
         demiLargeurDroite_m: r.largeurChaussee_m / 2,
+        // Ce que le coureur voit des trois lignes (UF 3.7) : la médiane est l'axe.
+        lignes: {
+          exterieure: monde.etape.trajectoire('exterieure').decalage(s_m),
+          mediane: 0,
+          course: monde.etape.trajectoire('course').decalage(s_m),
+        },
       };
     });
 

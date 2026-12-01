@@ -8,8 +8,12 @@ export interface CoureurReel {
   readonly position: PositionRoute;
   readonly vitesse_m_s: number;
   readonly puissanceDelivree_w: number;
+  /** Vitesse latérale (m/s, positive à gauche) : le déplacement de côté a une inertie (UF 3.7). */
+  readonly vitesseLaterale_m_s: number;
   /** Vitesse de sécurité au dernier pas (UF 3.6) : pour les diagnostics ; le coureur ne la connaît pas, la physique la lui applique. */
   readonly limiteVirage_m_s: number;
+  /** Vitesse que la sécurité a retirée au dernier pas (m/s) : 0 quand le coureur a freiné de lui-même comme il fallait (UF 3.7). */
+  readonly ralentiParSecurite_m_s: number;
   /** Fond : usure de la journée, en joules pondérés par l'intensité (UF 3.3b). Ne se recharge pas pendant l'étape. */
   readonly fond_j: number;
   readonly fondMax_j: number;

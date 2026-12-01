@@ -1,3 +1,4 @@
+import type { NomLigne } from '../contrats/index.ts';
 import type { Etape } from './etape.ts';
 import { TRAJECTOIRE } from './parametres.ts';
 
@@ -7,8 +8,8 @@ import { TRAJECTOIRE } from './parametres.ts';
 /** Les réglages de la trajectoire (les valeurs de `TRAJECTOIRE` par défaut) : réglables pour comparer des formes de ligne ou isoler un effet. */
 export type ParametresTrajectoire = { readonly [K in keyof typeof TRAJECTOIRE]: number };
 
-export const LIGNES = ['exterieure', 'mediane', 'course'] as const;
-export type Ligne = (typeof LIGNES)[number];
+export const LIGNES = ['exterieure', 'mediane', 'course'] as const satisfies readonly NomLigne[];
+export type Ligne = NomLigne;
 
 export interface Trajectoire {
   readonly ligne: Ligne;

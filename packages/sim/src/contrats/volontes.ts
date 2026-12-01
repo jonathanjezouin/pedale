@@ -7,6 +7,7 @@ export type NiveauVouloir = 'objectif' | 'intention' | 'manoeuvre';
 export type GrandeurCadree =
   | 'puissanceVisee_w'
   | 'vitesseVisee_m_s'
+  | 'decelerationVisee_m_s2'
   | 'positionLateraleVisee_m'
   | 'ecartRoueProche_m'
   | 'abriMinimal_ratio';

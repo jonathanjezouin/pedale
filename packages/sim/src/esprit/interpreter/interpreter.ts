@@ -1,5 +1,6 @@
 import type { Interpreter } from '../../contrats/index.ts';
 import { TEMOIN } from '../parametres.ts';
+import { croireVirages } from './virages.ts';
 
 /** Étage 2. Le témoin en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
 export const interpreter: Interpreter = (percu, _memoire) => {
@@ -22,6 +23,7 @@ export const interpreter: Interpreter = (percu, _memoire) => {
         tempsEstime_s: percu.distanceArrivee_m / Math.max(percu.corps.vitesse_m_s, 0.1),
       },
       routeDevant: percu.routeDevant,
+      virages: croireVirages(percu.routeDevant),
       autres: percu.coureursVisibles.map((c) => ({
         id: c.id,
         ecartDevant_m: c.ecartDevant_m,
@@ -31,7 +33,10 @@ export const interpreter: Interpreter = (percu, _memoire) => {
       })),
     },
     memoire: { dernierInstant_s: percu.instant_s },
-    resume: 'Je me crois en forme et je compare ma vitesse à ce que je veux tenir.',
-    raisons: [{ code: 'croyances_directes', explication: 'Mes croyances reprennent simplement ce que je perçois.' }],
+    resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
+    raisons: [
+      { code: 'croyances_directes', explication: 'Mes croyances reprennent simplement ce que je perçois.' },
+      { code: 'lecture_de_la_route', explication: 'Je lis les virages dans la courbure de la route devant moi.' },
+    ],
   };
 };

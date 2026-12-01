@@ -57,8 +57,17 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
   const sApproche_m = c.position.s_m + vitesseProvisoire_m_s * dt_s;
   const demiChausseeProvisoire_m = etape.demiChaussee(Math.min(sApproche_m, etape.longueur_m));
   const cibleD_m = borner(cmd?.positionLateraleVisee_m ?? c.position.d_m, -demiChausseeProvisoire_m, demiChausseeProvisoire_m);
-  const deplacementMax_m = PHYSIQUE.vitesseLateraleMax_m_s * dt_s;
-  const dProvisoire_m = borner(c.position.d_m + borner(cibleD_m - c.position.d_m, -deplacementMax_m, deplacementMax_m), -demiChausseeProvisoire_m, demiChausseeProvisoire_m);
+  // Déplacement latéral avec inertie : la vitesse latérale vise la plus haute vitesse qui permet encore de s'arrêter sur la cible (au plus 1 m/s) et ne change
+  // que de 1,2 m/s² au plus. Sans cela une cible qui bouge d'un coup donnait un coude dans la trajectoire (2 m/s² de plus que l'adhérence, mesuré).
+  // Avec un pas de dt, après avoir roulé à v' pendant le pas il doit rester de quoi freiner : v'² ≤ 2·a·(écart − v'·dt), soit v' ≤ −a·dt + √((a·dt)² + 2·a·écart).
+  const ecart_m = cibleD_m - c.position.d_m;
+  const aLat = PHYSIQUE.accelerationLateraleMax_m_s2;
+  const vitesseDesiree_m_s = Math.sign(ecart_m) * Math.min(PHYSIQUE.vitesseLateraleMax_m_s, -aLat * dt_s + Math.sqrt((aLat * dt_s) ** 2 + 2 * aLat * Math.abs(ecart_m)));
+  let vitesseLaterale_m_s = c.vitesseLaterale_m_s + borner(vitesseDesiree_m_s - c.vitesseLaterale_m_s, -aLat * dt_s, aLat * dt_s);
+  let dProvisoire_m = c.position.d_m + vitesseLaterale_m_s * dt_s;
+  // arrivé (à un demi-millimètre et pratiquement à l'arrêt) : on s'y pose ; le bord de la chaussée arrête le mouvement
+  if (Math.abs(cibleD_m - dProvisoire_m) < 5e-4 && Math.abs(vitesseLaterale_m_s) < 0.02) { dProvisoire_m = cibleD_m; vitesseLaterale_m_s = 0; }
+  if (Math.abs(dProvisoire_m) > demiChausseeProvisoire_m) { dProvisoire_m = borner(dProvisoire_m, -demiChausseeProvisoire_m, demiChausseeProvisoire_m); vitesseLaterale_m_s = 0; }
   const dDecalage_m = dProvisoire_m - c.position.d_m;
   const decalageMoyen_m = (dProvisoire_m + c.position.d_m) / 2;
   const sProvisoire_m = c.position.s_m + avancementAbscisse_m(vitesseProvisoire_m_s, dt_s, dDecalage_m, ici.courbure_rad_m, decalageMoyen_m);
@@ -71,12 +80,15 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
   const s_m = c.position.s_m + avancementAbscisse_m(vitesse_m_s, dt_s, dDecalage_m, ici.courbure_rad_m, decalageMoyen_m);
   const demiChaussee_m = etape.demiChaussee(Math.min(s_m, etape.longueur_m));
   const d_m = borner(dProvisoire_m, -demiChaussee_m, demiChaussee_m);
+  if (d_m !== dProvisoire_m) vitesseLaterale_m_s = 0;
 
   return {
     ...c,
     position: { ...c.position, s_m, d_m },
+    vitesseLaterale_m_s,
     vitesse_m_s,
     limiteVirage_m_s,
+    ralentiParSecurite_m_s: Math.max(0, vitesseProvisoire_m_s - vitesse_m_s),
     puissanceDelivree_w: puissance_w,
     explosion_j,
     travail_j: c.travail_j + puissance_w * dt_s,

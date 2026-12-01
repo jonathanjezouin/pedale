@@ -91,7 +91,7 @@ describe('UF 3.1 — l’Observation lit la route devant le coureur', () => {
     const obs = observer(creerMondeTemoin(creerEtape(1, 'montagne', L)), 'temoin');
     expect(Object.keys(obs).sort()).toEqual(['coureursVisibles', 'corps', 'distanceArrivee_m', 'etage', 'instant_s', 'position', 'routeDevant', 'vent'].sort());
     for (const e of obs.routeDevant) {
-      expect(Object.keys(e).sort()).toEqual(['courbure_rad_m', 'demiLargeurDroite_m', 'demiLargeurGauche_m', 'devant_m', 'pente_ratio']);
+      expect(Object.keys(e).sort()).toEqual(['courbure_rad_m', 'demiLargeurDroite_m', 'demiLargeurGauche_m', 'devant_m', 'lignes', 'pente_ratio']);
     }
   });
 });
@@ -117,23 +117,48 @@ describe('UF 3.1 — la position (s, d) vit sur la chaussée', () => {
     });
   }
 
-  it('la vitesse latérale reste bornée (1 m/s) et s avance avec la vitesse', () => {
+  it('le déplacement latéral a de l’inertie (UF 3.7) : la vitesse latérale part de 0, ne change jamais de plus de 1,2 m/s², ne dépasse pas 1 m/s, atteint la cible sans la dépasser, et s avance avec la vitesse', () => {
     let monde = creerMondeTemoin(creerEtape(1, 'plaine', L));
-    const avant = monde.coureurs[0];
     monde = appliquerPhysique(monde, new Map([['temoin', cmd(2)]]), 0.25);
-    const apres = monde.coureurs[0];
-    if (!avant || !apres) throw new Error('pas de coureur');
-    expect(apres.position.d_m).toBeCloseTo(0.25, 9);
-    for (let i = 0; i < 40; i++) monde = appliquerPhysique(monde, new Map([['temoin', cmd(0)]]), 0.25);
+    expect(monde.coureurs[0]?.vitesseLaterale_m_s).toBeCloseTo(0.3, 9); // 1,2 m/s² pendant 0,25 s
+    expect(monde.coureurs[0]?.position.d_m).toBeCloseTo(0.075, 9);
+    let vPrec = monde.coureurs[0]?.vitesseLaterale_m_s ?? 0, dMax = 0, vMax = 0, accMax = 0;
+    for (let i = 0; i < 80; i++) {
+      monde = appliquerPhysique(monde, new Map([['temoin', cmd(2)]]), 0.25);
+      const c = monde.coureurs[0];
+      if (!c) throw new Error('pas de coureur');
+      accMax = Math.max(accMax, Math.abs(c.vitesseLaterale_m_s - vPrec) / 0.25);
+      vMax = Math.max(vMax, Math.abs(c.vitesseLaterale_m_s)); dMax = Math.max(dMax, c.position.d_m); vPrec = c.vitesseLaterale_m_s;
+    }
+    expect(accMax).toBeLessThanOrEqual(1.2 + 1e-9);
+    expect(vMax).toBeLessThanOrEqual(1 + 1e-9);
+    expect(vMax).toBeGreaterThan(0.9); // la vitesse maximale est bien atteinte : la borne n'est pas trivialement respectée
+    expect(dMax).toBeLessThanOrEqual(2 + 1e-9); // pas de dépassement de la cible
+    expect(monde.coureurs[0]?.position.d_m).toBeCloseTo(2, 6);
+    expect(monde.coureurs[0]?.vitesseLaterale_m_s).toBeCloseTo(0, 6); // arrivé : à l'arrêt
     expect(monde.coureurs[0]?.position.s_m).toBeGreaterThan(0);
   });
 
-  it('garde-fou : même sur une route factice qui se rétrécit plus vite que le déplacement latéral permis, le coureur reste sur la chaussée', () => {
-    const vraie = creerEtape(1, 'plaine', L);
-    const etroite = { ...vraie, demiChaussee: () => 1 }; // demi-chaussée soudain à 1 m alors que le coureur est à 3 m du centre
-    const monde = aS({ ...creerMondeTemoin(vraie), etape: etroite }, 1_000, 3);
-    const apres = appliquerPhysique(monde, new Map([['temoin', cmd(3)]]), 0.25);
-    expect(Math.abs(apres.coureurs[0]?.position.d_m ?? 99)).toBeLessThanOrEqual(1);
+  it('une cible qui change d’un coup ne fait pas de coude : de +2 m à −2 m, l’accélération latérale reste sous 1,2 m/s² à chaque pas', () => {
+    let monde = creerMondeTemoin(creerEtape(1, 'plaine', L));
+    let cible = 2, vPrec = 0, accMax = 0;
+    for (let i = 0; i < 200; i++) {
+      if (i % 25 === 24) cible = -cible; // la cible saute de 4 m toutes les 6 s
+      monde = appliquerPhysique(monde, new Map([['temoin', cmd(cible)]]), 0.25);
+      const c = monde.coureurs[0];
+      if (!c) throw new Error('pas de coureur');
+      accMax = Math.max(accMax, Math.abs(c.vitesseLaterale_m_s - vPrec) / 0.25); vPrec = c.vitesseLaterale_m_s;
+    }
+    expect(accMax).toBeLessThanOrEqual(1.2 + 1e-9);
+    expect(accMax).toBeGreaterThan(1.1); // et la borne est bien utilisée
+  });
+
+  it('au bord de la chaussée le mouvement latéral s’arrête (vitesse latérale annulée) : viser 100 m sur le côté n’y fait pas tourner en rond', () => {
+    let monde = creerMondeTemoin(creerEtape(1, 'plaine', L));
+    for (let i = 0; i < 60; i++) monde = appliquerPhysique(monde, new Map([['temoin', cmd(100)]]), 0.25);
+    const c = monde.coureurs[0];
+    expect(c?.position.d_m).toBeCloseTo(monde.etape.demiChaussee(c?.position.s_m ?? 0), 6);
+    expect(c?.vitesseLaterale_m_s).toBe(0);
   });
 
   it('la route reste lue en lecture seule : l’étape du monde est la même après 1 000 pas complets', () => {

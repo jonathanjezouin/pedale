@@ -1,6 +1,6 @@
 import type {
   Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation,
-  Percevoir, Percu, Pilote, SourceDecision, TraceDecision, Vouloir,
+  Percevoir, Percu, Pilote, Resultat, SourceDecision, TraceDecision, Volontes, Vouloir,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
 
@@ -14,6 +14,11 @@ export interface Dependances {
   readonly physique: (monde: EtatMonde, commandes: ReadonlyMap<CoureurId, Commandes>, dt_s: number) => EtatMonde;
   /** Coureurs dont la décision est prise par une source externe (le reste est décidé par l'IA). */
   readonly pilotes?: ReadonlyMap<CoureurId, Pilote>;
+  /**
+   * Coureurs dont la PUISSANCE est imposée de l'extérieur (watts) : l'IA garde tout le reste (ligne, freinage, décisions) et la trace le dit.
+   * Un coureur qui freine ne pédale pas : la puissance imposée n'est appliquée que s'il ne freine pas.
+   */
+  readonly puissancesImposees?: ReadonlyMap<CoureurId, number>;
 }
 
 /** État complet d'une partie. `alea` est la seule partie mutable (générateur seedé). */
@@ -49,7 +54,25 @@ interface Decision {
   readonly memoireAgir: MemoireCoureur['agir'];
 }
 
+const RAISON_PUISSANCE_IMPOSEE = { code: 'puissance_imposee', explication: 'La puissance est imposée de l’extérieur (le joueur la règle) ; la ligne et le freinage restent mes décisions.' };
+
 const RAISON_PILOTE = { code: 'pilote_externe', explication: 'Cette décision vient d’une source externe (script ou joueur), pas de l’IA.' };
+
+/** Remplace la puissance visée de la manœuvre par celle qu'impose l'extérieur, sauf quand le coureur freine (il ne pédale pas en freinant). */
+function imposerLaPuissance(v: Resultat<Volontes, MemoireCoureur['vouloir']>, puissance_w: number): Resultat<Volontes, MemoireCoureur['vouloir']> {
+  const freine = (v.sortie.manoeuvre.visees.find((x) => x.grandeur === 'decelerationVisee_m_s2')?.valeur ?? 0) > 0;
+  const manoeuvre = {
+    ...v.sortie.manoeuvre,
+    visees: v.sortie.manoeuvre.visees.map((x) => (x.grandeur === 'puissanceVisee_w' ? { ...x, valeur: freine ? 0 : puissance_w } : x)),
+    raisons: [...v.sortie.manoeuvre.raisons, RAISON_PUISSANCE_IMPOSEE],
+  };
+  return {
+    ...v,
+    sortie: { ...v.sortie, manoeuvre },
+    resume: `${v.resume} — puissance imposée : ${freine ? 'suspendue (je freine)' : `${puissance_w.toFixed(0)} W`}`,
+    raisons: [...v.raisons, { code: `manoeuvre:${RAISON_PUISSANCE_IMPOSEE.code}`, explication: `[manoeuvre] ${RAISON_PUISSANCE_IMPOSEE.explication}` }],
+  };
+}
 
 /**
  * Vouloir + Agir, ou la source externe qui les remplace. Le pilote ne reçoit que { percu, croyances } :
@@ -61,10 +84,12 @@ function decider(
 ): Decision {
   const pilote = dep.pilotes?.get(id);
   if (!pilote) {
-    const v = dep.vouloir(croyances, m.vouloir);
+    const v0 = dep.vouloir(croyances, m.vouloir);
+    const imposee_w = dep.puissancesImposees?.get(id);
+    const v = imposee_w === undefined ? v0 : imposerLaPuissance(v0, imposee_w);
     const a = dep.agir(v.sortie, m.agir);
     return {
-      source: 'ia',
+      source: imposee_w === undefined ? 'ia' : 'ia_puissance_imposee',
       commandes: a.sortie,
       vouloir: { etage: 'vouloir', recu: croyances, produit: v.sortie, resume: v.resume, raisons: v.raisons },
       agir: { etage: 'agir', recu: v.sortie, produit: a.sortie, resume: a.resume, raisons: a.raisons },

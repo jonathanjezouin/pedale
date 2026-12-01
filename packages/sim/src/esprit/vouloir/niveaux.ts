@@ -1,6 +1,7 @@
 import type { Cadre, Croyances, Raison, Visee, Volonte } from '../../contrats/index.ts';
-import { TEMOIN, VOULOIR } from '../parametres.ts';
+import { CONDUITE, LIGNE, TEMOIN, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
+import { choisirLigne, decalageDeLaLigne, planifierFreinage } from './conduite.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -64,7 +65,14 @@ export function evaluerIntention(
       explication: `Je veux rouler autour de ${(cible_m_s * 3.6).toFixed(0)} km/h sans dépasser ma puissance soutenable de plus de 15 %.`,
     });
   }
-  const propre: Cadre = [{ grandeur: 'puissanceVisee_w', min: 0, max: c.soi.puissanceSoutenable_w * TEMOIN.margeCadrePuissance_ratio }];
+  // Il ne sort jamais de la chaussée utile : la plus étroite de celles qu'il voit devant, moins sa marge au bord.
+  const utile_m = c.routeDevant.length > 0
+    ? Math.max(0, Math.min(...c.routeDevant.map((p) => Math.min(p.demiLargeurGauche_m, p.demiLargeurDroite_m))) - CONDUITE.margeBordVoulue_m)
+    : null;
+  const propre: Cadre = [
+    { grandeur: 'puissanceVisee_w', min: 0, max: c.soi.puissanceSoutenable_w * TEMOIN.margeCadrePuissance_ratio },
+    ...(utile_m === null ? [] : [{ grandeur: 'positionLateraleVisee_m' as const, min: -utile_m, max: utile_m }]),
+  ];
   const vide = c.soi.fondEstime_ratio <= VOULOIR.seuilReserveVide_ratio;
   return {
     niveau: 'intention',
@@ -81,35 +89,50 @@ export function evaluerIntention(
   };
 }
 
-/** Niveau 3 : manœuvre (secondes). Cherche la bonne puissance à l'intérieur du cadre de l'intention. */
+/**
+ * Niveau 3 : manœuvre (secondes). Cherche la bonne puissance à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
+ * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
+ */
 export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string): Volonte {
   const cible_m_s = intention.visees.find((x) => x.grandeur === 'vitesseVisee_m_s')?.valeur ?? TEMOIN.vitesseCible_m_s;
   const v = c.soi.vitesse_m_s;
-  const demandee_w = TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
+  const { ligne, raison: raisonLigne } = choisirLigne(c);
+  const frein = planifierFreinage(c, ligne);
+  const freine = frein.decelerationVisee_m_s2 > 0;
+  const demandee_w = freine ? 0 : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
-  const tropLent = v < cible_m_s - TEMOIN.toleranceVitesse_m_s;
+  const tropLent = !freine && v < cible_m_s - TEMOIN.toleranceVitesse_m_s;
   const plafonne = demandee_w > visee_w;
 
-  const raisons: Raison[] = [
-    raisonDeCause(cause),
-    tropLent
+  const raisons: Raison[] = [raisonDeCause(cause)];
+  if (freine && frein.contrainte) {
+    raisons.push({
+      code: 'freinage_virage',
+      explication: `Je freine à ${frein.decelerationVisee_m_s2.toFixed(1)} m/s² sans pédaler : je ne dois pas dépasser ${(frein.vitessePermise_m_s * 3.6).toFixed(0)} km/h `
+        + `pour aborder, à ${frein.contrainte.devant_m.toFixed(0)} m, un virage où je tiendrai ${(frein.contrainte.vitesseSure_m_s * 3.6).toFixed(0)} km/h (rayon ${frein.contrainte.rayonEffectif_m.toFixed(0)} m sur ma ligne).`,
+    });
+  } else {
+    raisons.push(tropLent
       ? { code: 'trop_lent', explication: 'Je suis plus lent que ma vitesse visée : j’augmente ma puissance.' }
-      : { code: 'vitesse_ok', explication: 'Ma vitesse est proche de la vitesse visée : j’entretiens.' },
-  ];
+      : { code: 'vitesse_ok', explication: 'Ma vitesse est proche de la vitesse visée : j’entretiens.' });
+  }
+  raisons.push(raisonLigne);
   if (plafonne) raisons.push({ code: 'plafond_du_cadre', explication: 'Ma puissance est bornée par le cadre de mon intention.' });
 
+  const devant_m = Math.max(LIGNE.anticipationLateraleMini_m, LIGNE.anticipationLaterale_s * v);
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
-    { grandeur: 'positionLateraleVisee_m', valeur: borner(0, 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'positionLateraleVisee_m', valeur: borner(decalageDeLaLigne(c.routeDevant, ligne, devant_m), 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'decelerationVisee_m_s2', valeur: frein.decelerationVisee_m_s2 },
   ];
   // Impossibilité réelle : le cadre ne laisse pas même la puissance qui TIENT la vitesse visée.
-  // (Demander plus que le plafond pour accélérer, c'est normal : on est simplement plafonné.)
+  // (Demander plus que le plafond pour accélérer, c'est normal : on est simplement plafonné. Et freiner volontairement n'est pas une impossibilité.)
   const plafond_w = borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
   const impossible = tropLent && plafond_w < TEMOIN.puissanceEntretien_w;
   return {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
-    but: tropLent ? 'accelerer' : 'entretenir',
+    but: freine ? 'freiner_avant_le_virage' : tropLent ? 'accelerer' : 'entretenir',
     raisons,
     visees,
     cadre: [],

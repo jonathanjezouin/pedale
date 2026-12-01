@@ -21,6 +21,8 @@ export interface Instantane {
     readonly seuil_w: number;
     /** Vitesse de sécurité du moment (UF 3.6) : la plus haute vitesse que la route devant permet au coureur, avec ce qu'il lui faut pour ralentir à temps. */
     readonly limite_m_s: number;
+    /** Vitesse retirée par le filet de sécurité de la physique au dernier pas (m/s) : 0 si le coureur a freiné de lui-même. */
+    readonly ralentiParSecurite_m_s: number;
   }[];
 }
 
@@ -37,6 +39,8 @@ export interface Simulation {
   instantane(): Instantane;
   /** Confie (ou reprend, avec `null`) les décisions d'un coureur à une source externe. */
   definirPilote(coureurId: CoureurId, pilote: Pilote | null): void;
+  /** Impose (ou, avec `null`, rend) la puissance d'un coureur dirigé par l'IA : elle garde sa ligne et son freinage (voir `Dependances.puissancesImposees`). */
+  imposerPuissance(coureurId: CoureurId, puissance_w: number | null): void;
 }
 
 export interface OptionsSimulation {
@@ -52,16 +56,21 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
   const journal = creerJournal(options.capaciteJournal_n ?? 2000);
   let partie = creerPartieTemoin(graine, options.parcours);
   const pilotes = new Map<CoureurId, Pilote>(options.pilotes ?? dep.pilotes ?? []);
+  const puissancesImposees = new Map<CoureurId, number>(dep.puissancesImposees ?? []);
 
   return {
     journal,
     etape: partie.monde.etape,
     avancer(nbPas_n) {
       for (let i = 0; i < nbPas_n; i++) {
-        const r = pas(partie, { ...dep, pilotes });
+        const r = pas(partie, { ...dep, pilotes, puissancesImposees });
         partie = r.partie;
         for (const trace of r.traces) journal.enregistrer(trace);
       }
+    },
+    imposerPuissance(coureurId, puissance_w) {
+      if (puissance_w === null) puissancesImposees.delete(coureurId);
+      else puissancesImposees.set(coureurId, puissance_w);
     },
     definirPilote(coureurId, pilote) {
       if (pilote) pilotes.set(coureurId, pilote);
@@ -81,6 +90,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         travail_j: c.travail_j,
         seuil_w: seuilEffectif_w(c),
         limite_m_s: c.limiteVirage_m_s,
+        ralentiParSecurite_m_s: c.ralentiParSecurite_m_s,
       })),
     }),
   };
