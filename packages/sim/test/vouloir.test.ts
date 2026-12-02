@@ -15,7 +15,7 @@ const croyances = ({ t, v = 10, reserve = 1, reste = 9_000 }: Cas): Croyances =>
     puissanceSoutenable_w: 250 * (0.6 + 0.4 * reserve),
     abriEstime_ratio: 0,
   },
-  resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1) },
+  resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1), profil: null, position_m: 0, finCrue_m: reste },
   routeDevant: [],
   virages: [],
   autres: [],

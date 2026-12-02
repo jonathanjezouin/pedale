@@ -14,6 +14,8 @@ export interface Echantillon {
   readonly travail_j: number;
   readonly altitude_m: number;
   readonly pente_ratio: number;
+  /** Puissance que le coureur voulait à cet instant d'après son plan d'effort (absente quand la puissance est réglée à la main : pas de plan suivi). */
+  readonly planifiee_w?: number | null;
 }
 
 /** Pas d'échantillonnage de départ, en secondes simulées. */

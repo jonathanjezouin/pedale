@@ -1,4 +1,4 @@
-import type { CoureurId, EchantillonRoute } from './commun.ts';
+import type { CoureurId, EchantillonRoute, ProfilConnu } from './commun.ts';
 
 /** Ce que le coureur pense de lui-même. */
 export interface CroyancesSoi {
@@ -13,8 +13,15 @@ export interface CroyancesSoi {
 
 /** Estimation du reste à parcourir (chantier 3, UF 3.8). */
 export interface CroyancesReste {
+  /** Distance qu'il croit avoir encore à parcourir (peut se tromper : voir `biaisReste_ratio`, UF 3.8). */
   readonly distance_m: number;
+  /** Temps qu'il croit y mettre, en gardant sa vitesse du moment. */
   readonly tempsEstime_s: number;
+  /** Ce qu'il sait du parcours (null : il ne le connaît pas, il roule sans plan). */
+  readonly profil: ProfilConnu | null;
+  /** Où il se croit sur le parcours (distance depuis le départ) et où il croit que l'étape finit ; au-delà du profil connu il suppose du plat. */
+  readonly position_m: number;
+  readonly finCrue_m: number;
 }
 
 /** Ce que le coureur pense d'un autre coureur. */

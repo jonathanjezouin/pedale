@@ -2,7 +2,7 @@ import type { CoureurId, Pilote } from '../contrats/index.ts';
 import { seuilEffectif_w, type Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
-import { creerPartieTemoin, DEPENDANCES_TEMOIN, type ParcoursTemoin } from './temoin.ts';
+import { creerPartieTemoin, DEPENDANCES_TEMOIN, type ConnaissanceCoureur, type ParcoursTemoin } from './temoin.ts';
 
 /** Photo immuable de ce qu'une interface a besoin d'afficher. Elle ne permet d'écrire dans rien. */
 export interface Instantane {
@@ -47,6 +47,8 @@ export interface OptionsSimulation {
   readonly capaciteJournal_n?: number;
   /** Type et longueur de l'étape (par défaut : celle du coureur témoin). */
   readonly parcours?: ParcoursTemoin;
+  /** Ce que le coureur sait du parcours et de ce qui lui reste (par défaut : il connaît tout le profil et ne se trompe pas). */
+  readonly connaissance?: ConnaissanceCoureur;
   readonly dependances?: Dependances;
   readonly pilotes?: ReadonlyMap<CoureurId, Pilote>;
 }
@@ -54,7 +56,7 @@ export interface OptionsSimulation {
 export function creerSimulation(graine: number, options: OptionsSimulation = {}): Simulation {
   const dep = options.dependances ?? DEPENDANCES_TEMOIN;
   const journal = creerJournal(options.capaciteJournal_n ?? 2000);
-  let partie = creerPartieTemoin(graine, options.parcours);
+  let partie = creerPartieTemoin(graine, options.parcours, options.connaissance);
   const pilotes = new Map<CoureurId, Pilote>(options.pilotes ?? dep.pilotes ?? []);
   const puissancesImposees = new Map<CoureurId, number>(dep.puissancesImposees ?? []);
 

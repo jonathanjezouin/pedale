@@ -308,6 +308,45 @@ console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
   await page.context().close();
 }
 
+// ── 10 quater. le coureur choisit sa ligne et dose son effort (UF 3.7 et 3.8) ─────────────────────────────────────────
+console.log('\n10 quater. Le coureur dose son effort : plan, courbes planifiée / réalisée, estimation du reste');
+{
+  const page = await ouvrir('?type=montagne&km=120&graine=1&p=250&k=256&l=auto&g=coureur&e=0');
+  await simuler(page, 9000); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => {
+    const pts = window.__banc.echantillons();
+    const l = window.__banc.lecture();
+    const plat = pts.filter((p) => Math.abs(p.pente_ratio) < 0.015 && p.vitesse_m_s > 3).map((p) => p.puissance_w);
+    const cote = pts.filter((p) => p.pente_ratio > 0.05 && p.vitesse_m_s > 3).map((p) => p.puissance_w);
+    const moy = (a) => a.reduce((x, y) => x + y, 0) / Math.max(a.length, 1);
+    return {
+      n: pts.length, avecPlan: pts.filter((p) => p.planifiee_w !== null && p.planifiee_w !== undefined).length, plat: moy(plat), cote: moy(cote), nPlat: plat.length, nCote: cote.length, lecture: l,
+      curseurInactif: document.querySelector('.banc-curseur').disabled, ecartPlan: Math.max(...pts.filter((p) => p.planifiee_w != null && p.vitesse_m_s > 3).map((p) => Math.abs(p.puissance_w - p.planifiee_w))),
+    };
+  });
+  verdict('le plan est affiché : raison du plan, effort planifié ici, reste estimé', /Je connais le parcours/.test(r.lecture["Plan d'effort"]) && /W/.test(r.lecture['Effort planifié ici']) && /km en/.test(r.lecture['Reste estimé']), `« ${r.lecture["Plan d'effort"].slice(0, 80)}… » ; ${r.lecture['Effort planifié ici']} ; ${r.lecture['Reste estimé']}`);
+  verdict('la puissance est celle du coureur (curseur désactivé) et suit son plan', r.curseurInactif && r.avecPlan > 100, `${r.avecPlan} points avec une puissance planifiée sur ${r.n}, curseur désactivé : ${r.curseurInactif}`);
+  verdict('garder des forces : plus de puissance dans les côtes (> 5 %) que sur le plat', r.nPlat > 100 && r.nCote > 100 && r.cote - r.plat > 15, `${r.nCote} points en côte à ${r.cote.toFixed(0)} W, ${r.nPlat} points sur le plat à ${r.plat.toFixed(0)} W`);
+  const px = await page.evaluate(() => {
+    const cv = document.querySelector('canvas.cv-courbes'); const g = window.__banc.geometrie(); const pal = window.__banc.couleurs(); const ctx = cv.getContext('2d');
+    const m = pal.accent.match(/#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i); const c = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+    const p = g.panneaux.find((x) => x.cle === 'puissance'); const dpr = cv.width / cv.clientWidth;
+    const lo = Math.round(g.x0 * dpr), larg = Math.round((g.x1 - g.x0) * dpr);
+    const d = ctx.getImageData(lo, Math.round((p.top - 4) * dpr), larg, Math.round((p.hauteur + 8) * dpr)).data;
+    let moitieDroite = 0; for (let y = 0; y < Math.round((p.hauteur + 8) * dpr); y++) for (let x = Math.round(larg * 0.75); x < larg; x++) { const i = (y * larg + x) * 4; if (d[i + 2] - d[i] > 60 && d[i + 2] > 150) moitieDroite++; }
+    return moitieDroite;
+  });
+  verdict('le plan d\'effort est dessiné devant le coureur dans le panneau de puissance (pointillés)', px > 100, `${px} pixels bleutés (couleur du plan, trait fin à demi transparent) dans le dernier quart du panneau (là où le coureur n'est pas encore passé)`);
+  if (captures) await page.screenshot({ path: 'docs/captures/uf-3-8-effort-planifie.png', fullPage: true });
+  await page.context().close();
+
+  const sans = await ouvrir('?type=vallonne&km=30&graine=2&p=250&k=64&l=auto&g=main');
+  await simuler(sans, 300); await sans.waitForTimeout(200);
+  const l2 = await sans.evaluate(() => ({ l: window.__banc.lecture(), inactif: document.querySelector('.banc-curseur').disabled, pts: window.__banc.echantillons().filter((p) => p.planifiee_w != null).length }));
+  verdict('puissance réglée à la main : pas de plan, curseur actif', /réglée à la main/.test(l2.l["Plan d'effort"]) && !l2.inactif && l2.pts === 0, `« ${l2.l["Plan d'effort"]} », curseur désactivé : ${l2.inactif}`);
+  await sans.context().close();
+}
+
 // ── 10 ter. machine lente et ralentissements : la simulation et les courbes ne monopolisent jamais le navigateur ─────────
 console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par seconde au plus, diagnostic');
 {

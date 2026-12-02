@@ -1,17 +1,17 @@
 // Vue « Banc d'essai » (UF 3.4) : un coureur seul roule sur une étape à la puissance que l'on règle à la main ;
 // on le voit sur la route et on lit, le long de l'étape, sa vitesse, sa puissance et ses réserves.
 // La simulation est celle du chantier 1 : le réglage manuel passe par le point d'injection du pilote (Perçu + Croyances en entrée, Commandes en sortie).
-import { TYPES_ETAPE, creerSimulation, type Commandes, type Instantane, type Percu, type Simulation, type Trajectoire } from '@pedale/sim';
+import { TYPES_ETAPE, creerSimulation, type Commandes, type Instantane, type Percu, type PlanEffort, type Simulation, type Trajectoire } from '@pedale/sim';
 import { biomeEffectif } from '../defilement/biomes.ts';
 import { orientationEffective, versEcran } from '../defilement/camera.ts';
 import { Rendu } from '../defilement/rendu.ts';
 import {
-  altitude, duree, kmh, NOMS_TYPE_ETAPE, penteSignee, pourcent, positionKm, ventRessentiLisible, watts,
+  altitude, distance, duree, kmh, NOMS_TYPE_ETAPE, penteSignee, pourcent, positionKm, ventRessentiLisible, watts,
 } from '../format.ts';
 import { positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
-  DIRECTIONS_VENT, KM_MAX, KM_MIN, LIGNES_BANC, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, ERREUR_RESTE_MAX_PROCENT, KM_MAX, KM_MIN, LIGNES_BANC, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
   type CleDirection, type LigneBanc, type ReglagesBanc, type ReglagesPartiels,
 } from './reglages.ts';
 import { Serie, type Echantillon } from './serie.ts';
@@ -59,8 +59,12 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   for (const d of DIRECTIONS_VENT) selDirection.append(new Option(d.nom, d.cle));
   const selLigne = el('select'); selLigne.title = 'La ligne que suit le coureur sur la chaussée (le changement agit tout de suite). « Le coureur choisit » : il décide lui-même de sa ligne et de son freinage, seule la puissance reste la vôtre.';
   for (const l of LIGNES_BANC) selLigne.append(new Option(NOMS_LIGNE[l], l));
+  const selEffort = el('select'); selEffort.title = 'Qui règle la puissance. « Le coureur dose son effort » : il connaît le profil de l\'étape, fait son plan et le suit (seulement avec la ligne « Le coureur choisit »).';
+  selEffort.append(new Option('Réglée à la main', 'main'), new Option('Le coureur la dose', 'coureur'));
+  const inErreur = el('input'); inErreur.type = 'number'; inErreur.min = String(-ERREUR_RESTE_MAX_PROCENT); inErreur.max = String(ERREUR_RESTE_MAX_PROCENT); inErreur.step = '5';
+  inErreur.title = 'Erreur du coureur sur ce qui lui reste à parcourir, en % (−10 : il croit qu\'il lui reste 10 % de moins). Agit au prochain essai.';
   const bNouvel = el('button', undefined, 'Nouvel essai'); bNouvel.type = 'submit'; bNouvel.title = 'Repart du départ avec ces réglages (Entrée)';
-  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), champ('Ligne', selLigne), bNouvel);
+  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), champ('Ligne', selLigne), champ('Puissance', selEffort), champ('Erreur sur le reste (%)', inErreur), bNouvel);
 
   // — pilotage : la puissance —
   const pilotage = el('div', 'banc-pilotage');
@@ -89,7 +93,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -117,6 +121,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let trajectoire: Trajectoire | null = null;
   let dernierPercu: Percu | null = null;
   let puissance_w = reglages.puissance_w;
+  /** Le plan d'effort affiché devant le coureur (le dernier reçu). */
+  let planAffiche: PlanEffort | null = null;
   /** Le chemin réellement parcouru (points du monde), tracé sur la route. */
   let chemin: { x: number; y: number; s: number }[] = [];
   let dernierS_chemin = -1e9;
@@ -142,7 +148,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const c = i.coureurs[0];
     const s = c ? sim?.etape.lire(Math.min(c.s_m, sim.etape.longueur_m)) : undefined;
     if (!c || !s) throw new Error('Pas de coureur');
+    const volontes = planActif() ? sim?.journal.derniere(COUREUR)?.vouloir.produit : undefined;
+    const voulue = volontes?.etage === 'volontes' ? volontes.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur : undefined;
     return {
+      planifiee_w: voulue ?? null,
       t_s: i.instant_s, s_m: c.s_m, vitesse_m_s: c.vitesse_m_s, puissance_w: c.puissance_w, seuil_w: c.seuil_w, limite_m_s: c.limite_m_s, explosion_ratio: c.explosion_ratio,
       fond_ratio: c.fond_ratio, travail_j: c.travail_j, altitude_m: s.altitude_m, pente_ratio: s.pente_ratio,
     };
@@ -153,10 +162,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function demarrer(r: ReglagesBanc): void {
     reglages = r;
     selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
-    selTemps.value = String(r.multiplicateur); selLigne.value = r.ligne;
+    selTemps.value = String(r.multiplicateur); selLigne.value = r.ligne; selEffort.value = r.effort; inErreur.value = String(r.erreurResteProcent);
     puissance_w = r.puissance_w; curseurP.value = String(puissance_w); inP.value = String(puissance_w);
     sim = creerSimulation(r.graine, {
       capaciteJournal_n: 50,
+      connaissance: { biaisReste_ratio: r.erreurResteProcent / 100 },
       parcours: { type: r.type, longueur_m: r.km * 1000, vent: { vitesse_m_s: r.ventKmh / 3.6, provenance_rad: provenanceRad(r.direction) } },
     });
     const etape = sim.etape;
@@ -187,13 +197,20 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     majLecture(true);
   }
 
+  /** Le coureur dose lui-même son effort (UF 3.8) : seulement quand il choisit aussi sa ligne. */
+  const planActif = (): boolean => reglages.ligne === 'auto' && reglages.effort === 'coureur';
+
   /** Branche la conduite : un pilote qui suit la ligne réglée, ou (« auto ») l'IA du coureur avec la seule puissance imposée. */
   function appliquerLigne(): void {
     if (!sim) return;
+    planAffiche = null; graphiques.definirPlan(null);
+    const aLaMain = !planActif();
+    curseurP.disabled = inP.disabled = !aLaMain;
+    raccourcis.querySelectorAll('button').forEach((b) => { b.disabled = !aLaMain; });
     if (reglages.ligne === 'auto') {
       trajectoire = null;
       sim.definirPilote(COUREUR, null);
-      sim.imposerPuissance(COUREUR, puissance_w);
+      sim.imposerPuissance(COUREUR, planActif() ? null : puissance_w);
     } else {
       trajectoire = reglages.ligne === 'mediane' ? null : sim.etape.trajectoire(reglages.ligne);
       sim.imposerPuissance(COUREUR, null);
@@ -203,7 +220,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
 
   function fixerPuissance(w: number): void {
     puissance_w = Math.min(PUISSANCE_MAX_W, Math.max(0, Math.round(w)));
-    if (sim && reglages.ligne === 'auto') sim.imposerPuissance(COUREUR, puissance_w);
+    if (sim && reglages.ligne === 'auto' && !planActif()) sim.imposerPuissance(COUREUR, puissance_w);
     curseurP.value = String(puissance_w); inP.value = String(puissance_w);
     reglages = { ...reglages, puissance_w };
     history.replaceState(null, '', ecrireReglages(reglages));
@@ -213,6 +230,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     return normaliser({
       type: selType.value as ReglagesBanc['type'], km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value),
       direction: selDirection.value as CleDirection, puissance_w, multiplicateur: Number(selTemps.value), ligne: selLigne.value as LigneBanc,
+      effort: selEffort.value as ReglagesBanc['effort'], erreurResteProcent: Number(inErreur.value),
     });
   }
 
@@ -220,6 +238,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   bRecommencer.addEventListener('click', () => demarrer({ ...reglages, puissance_w }));
   curseurP.addEventListener('input', () => fixerPuissance(Number(curseurP.value)));
   inP.addEventListener('change', () => fixerPuissance(Number(inP.value)));
+  selEffort.addEventListener('change', () => {
+    reglages = { ...reglages, effort: selEffort.value as ReglagesBanc['effort'] };
+    appliquerLigne();
+    history.replaceState(null, '', ecrireReglages(reglages));
+  });
   selLigne.addEventListener('change', () => {
     reglages = { ...reglages, ligne: selLigne.value as LigneBanc };
     appliquerLigne();
@@ -323,6 +346,21 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       poser('Freinage décidé', decel > 0 ? (m.raisons.find((r) => r.code === 'freinage_virage')?.explication ?? `Je freine à ${decel.toFixed(1)} m/s².`) : 'Je ne freine pas.');
       if (t.percevoir.produit.etage === 'percu') dernierPercu = t.percevoir.produit;
     } else { poser('Ligne choisie', `Imposée : ${NOMS_LIGNE[reglages.ligne].toLowerCase()}`); poser('Freinage décidé', 'Aucun (réglé à la main)'); }
+    const volontes = t?.vouloir.produit;
+    const plan = planActif() && volontes?.etage === 'volontes' ? volontes.plan : null;
+    if (plan !== planAffiche) {
+      planAffiche = plan;
+      graphiques.definirPlan(plan ? { s_m: plan.puissance_w.map((_, k) => (plan.premierTroncon_n + k + 0.5) * plan.pas_m), puissance_w: plan.puissance_w } : null);
+    }
+    if (plan && volontes?.etage === 'volontes') {
+      poser('Plan d\'effort', t?.vouloir.raisons.find((r) => r.code === 'objectif:plan_effort')?.explication.replace(/^\[objectif\] /, '') ?? '–');
+      const voulue = volontes.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? 0;
+      poser('Effort planifié ici', `${watts(voulue)} (réalisée : ${watts(c.puissance_w)})`);
+      const crue = t?.interpreter.produit.etage === 'croyances' ? t.interpreter.produit.resteAParcourir.distance_m : plan.fin_m - c.s_m;
+      poser('Reste estimé', `${distance(crue)} en ${duree(plan.tempsRestant_s)} (vrai : ${distance(Math.max(0, sim.etape.longueur_m - c.s_m))})`);
+    } else {
+      poser('Plan d\'effort', 'Pas de plan : la puissance est réglée à la main'); poser('Effort planifié ici', '–'); poser('Reste estimé', '–');
+    }
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 

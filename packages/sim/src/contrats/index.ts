@@ -1,11 +1,11 @@
 export type { Alea } from './alea.ts';
 export type {
-  CoureurId, NomEtage, Raison, PositionRoute, Corps, NomLigne, EchantillonRoute, VentRessenti, CoureurVisible, Scene,
+  CoureurId, NomEtage, Raison, PositionRoute, Corps, NomLigne, EchantillonRoute, VentRessenti, CoureurVisible, Scene, ProfilConnu,
 } from './commun.ts';
 export type { Observation } from './observation.ts';
 export type { Percu } from './percu.ts';
 export type { Croyances, CroyancesSoi, CroyancesReste, CroyanceAutre, CroyanceVirage } from './croyances.ts';
-export type { NiveauVouloir, GrandeurCadree, Borne, Cadre, Visee, Volonte, Volontes } from './volontes.ts';
+export type { NiveauVouloir, GrandeurCadree, Borne, Cadre, Visee, Volonte, Volontes, PlanEffort } from './volontes.ts';
 export type { Commandes } from './commandes.ts';
 export type {
   MemoirePercevoir, MemoireInterpreter, MemoireVouloir, Penchant, MemoireAgir, MemoireCoureur,

@@ -58,3 +58,31 @@ export const LIGNE = {
   flanerieAmplitude_m: 0.9, // au plus 0,9 m de l'axe (la chaussée en fait au moins 5 m de large)
   flaneriePartRapide: 0.3,
 } as const;
+
+/**
+ * Ce que le coureur croit de son corps et de sa machine pour planifier son effort (UF 3.8). Ce sont SES idées : proches de celles du monde mais
+ * pas liées à elles (il se trompe un peu, et il prend une marge sur son seuil). Même nom que dans le monde ≠ même valeur.
+ */
+export const EFFORT = {
+  masse_kg: 78,
+  surfaceAero_m2: 0.3,
+  resistanceRoulement_ratio: 0.0035,
+  densiteAir_kg_m3: 1.225,
+  gravite_m_s2: 9.81,
+  seuil_w: 270, // il croit pouvoir tenir 270 W (un peu moins que le seuil réel : l'usure l'abaisse)
+  fondMax_j: 7_000_000, // son fond de départ, d'après sa connaissance de lui
+  intensiteReference_ratio: 0.7, // intensité d'un régime d'étape : un joule y pèse 1
+  exposant: 2, // à partir de là, un joule pèse (I / I_réf)^2
+  explosionMax_j: 18_000, // ce qu'il croit pouvoir dépenser au-dessus de son seuil
+  surpuissanceFinale_ratio: 0.25, // dans la finale il ajoute 25 % de son seuil...
+  puissanceMiniFinale_w: 60, // sous 60 W il est en roue libre : sa surpuissance de finale se dépense sur les tronçons où il pédale vraiment
+  margeFondArrivee_ratio: 0.08, // ... et il vise à arriver avec 8 % de fond : il ne s'estime pas à ce point près, et sous 5 % il se croit à bout (voir VOULOIR.seuilReserveVide_ratio)
+  vitesseMaxPlan_m_s: 18, // il ne compte pas rouler plus vite en descente (virages, prudence)
+  pasPuissance_w: 5, // finesse de son choix de puissance
+  pasTroncon_m: 200, // finesse du plan
+  cadencePlan_s: 30, // il refait son plan toutes les 30 s avec ce qu'il ressent
+  margePlan_ratio: 1.05, // son cadre laisse 5 % au-dessus de la puissance la plus haute de son plan
+  horizonCadre_m: 3_000, // le cadre de son intention couvre ce qu'il prévoit sur les 3 km qui viennent
+  vitesseMiniPlan_m_s: 3, // sous 3 m/s (11 km/h) il pédale plus que son plan : il ne reste pas planté sur une bosse parce que son plan, moyenné sur le tronçon, annonce une descente
+  anticipationPuissance_s: 3, // il lit son plan 3 s devant lui (le temps que la jambe réponde)
+} as const;

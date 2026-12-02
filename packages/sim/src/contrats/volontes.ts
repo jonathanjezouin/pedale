@@ -48,6 +48,28 @@ export interface Volonte {
   readonly impossibilite: Raison | null;
 }
 
+/**
+ * Son plan d'effort sur le reste de l'étape (UF 3.8) : la puissance qu'il compte donner sur chaque tronçon du parcours (même découpage que le profil connu),
+ * à partir du tronçon `premierTroncon_n`, jusqu'à l'arrivée qu'il croit. Recalculé de temps en temps avec ce qu'il ressent ; les tableaux sont partagés entre deux calculs.
+ */
+export interface PlanEffort {
+  readonly planifieA_s: number;
+  readonly pas_m: number;
+  readonly premierTroncon_n: number;
+  /** Position (depuis le départ) à laquelle il a fait ce plan. */
+  readonly depart_m: number;
+  /** Où il croit que l'étape finit. */
+  readonly fin_m: number;
+  readonly puissance_w: readonly number[];
+  readonly vitesse_m_s: readonly number[];
+  /** Temps qu'il compte mettre à finir, selon ce plan. */
+  readonly tempsRestant_s: number;
+  /** Ce qu'il compte dépenser de son fond jusqu'à l'arrivée (joules pondérés), et ce qu'il lui en reste à ce moment-là. */
+  readonly fondADepenser_j: number;
+  /** Prix du fond dans ce plan : 0 = il en a de reste partout (il roule à son seuil), plus grand = il économise là où ça rapporte le moins. */
+  readonly prixDuFond_ratio: number;
+}
+
 /** Sortie de VOULOIR : la pile des trois niveaux. */
 export interface Volontes {
   readonly etage: 'volontes';
@@ -55,4 +77,6 @@ export interface Volontes {
   readonly objectif: Volonte;
   readonly intention: Volonte;
   readonly manoeuvre: Volonte;
+  /** Son plan d'effort (null : il n'en fait pas). */
+  readonly plan: PlanEffort | null;
 }

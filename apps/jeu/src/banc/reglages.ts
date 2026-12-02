@@ -16,7 +16,7 @@ export type CleDirection = (typeof DIRECTIONS_VENT)[number]['cle'];
 
 export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
 export const PUISSANCE_MAX_W = 1_000;
-export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
+export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60, ERREUR_RESTE_MAX_PROCENT = 40;
 
 /** « auto » : le coureur choisit lui-même sa ligne et son freinage (UF 3.7) ; seule la puissance reste réglée à la main. */
 export type LigneBanc = Ligne | 'auto';
@@ -33,10 +33,14 @@ export interface ReglagesBanc {
   readonly multiplicateur: number;
   /** La ligne que suit le coureur sur la chaussée (UF 3.6). */
   readonly ligne: LigneBanc;
+  /** Qui règle la puissance : « main » (le curseur) ou « coureur » (il dose son effort d'après son plan, UF 3.8 ; seulement avec la ligne « Le coureur choisit »). */
+  readonly effort: 'main' | 'coureur';
+  /** Erreur du coureur sur ce qui lui reste à parcourir, en % (−10 : il croit qu'il lui reste 10 % de moins). */
+  readonly erreurResteProcent: number;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', puissance_w: 250, multiplicateur: 64, ligne: 'mediane',
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', puissance_w: 250, multiplicateur: 64, ligne: 'mediane', effort: 'main', erreurResteProcent: 0,
 };
 
 export const NOMS_LIGNE: Readonly<Record<LigneBanc, string>> = { auto: 'Le coureur choisit', exterieure: 'Extérieure', mediane: 'Médiane', course: 'De course' };
@@ -60,6 +64,8 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     puissance_w: borner(entier(r.puissance_w, d.puissance_w), 0, PUISSANCE_MAX_W),
     multiplicateur: (MULTIPLICATEURS as readonly number[]).includes(r.multiplicateur ?? 0) ? (r.multiplicateur as number) : d.multiplicateur,
     ligne: (LIGNES_BANC as readonly string[]).includes(r.ligne ?? '') ? (r.ligne as LigneBanc) : d.ligne,
+    effort: r.effort === 'coureur' ? 'coureur' : d.effort,
+    erreurResteProcent: borner(entier(r.erreurResteProcent, d.erreurResteProcent), -ERREUR_RESTE_MAX_PROCENT, ERREUR_RESTE_MAX_PROCENT),
   };
 }
 
@@ -70,10 +76,10 @@ export function lireReglages(hash: string): ReglagesBanc {
   return normaliser({
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
     direction: (p.get('dir') ?? undefined) as CleDirection | undefined, puissance_w: nombre('p'), multiplicateur: nombre('k'),
-    ligne: (p.get('l') ?? undefined) as LigneBanc | undefined,
+    ligne: (p.get('l') ?? undefined) as LigneBanc | undefined, effort: (p.get('g') ?? undefined) as 'main' | 'coureur' | undefined, erreurResteProcent: nombre('e'),
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&p=${r.puissance_w}&k=${r.multiplicateur}&l=${r.ligne}`;
+  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&p=${r.puissance_w}&k=${r.multiplicateur}&l=${r.ligne}&g=${r.effort}&e=${r.erreurResteProcent}`;
 }

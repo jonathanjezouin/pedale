@@ -3,8 +3,10 @@ import { TEMOIN } from '../parametres.ts';
 import { croireVirages } from './virages.ts';
 
 /** Étage 2. Le témoin en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
-export const interpreter: Interpreter = (percu, _memoire) => {
+export const interpreter: Interpreter = (percu, memoire) => {
   const reserve = percu.corps.fond_ratio;
+  // Ce qui lui reste, tel qu'il le croit : la vraie distance, déformée par son erreur d'estimation. Il se repère sur le parcours à l'odomètre (juste).
+  const resteCru_m = percu.distanceArrivee_m * (1 + memoire.biaisReste_ratio);
   return {
     sortie: {
       etage: 'croyances',
@@ -19,8 +21,11 @@ export const interpreter: Interpreter = (percu, _memoire) => {
         abriEstime_ratio: 0,
       },
       resteAParcourir: {
-        distance_m: percu.distanceArrivee_m,
-        tempsEstime_s: percu.distanceArrivee_m / Math.max(percu.corps.vitesse_m_s, 0.1),
+        distance_m: resteCru_m,
+        tempsEstime_s: resteCru_m / Math.max(percu.corps.vitesse_m_s, 0.1),
+        profil: memoire.parcours,
+        position_m: percu.position.s_m,
+        finCrue_m: percu.position.s_m + resteCru_m,
       },
       routeDevant: percu.routeDevant,
       virages: croireVirages(percu.routeDevant),
@@ -32,11 +37,14 @@ export const interpreter: Interpreter = (percu, _memoire) => {
         fatigueEstimee_ratio: 0,
       })),
     },
-    memoire: { dernierInstant_s: percu.instant_s },
+    memoire: { ...memoire, dernierInstant_s: percu.instant_s },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [
       { code: 'croyances_directes', explication: 'Mes croyances reprennent simplement ce que je perçois.' },
       { code: 'lecture_de_la_route', explication: 'Je lis les virages dans la courbure de la route devant moi.' },
+      memoire.parcours
+        ? { code: 'reste_a_parcourir', explication: `Je connais le parcours : je me crois à ${(percu.position.s_m / 1000).toFixed(1)} km et l'arrivée à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` }
+        : { code: 'parcours_inconnu', explication: 'Je ne connais pas le parcours : je ne peux pas planifier mon effort.' },
     ],
   };
 };

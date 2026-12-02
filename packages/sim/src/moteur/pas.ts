@@ -1,5 +1,5 @@
 import type {
-  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant,
+  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant, ProfilConnu,
   Percevoir, Percu, Pilote, Resultat, SourceDecision, TraceDecision, Volontes, Vouloir,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
@@ -35,11 +35,17 @@ function penchantDe(graine: number): Penchant {
   return { phaseLente_rad: 2 * Math.PI * h(1), phaseRapide_rad: 2 * Math.PI * h(2) };
 }
 
-export function memoireInitiale(graine = 0): MemoireCoureur {
+/** Ce que le coureur sait de lui et du parcours au départ : sa façon de flâner, le profil de l'étape qu'il a reconnu (null : il ne le connaît pas) et son erreur d'estimation. */
+export interface Connaissance {
+  readonly parcours: ProfilConnu | null;
+  readonly biaisReste_ratio: number;
+}
+
+export function memoireInitiale(graine = 0, connaissance: Connaissance = { parcours: null, biaisReste_ratio: 0 }): MemoireCoureur {
   return {
     percevoir: { dernierInstant_s: null },
-    interpreter: { dernierInstant_s: null },
-    vouloir: { penchant: penchantDe(graine), courantes: null, evenementsPrecedents: [] },
+    interpreter: { dernierInstant_s: null, parcours: connaissance.parcours, biaisReste_ratio: connaissance.biaisReste_ratio },
+    vouloir: { penchant: penchantDe(graine), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null },
   };
 }

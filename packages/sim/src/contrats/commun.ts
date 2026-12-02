@@ -52,6 +52,16 @@ export interface EchantillonRoute {
   readonly lignes: Readonly<Record<NomLigne, number>>;
 }
 
+/**
+ * Ce qu'un coureur sait du parcours avant de partir (reconnaissance de l'étape) : la pente moyenne de chaque tronçon de `pas_m` mètres,
+ * depuis le départ. Il le connaît entièrement ; il n'en voit pas plus pour autant : c'est sa mémoire, pas sa perception.
+ */
+export interface ProfilConnu {
+  readonly pas_m: number;
+  readonly longueur_m: number;
+  readonly pente_ratio: readonly number[];
+}
+
 /** Vent tel que le coureur le ressent. */
 export interface VentRessenti {
   /** Vitesse du vent par rapport au coureur. */

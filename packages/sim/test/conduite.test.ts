@@ -31,7 +31,7 @@ function croyances(v: number, r: EchantillonRoute[], t = 0): Croyances {
   return {
     etage: 'croyances', instant_s: t,
     soi: { vitesse_m_s: v, fondEstime_ratio: 1, explosionEstimee_ratio: 1, puissanceSoutenable_w: 250, abriEstime_ratio: 0 },
-    resteAParcourir: { distance_m: 9_000, tempsEstime_s: 900 },
+    resteAParcourir: { distance_m: 9_000, tempsEstime_s: 900, profil: null, position_m: 1_000, finCrue_m: 10_000 },
     routeDevant: r, virages: croireVirages(r), autres: [],
   };
 }

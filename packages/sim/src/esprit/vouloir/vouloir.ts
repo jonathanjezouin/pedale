@@ -2,6 +2,7 @@ import type { Raison, Volonte, Volontes, Vouloir } from '../../contrats/index.ts
 import { memeCadre } from './cadre.ts';
 import { detecterEvenements } from './evenements.ts';
 import { evaluerIntention, evaluerManoeuvre, evaluerObjectif } from './niveaux.ts';
+import { planifier } from './planification.ts';
 
 /**
  * Étage 3 : pile à trois niveaux.
@@ -23,19 +24,26 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     return d !== undefined ? `declencheur:${d}` : null;
   };
 
+  // Son plan d'effort est refait avec son objectif : à chaque réévaluation de celui-ci (toutes les 30 s, ou sur déclencheur), et gardé entre-temps.
+  let plan = memoire.plan;
+  const objectifEtPlan = (cause_: string, impossibilite: Raison | null): Volonte => {
+    plan = planifier(croyances);
+    return evaluerObjectif(croyances, cause_, impossibilite, plan);
+  };
+
   // 1. De haut en bas
   const causeO = cause(prev?.objectif);
-  let objectif = causeO || !prev ? evaluerObjectif(croyances, causeO ?? 'premiere_evaluation', null) : prev.objectif;
+  let objectif = causeO || !prev ? objectifEtPlan(causeO ?? 'premiere_evaluation', null) : prev.objectif;
 
   const cadreIntentionChange = prev ? !memeCadre(prev.objectif.cadre, objectif.cadre) : true;
   const causeI = cause(prev?.intention) ?? (cadreIntentionChange ? 'cadre_modifie' : null);
   let intention = causeI || !prev
-    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null)
+    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan)
     : prev.intention;
 
   const cadreManoeuvreChange = prev ? !memeCadre(prev.intention.cadre, intention.cadre) : true;
   const causeM = cause(prev?.manoeuvre) ?? (cadreManoeuvreChange ? 'cadre_modifie' : null);
-  let manoeuvre = causeM || !prev ? evaluerManoeuvre(croyances, intention, causeM ?? 'premiere_evaluation', memoire.penchant) : prev.manoeuvre;
+  let manoeuvre = causeM || !prev ? evaluerManoeuvre(croyances, intention, causeM ?? 'premiere_evaluation', memoire.penchant, plan) : prev.manoeuvre;
 
   // 2. De bas en haut : remontée d'impossibilité, immédiate, un seul niveau à la fois.
   //    Seule une impossibilité NOUVELLE (constatée à ce pas) remonte ; celle qui dure a déjà été traitée.
@@ -46,26 +54,26 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     if (manoeuvre.impossibilite && !intentionSollicitee) {
       intentionSollicitee = true;
       remonteeDeLaManoeuvre = manoeuvre.impossibilite;
-      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite);
-      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie', memoire.penchant);
+      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan);
+      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie', memoire.penchant, plan);
     } else if (intention.impossibilite && intention.evalueeA_s === t && !objectifSollicite) {
       objectifSollicite = true;
-      objectif = evaluerObjectif(croyances, 'impossibilite_remontee', intention.impossibilite);
-      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre);
-      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie', memoire.penchant);
+      objectif = objectifEtPlan('impossibilite_remontee', intention.impossibilite);
+      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan);
+      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie', memoire.penchant, plan);
     } else {
       break;
     }
   }
 
-  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre };
+  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan };
   const visee_w = manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? 0;
   const raisons: Raison[] = [objectif, intention, manoeuvre].flatMap((n) =>
     n.raisons.map((r) => ({ code: `${n.niveau}:${r.code}`, explication: `[${n.niveau}] ${r.explication}` })),
   );
   return {
     sortie,
-    memoire: { penchant: memoire.penchant, courantes: sortie, evenementsPrecedents: evenements },
+    memoire: { penchant: memoire.penchant, plan, courantes: sortie, evenementsPrecedents: evenements },
     resume: `${[objectif.but, intention.but, manoeuvre.but].map((b) => b.replaceAll('_', ' ')).join(' › ')} (${visee_w.toFixed(0)} W)`,
     raisons,
   };

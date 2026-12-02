@@ -11,11 +11,16 @@ export interface GeometrieCourbes {
   readonly panneaux: readonly { readonly cle: string; readonly top: number; readonly hauteur: number; readonly min: number; readonly max: number }[];
 }
 
+/** Le plan d'effort du coureur devant lui : la puissance prévue sur chaque tronçon (au milieu du tronçon). */
+export interface PlanCourbe { readonly s_m: readonly number[]; readonly puissance_w: readonly number[] }
+
 export interface VueGraphiques {
   readonly racine: HTMLElement;
   readonly canvas: HTMLCanvasElement;
   /** Nouvel essai : remet les échelles à leur valeur de départ. */
   definir(d: DonneesCourbes): void;
+  /** Le plan d'effort du coureur (UF 3.8), tracé devant lui dans le panneau de puissance ; null : pas de plan. */
+  definirPlan(plan: PlanCourbe | null): void;
   /** Signale que des points ont été ajoutés (ou que l'affichage doit être refait). */
   marquerSale(): void;
   /** Redessine si nécessaire (au plus 20 fois par seconde, sauf `forcer`). */
@@ -80,6 +85,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
   parent.append(racine);
 
   let donnees: DonneesCourbes | null = null;
+  let planAvenir: PlanCourbe | null = null;
   let echelles: Echelles = { ...ECHELLES_DEPART };
   let sale = true;
   let survol: number | null = null; // indice du point survolé ou choisi au clavier
@@ -120,8 +126,9 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
     let v = echelles.vitesseMax_kmh, p = echelles.puissanceMax_w;
     for (const e of s.tous) {
       v = Math.max(v, e.vitesse_m_s * 3.6 * 1.08);
-      p = Math.max(p, Math.max(e.puissance_w, e.seuil_w) * 1.1);
+      p = Math.max(p, Math.max(e.puissance_w, e.seuil_w, e.planifiee_w ?? 0) * 1.1);
     }
+    if (planAvenir) for (const w of planAvenir.puissance_w) p = Math.max(p, w * 1.1);
     // les échelles ne font que croître pendant un essai : les courbes déjà tracées ne « sautent » pas
     echelles = { vitesseMax_kmh: arrondiHaut(v, 10), puissanceMax_w: arrondiHaut(p, 100) };
   }
@@ -180,7 +187,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         ctx.fillStyle = c.discret; ctx.fillText(texte, lx + 22, top - 12); lx += 22 + ctx.measureText(texte).width + 14;
       };
       if (pan.cle === 'vitesse') { cle(c.vitesse, 'vitesse', false); cle(c.discret, 'limite de sécurité (zone grisée : interdite)', false); }
-      if (pan.cle === 'puissance') { cle(c.puissance, 'délivrée', false); cle(c.discret, 'seuil du moment', true); }
+      if (pan.cle === 'puissance') { cle(c.puissance, 'délivrée', false); cle(c.discret, 'seuil du moment', true); if (planAvenir) cle(c.accent, 'planifiée (plan en pointillés devant)', true); }
       if (pan.cle === 'reserves') { cle(c.explosion, 'explosion', false); cle(c.fond, 'fond', false); }
 
       ctx.save();
@@ -218,6 +225,13 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         ligne(c.vitesse, (e) => e.vitesse_m_s * 3.6);
       } else if (pan.cle === 'puissance') {
         ligne(c.discret, (e) => e.seuil_w, 2, true);
+        if (planAvenir && planAvenir.s_m.length > 0) {
+          // le plan d'effort devant le coureur (le dernier qu'il a fait), en pointillés fins
+          ctx.strokeStyle = c.accent; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.7; ctx.setLineDash([2, 3]); ctx.beginPath();
+          planAvenir.s_m.forEach((s, k) => { const x = X(s), y = Y(planAvenir?.puissance_w[k] as number); if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        }
+        if (pts.some((e) => e.planifiee_w != null)) ligne(c.accent, (e) => e.planifiee_w ?? e.puissance_w, 1.5, true);
         ligne(c.puissance, (e) => e.puissance_w);
       } else {
         ligne(c.fond, (e) => e.fond_ratio * 100);
@@ -290,6 +304,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
     ligne(c.vitesse, false, 'vitesse', kmh(e.vitesse_m_s));
     ligne(c.discret, false, 'limite de sécurité', e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s));
     ligne(c.puissance, false, 'puissance', watts(e.puissance_w));
+    if (e.planifiee_w != null) ligne(c.accent, true, 'planifiée', watts(e.planifiee_w));
     ligne(c.discret, true, 'seuil du moment', watts(e.seuil_w));
     ligne(c.explosion, false, 'explosion', pourcent(e.explosion_ratio));
     ligne(c.fond, false, 'fond', pourcent(e.fond_ratio));
@@ -354,7 +369,8 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
 
   return {
     racine, canvas,
-    definir(d) { donnees = d; echelles = { ...ECHELLES_DEPART }; survol = null; info.hidden = true; sale = true; tableauSale = true; },
+    definirPlan(plan) { planAvenir = plan; if (plan) majEchelles(); sale = true; },
+    definir(d) { donnees = d; planAvenir = null; echelles = { ...ECHELLES_DEPART }; survol = null; info.hidden = true; sale = true; tableauSale = true; },
     marquerSale() { sale = true; tableauSale = true; },
     dessiner(forcer = false) {
       // Les courbes n'ont pas besoin de 60 images par seconde : on les redessine au plus 20 fois par seconde (le coût croît avec le nombre de points).

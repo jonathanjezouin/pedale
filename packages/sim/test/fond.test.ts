@@ -201,8 +201,8 @@ describe('UF 3.3b — ce que le coureur peut en savoir', () => {
     expect(observer(depart({ fond_j: 0.25 * FOND_MAX, sensibiliteFond_ratio: 0.5, seuil_w: 350 }), 'temoin')).toEqual(o);
   });
 
-  it('sur la chaîne complète du témoin, le fond baisse lentement et ne remonte jamais (4 000 pas)', () => {
-    const sim = creerSimulation(3);
+  it('sur la chaîne complète du témoin (sans plan d’effort : vitesse visée), le fond baisse lentement et ne remonte jamais (4 000 pas)', () => {
+    const sim = creerSimulation(3, { connaissance: { profil: 'aucune' } });
     let avant = 1;
     for (let i = 0; i < 4_000; i++) {
       sim.avancer(1);

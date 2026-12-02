@@ -1,6 +1,7 @@
-import type { Cadre, Croyances, Penchant, Raison, Visee, Volonte } from '../../contrats/index.ts';
-import { CONDUITE, LIGNE, TEMOIN, VOULOIR } from '../parametres.ts';
+import type { Cadre, Croyances, Penchant, PlanEffort, Raison, Visee, Volonte } from '../../contrats/index.ts';
+import { CONDUITE, EFFORT, LIGNE, TEMOIN, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
+import { puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from './conduite.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
@@ -18,8 +19,19 @@ export function raisonDeCause(cause: string): Raison {
   return { code: `reevaluation:${cause}`, explication };
 }
 
+/** Ce qu'il dit de son plan quand il le refait. */
+function explicationPlan(plan: PlanEffort): Raison {
+  const min = Math.round(plan.tempsRestant_s / 60);
+  return {
+    code: 'plan_effort',
+    explication: plan.prixDuFond_ratio === 0
+      ? `Je connais le parcours : mon fond ne me limite pas, je compte rouler à mon seuil et finir en ${min} min.`
+      : `Je connais le parcours : je dois économiser mon fond, je compte y mettre ${min} min en donnant plus dans les côtes et moins ailleurs.`,
+  };
+}
+
 /** Niveau 1 : objectif de l'étape. Rarement réévalué (déclencheur seulement). */
-export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Raison | null): Volonte {
+export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Raison | null, plan: PlanEffort | null = null): Volonte {
   const soutenable = c.soi.puissanceSoutenable_w;
   const enForce = c.resteAParcourir.distance_m < VOULOIR.seuilFinProche_m;
   const [but, ratio, raison, declencheurs]: [string, number, Raison, string[]] = impossibilite
@@ -29,17 +41,21 @@ export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Rais
     : enForce
       ? ['finir_en_force', VOULOIR.plafondObjectifEnForce_ratio,
          { code: 'arrivee_proche', explication: 'L’arrivée est proche : je peux me permettre de forcer.' }, []]
-      : ['finir_la_piste', VOULOIR.plafondObjectifNormal_ratio,
-         { code: 'consigne_unique', explication: 'Je n’ai qu’une chose à faire : avancer jusqu’au bout.' },
-         ['fin_de_piste_proche']];
+      : plan
+        ? ['finir_selon_mon_plan', VOULOIR.plafondObjectifNormal_ratio, explicationPlan(plan), ['fin_de_piste_proche']]
+        : ['finir_la_piste', VOULOIR.plafondObjectifNormal_ratio,
+           { code: 'consigne_unique', explication: 'Je n’ai qu’une chose à faire : avancer jusqu’au bout.' },
+           ['fin_de_piste_proche']];
+  // Son plan fait partie de l'objectif : la puissance la plus haute qu'il prévoit n'est jamais interdite par son propre cadre (sauf s'il est à bout : il ne force plus).
+  const planMax_w = plan && !impossibilite ? puissanceMaxDevant(plan, c.resteAParcourir.position_m, Infinity) * EFFORT.margePlan_ratio : 0;
   return {
     niveau: 'objectif',
     evalueeA_s: c.instant_s,
     but,
     raisons: [raisonDeCause(cause), raison],
     visees: [],
-    cadre: [{ grandeur: 'puissanceVisee_w', min: 0, max: soutenable * ratio }],
-    echeance_s: null,
+    cadre: [{ grandeur: 'puissanceVisee_w', min: 0, max: Math.max(soutenable * ratio, planMax_w) }],
+    echeance_s: plan ? c.instant_s + EFFORT.cadencePlan_s : null,
     declencheurs,
     impossibilite: null,
   };
@@ -47,7 +63,7 @@ export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Rais
 
 /** Niveau 2 : intention (minutes). Reçoit le cadre de l'objectif, donne celui de la manœuvre. */
 export function evaluerIntention(
-  c: Croyances, cadreRecu: Cadre, cause: string, remontee: Raison | null,
+  c: Croyances, cadreRecu: Cadre, cause: string, remontee: Raison | null, plan: PlanEffort | null = null,
 ): Volonte {
   const raisons: Raison[] = [raisonDeCause(cause)];
   let cible_m_s: number = TEMOIN.vitesseCible_m_s;
@@ -58,6 +74,13 @@ export function evaluerIntention(
     raisons.push({
       code: 'impossibilite_remontee',
       explication: `La manœuvre ne tient plus (${remontee.explication}) : j’accepte de rouler à ${(cible_m_s * 3.6).toFixed(0)} km/h.`,
+    });
+  } else if (plan) {
+    cible_m_s = vitessePlanifiee(plan, c.resteAParcourir.position_m);
+    but = 'suivre_mon_plan';
+    raisons.push({
+      code: 'suivre_le_plan',
+      explication: `Je suis mon plan : ici je compte donner ${puissancePlanifiee(plan, c.resteAParcourir.position_m).toFixed(0)} W et rouler vers ${(cible_m_s * 3.6).toFixed(0)} km/h.`,
     });
   } else {
     raisons.push({
@@ -70,7 +93,7 @@ export function evaluerIntention(
     ? Math.max(0, Math.min(...c.routeDevant.map((p) => Math.min(p.demiLargeurGauche_m, p.demiLargeurDroite_m))) - CONDUITE.margeBordVoulue_m)
     : null;
   const propre: Cadre = [
-    { grandeur: 'puissanceVisee_w', min: 0, max: c.soi.puissanceSoutenable_w * TEMOIN.margeCadrePuissance_ratio },
+    { grandeur: 'puissanceVisee_w', min: 0, max: Math.max(c.soi.puissanceSoutenable_w * TEMOIN.margeCadrePuissance_ratio, plan && !remontee ? puissanceMaxDevant(plan, c.resteAParcourir.position_m, EFFORT.horizonCadre_m) * EFFORT.margePlan_ratio : 0) },
     ...(utile_m === null ? [] : [{ grandeur: 'positionLateraleVisee_m' as const, min: -utile_m, max: utile_m }]),
   ];
   const vide = c.soi.fondEstime_ratio <= VOULOIR.seuilReserveVide_ratio;
@@ -93,15 +116,16 @@ export function evaluerIntention(
  * Niveau 3 : manœuvre (secondes). Cherche la bonne puissance à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
  * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
  */
-export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant): Volonte {
+export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null): Volonte {
   const cible_m_s = intention.visees.find((x) => x.grandeur === 'vitesseVisee_m_s')?.valeur ?? TEMOIN.vitesseCible_m_s;
   const v = c.soi.vitesse_m_s;
   const { ligne, raison: raisonLigne } = choisirLigne(c);
   const frein = planifierFreinage(c, ligne);
   const freine = frein.decelerationVisee_m_s2 > 0;
-  const demandee_w = freine ? 0 : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
+  const suitLePlan = plan !== null && intention.but === 'suivre_mon_plan';
+  const demandee_w = freine ? 0 : suitLePlan ? puissancePlanifiee(plan, c.resteAParcourir.position_m + EFFORT.anticipationPuissance_s * v) + TEMOIN.gainPuissance_w_par_m_s * Math.max(0, EFFORT.vitesseMiniPlan_m_s - v) : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
-  const tropLent = !freine && v < cible_m_s - TEMOIN.toleranceVitesse_m_s;
+  const tropLent = !freine && !suitLePlan && v < cible_m_s - TEMOIN.toleranceVitesse_m_s;
   const plafonne = demandee_w > visee_w;
 
   const raisons: Raison[] = [raisonDeCause(cause)];
@@ -112,9 +136,11 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
         + `pour aborder, à ${frein.contrainte.devant_m.toFixed(0)} m, un virage où je tiendrai ${(frein.contrainte.vitesseSure_m_s * 3.6).toFixed(0)} km/h (rayon ${frein.contrainte.rayonEffectif_m.toFixed(0)} m sur ma ligne).`,
     });
   } else {
-    raisons.push(tropLent
-      ? { code: 'trop_lent', explication: 'Je suis plus lent que ma vitesse visée : j’augmente ma puissance.' }
-      : { code: 'vitesse_ok', explication: 'Ma vitesse est proche de la vitesse visée : j’entretiens.' });
+    raisons.push(suitLePlan
+      ? { code: 'puissance_du_plan', explication: `Je donne la puissance de mon plan : ${visee_w.toFixed(0)} W.` }
+      : tropLent
+        ? { code: 'trop_lent', explication: 'Je suis plus lent que ma vitesse visée : j’augmente ma puissance.' }
+        : { code: 'vitesse_ok', explication: 'Ma vitesse est proche de la vitesse visée : j’entretiens.' });
   }
   raisons.push(raisonLigne);
   if (plafonne) raisons.push({ code: 'plafond_du_cadre', explication: 'Ma puissance est bornée par le cadre de mon intention.' });
@@ -132,7 +158,7 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
   return {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
-    but: freine ? 'freiner_avant_le_virage' : tropLent ? 'accelerer' : 'entretenir',
+    but: freine ? 'freiner_avant_le_virage' : tropLent ? 'accelerer' : suitLePlan ? 'tenir_mon_plan' : 'entretenir',
     raisons,
     visees,
     cadre: [],

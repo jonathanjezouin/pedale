@@ -1,4 +1,5 @@
-import type { Volontes } from './volontes.ts';
+import type { ProfilConnu } from './commun.ts';
+import type { PlanEffort, Volontes } from './volontes.ts';
 
 // Un bloc de mémoire par étage (décision Q5, architecture.md §8). Passé en entrée, rendu en sortie.
 // Ces blocs grandiront avec les chantiers ; pour l'instant ils ne contiennent que le strict utile.
@@ -9,6 +10,10 @@ export interface MemoirePercevoir {
 
 export interface MemoireInterpreter {
   readonly dernierInstant_s: number | null;
+  /** Ce qu'il sait du parcours : connu au départ (reconnaissance), jamais modifié ; null s'il ne connaît rien. */
+  readonly parcours: ProfilConnu | null;
+  /** Erreur qu'il commet sur ce qui lui reste à faire : −0,1 = il croit qu'il lui reste 10 % de distance de moins. */
+  readonly biaisReste_ratio: number;
 }
 
 /** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */
@@ -20,6 +25,8 @@ export interface Penchant {
 export interface MemoireVouloir {
   /** Sa façon propre de flâner sur la chaussée ; fixée au départ, jamais modifiée. */
   readonly penchant: Penchant;
+  /** Son plan d'effort le plus récent (null : il n'en a pas, il roule à la vitesse visée). */
+  readonly plan: PlanEffort | null;
   /** Dernières volontés retenues : base de la cadence de réévaluation de chaque niveau. */
   readonly courantes: Volontes | null;
   /** Événements présents au pas précédent : sert à détecter ceux qui viennent d'apparaître. */
