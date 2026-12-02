@@ -11,7 +11,15 @@ export interface MemoireInterpreter {
   readonly dernierInstant_s: number | null;
 }
 
+/** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */
+export interface Penchant {
+  readonly phaseLente_rad: number;
+  readonly phaseRapide_rad: number;
+}
+
 export interface MemoireVouloir {
+  /** Sa façon propre de flâner sur la chaussée ; fixée au départ, jamais modifiée. */
+  readonly penchant: Penchant;
   /** Dernières volontés retenues : base de la cadence de réévaluation de chaque niveau. */
   readonly courantes: Volontes | null;
   /** Événements présents au pas précédent : sert à détecter ceux qui viennent d'apparaître. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Croyances, CroyanceVirage, EchantillonRoute, MemoireVouloir, NomLigne, Volontes } from '../src/contrats/index.ts';
 import { dansLeCadre, vouloir, agir } from '../src/esprit/index.ts';
 import { croireVirages } from '../src/esprit/interpreter/virages.ts';
-import { choisirLigne, decalageDeLaLigne, planifierFreinage } from '../src/esprit/vouloir/conduite.ts';
+import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from '../src/esprit/vouloir/conduite.ts';
 import { CONDUITE, INTERPRETATION, LIGNE } from '../src/esprit/parametres.ts';
 import {
   VIRAGE, creerLargeur, creerMondeTemoin, creerRoute, creerRoute2D, observer, vitesseSecurite_m_s, type Etape, type SegmentRoute,
@@ -181,6 +181,55 @@ describe('UF 3.7 — Vouloir : le décalage de la ligne devant soi', () => {
   });
 });
 
+describe('UF 3.7 — Vouloir : il ne roule pas rivé au centre quand rien ne l’y oblige (flânerie)', () => {
+  const penchant = memoireInitiale(3).vouloir.penchant;
+  const a = (t: number, v = 12, p = penchant) => flanerie(croyances(v, droite, t), p);
+  const temps = Array.from({ length: 2_400 }, (_, i) => i * 0.5); // 20 minutes
+
+  it('bornée : jamais à plus de 0,9 m de l’axe, et elle l’atteint presque (plus de 0,7 m) ; de part et d’autre, en moyenne autour du centre', () => {
+    const x = temps.map((t) => a(t));
+    expect(Math.max(...x.map(Math.abs))).toBeLessThanOrEqual(LIGNE.flanerieAmplitude_m + 1e-9);
+    expect(Math.max(...x)).toBeGreaterThan(0.6);
+    expect(Math.min(...x)).toBeLessThan(-0.6);
+    expect(Math.abs(x.reduce((s, y) => s + y, 0) / x.length)).toBeLessThan(0.2);
+  });
+
+  it('lente et sans à-coup : au plus 0,1 m/s de dérive, et le sens de la dérive change au plus une fois toutes les 20 s', () => {
+    const x = temps.map((t) => a(t));
+    let maxV = 0, chg = 0, signe = 0;
+    for (let i = 1; i < x.length; i++) {
+      const v = ((x[i] as number) - (x[i - 1] as number)) / 0.5;
+      maxV = Math.max(maxV, Math.abs(v));
+      const s = Math.sign(v);
+      if (s !== 0 && signe !== 0 && s !== signe) chg++;
+      if (s !== 0) signe = s;
+    }
+    expect(maxV).toBeLessThan(0.1);
+    expect(chg).toBeLessThan(2_400 * 0.5 / 20);
+  });
+
+  it('propre à chaque coureur : deux penchants donnent deux trajets différents ; déterministe pour un même penchant', () => {
+    const autre = memoireInitiale(4).vouloir.penchant;
+    const d = temps.filter((_, i) => i % 20 === 0).map((t) => Math.abs(a(t) - a(t, 12, autre)));
+    expect(Math.max(...d)).toBeGreaterThan(0.3);
+    expect(a(123.5)).toBe(a(123.5));
+    expect(memoireInitiale(3).vouloir.penchant).toEqual(penchant);
+  });
+
+  it('nulle quand il roule trop lentement pour que cela compte (moins de 4 m/s)', () => {
+    expect(a(40, LIGNE.vitesseMiniLigne_m_s - 0.1)).toBe(0);
+    expect(Math.abs(a(40, LIGNE.vitesseMiniLigne_m_s + 0.1))).toBeGreaterThan(0);
+  });
+
+  it('seulement en ligne médiane : dans un virage marqué, c’est la ligne de course qui compte, pas la flânerie', () => {
+    const r = route((x) => (x >= 30 ? 1 / 100 : 0), () => 1.5);
+    const t = 40; // un instant où la flânerie n'est pas nulle
+    expect(Math.abs(flanerie(croyances(12, r, t), penchant))).toBeGreaterThan(0.05);
+    const v = vouloir(croyances(12, r, t), memoireInitiale(3).vouloir).sortie;
+    expect(viseeDe(v, 'positionLateraleVisee_m')).toBeCloseTo(1.5, 9);
+  });
+});
+
 describe('UF 3.7 — Vouloir : il prépare ses virages et freine de lui-même', () => {
   const epingle = (devant_m: number, d = 0) => route((x) => (x >= devant_m ? 1 / 20 : 0), (x) => (x >= devant_m ? d : 0));
   const sure = Math.sqrt(CONDUITE.accelerationLateraleVoulue_m_s2 * 20); // vitesse sûre dans l'épingle selon lui
@@ -270,8 +319,8 @@ describe('UF 3.7 — Vouloir : il prépare ses virages et freine de lui-même', 
     // dans la limite du cadre : une ligne à 1,5 m est visée telle quelle
     const v2 = vouloir(croyances(12, route((x) => (x >= 30 ? 1 / 100 : 0), () => 1.5)), memoireInitiale().vouloir).sortie;
     expect(viseeDe(v2, 'positionLateraleVisee_m')).toBeCloseTo(1.5, 9);
-    // route droite : au centre
-    expect(viseeDe(vouloir(croyances(12, droite), memoireInitiale().vouloir).sortie, 'positionLateraleVisee_m')).toBe(0);
+    // route droite : il flâne autour du centre, pas plus de 0,9 m
+    expect(Math.abs(viseeDe(vouloir(croyances(12, droite), memoireInitiale().vouloir).sortie, 'positionLateraleVisee_m'))).toBeLessThanOrEqual(LIGNE.flanerieAmplitude_m + 1e-9);
   });
 
   it('le cadre descendant est toujours respecté avec une vraie route devant (1 000 tirages de vitesses et de virages)', () => {
@@ -467,8 +516,8 @@ describe('UF 3.7 — le coureur autonome sur de vraies routes (24 routes de 20 k
       expect(r.reduce((a, b) => a + b.interieurApex, 0) / virages, `${type}`).toBeGreaterThan(0.6);
     }
     const changements = (type: (typeof TYPES_ETAPE)[number]) => bilansDe(type).reduce((a, b) => a + b.changementsLateraux, 0) / km(type);
-    expect(changements('plaine')).toBeLessThan(1);
-    expect(changements('vallonne')).toBeLessThan(5);
+    expect(changements('plaine')).toBeLessThan(4);
+    expect(changements('vallonne')).toBeLessThan(8);
     expect(changements('montagne')).toBeLessThan(13);
   });
 });

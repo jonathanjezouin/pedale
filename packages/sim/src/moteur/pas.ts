@@ -1,5 +1,5 @@
 import type {
-  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation,
+  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant,
   Percevoir, Percu, Pilote, Resultat, SourceDecision, TraceDecision, Volontes, Vouloir,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
@@ -29,11 +29,17 @@ export interface Partie {
   readonly pas_s: number;
 }
 
-export function memoireInitiale(): MemoireCoureur {
+/** Les phases de flânerie d'un coureur : déterministes en fonction de `graine` (0 par défaut). */
+function penchantDe(graine: number): Penchant {
+  const h = (k: number): number => { const x = Math.sin((graine + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  return { phaseLente_rad: 2 * Math.PI * h(1), phaseRapide_rad: 2 * Math.PI * h(2) };
+}
+
+export function memoireInitiale(graine = 0): MemoireCoureur {
   return {
     percevoir: { dernierInstant_s: null },
     interpreter: { dernierInstant_s: null },
-    vouloir: { courantes: null, evenementsPrecedents: [] },
+    vouloir: { penchant: penchantDe(graine), courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null },
   };
 }

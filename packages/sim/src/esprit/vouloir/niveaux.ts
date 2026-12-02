@@ -1,7 +1,7 @@
-import type { Cadre, Croyances, Raison, Visee, Volonte } from '../../contrats/index.ts';
+import type { Cadre, Croyances, Penchant, Raison, Visee, Volonte } from '../../contrats/index.ts';
 import { CONDUITE, LIGNE, TEMOIN, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { choisirLigne, decalageDeLaLigne, planifierFreinage } from './conduite.ts';
+import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from './conduite.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -93,7 +93,7 @@ export function evaluerIntention(
  * Niveau 3 : manœuvre (secondes). Cherche la bonne puissance à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
  * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
  */
-export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string): Volonte {
+export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant): Volonte {
   const cible_m_s = intention.visees.find((x) => x.grandeur === 'vitesseVisee_m_s')?.valeur ?? TEMOIN.vitesseCible_m_s;
   const v = c.soi.vitesse_m_s;
   const { ligne, raison: raisonLigne } = choisirLigne(c);
@@ -122,7 +122,7 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
   const devant_m = Math.max(LIGNE.anticipationLateraleMini_m, LIGNE.anticipationLaterale_s * v);
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
-    { grandeur: 'positionLateraleVisee_m', valeur: borner(decalageDeLaLigne(c.routeDevant, ligne, devant_m), 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'positionLateraleVisee_m', valeur: borner(ligne === 'mediane' ? flanerie(c, penchant) : decalageDeLaLigne(c.routeDevant, ligne, devant_m), 'positionLateraleVisee_m', intention.cadre) },
     { grandeur: 'decelerationVisee_m_s2', valeur: frein.decelerationVisee_m_s2 },
   ];
   // Impossibilité réelle : le cadre ne laisse pas même la puissance qui TIENT la vitesse visée.

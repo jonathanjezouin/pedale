@@ -35,7 +35,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
 
   const cadreManoeuvreChange = prev ? !memeCadre(prev.intention.cadre, intention.cadre) : true;
   const causeM = cause(prev?.manoeuvre) ?? (cadreManoeuvreChange ? 'cadre_modifie' : null);
-  let manoeuvre = causeM || !prev ? evaluerManoeuvre(croyances, intention, causeM ?? 'premiere_evaluation') : prev.manoeuvre;
+  let manoeuvre = causeM || !prev ? evaluerManoeuvre(croyances, intention, causeM ?? 'premiere_evaluation', memoire.penchant) : prev.manoeuvre;
 
   // 2. De bas en haut : remontée d'impossibilité, immédiate, un seul niveau à la fois.
   //    Seule une impossibilité NOUVELLE (constatée à ce pas) remonte ; celle qui dure a déjà été traitée.
@@ -47,12 +47,12 @@ export const vouloir: Vouloir = (croyances, memoire) => {
       intentionSollicitee = true;
       remonteeDeLaManoeuvre = manoeuvre.impossibilite;
       intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite);
-      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie');
+      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie', memoire.penchant);
     } else if (intention.impossibilite && intention.evalueeA_s === t && !objectifSollicite) {
       objectifSollicite = true;
       objectif = evaluerObjectif(croyances, 'impossibilite_remontee', intention.impossibilite);
       intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre);
-      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie');
+      manoeuvre = evaluerManoeuvre(croyances, intention, 'cadre_modifie', memoire.penchant);
     } else {
       break;
     }
@@ -65,7 +65,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   );
   return {
     sortie,
-    memoire: { courantes: sortie, evenementsPrecedents: evenements },
+    memoire: { penchant: memoire.penchant, courantes: sortie, evenementsPrecedents: evenements },
     resume: `${[objectif.but, intention.but, manoeuvre.but].map((b) => b.replaceAll('_', ' ')).join(' › ')} (${visee_w.toFixed(0)} W)`,
     raisons,
   };

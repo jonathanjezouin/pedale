@@ -8,7 +8,7 @@ export type { Croyances, CroyancesSoi, CroyancesReste, CroyanceAutre, CroyanceVi
 export type { NiveauVouloir, GrandeurCadree, Borne, Cadre, Visee, Volonte, Volontes } from './volontes.ts';
 export type { Commandes } from './commandes.ts';
 export type {
-  MemoirePercevoir, MemoireInterpreter, MemoireVouloir, MemoireAgir, MemoireCoureur,
+  MemoirePercevoir, MemoireInterpreter, MemoireVouloir, Penchant, MemoireAgir, MemoireCoureur,
 } from './memoires.ts';
 export type { DonneeEtage, EntreeTrace, EcartPercuReel, SourceDecision, TraceDecision } from './trace.ts';
 export type { EntreePilote, ReponsePilote, Pilote } from './pilote.ts';

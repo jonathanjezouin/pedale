@@ -1,4 +1,4 @@
-import type { Croyances, EchantillonRoute, NomLigne, Raison } from '../../contrats/index.ts';
+import type { Croyances, EchantillonRoute, NomLigne, Penchant, Raison } from '../../contrats/index.ts';
 import { CONDUITE, LIGNE } from '../parametres.ts';
 
 // Ce que le coureur décide en roulant (UF 3.7) : sur quelle ligne se placer, et à quelle vitesse aborder ce qu'il voit devant.
@@ -28,7 +28,19 @@ export function choisirLigne(c: Croyances): ChoixLigne {
       },
     };
   }
-  return { ligne: 'mediane', raison: { code: 'ligne_mediane', explication: `Pas de virage marqué à moins de ${horizon_m.toFixed(0)} m : je reste au centre.` } };
+  return { ligne: 'mediane', raison: { code: 'ligne_mediane', explication: `Pas de virage marqué à moins de ${horizon_m.toFixed(0)} m : je roule librement, sans m'écarter beaucoup du centre.` } };
+}
+
+/**
+ * Où il se met quand rien ne l'y oblige (ligne médiane) : pas rivé au centre, il dérive lentement de part et d'autre (deux oscillations lentes mêlées,
+ * de phases propres à lui). Déterministe : une fonction du temps et de son penchant. Nul quand il roule trop lentement pour que cela compte.
+ */
+export function flanerie(c: Croyances, penchant: Penchant): number {
+  if (c.soi.vitesse_m_s < LIGNE.vitesseMiniLigne_m_s) return 0;
+  const t = c.instant_s;
+  const lente = Math.sin((2 * Math.PI * t) / LIGNE.flaneriePeriodeLente_s + penchant.phaseLente_rad);
+  const rapide = Math.sin((2 * Math.PI * t) / LIGNE.flaneriePeriodeRapide_s + penchant.phaseRapide_rad);
+  return LIGNE.flanerieAmplitude_m * ((1 - LIGNE.flaneriePartRapide) * lente + LIGNE.flaneriePartRapide * rapide);
 }
 
 /** Décalage d'une ligne à `devant_m` devant, lu par interpolation entre les points de la route qu'il voit. */

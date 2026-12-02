@@ -78,7 +78,7 @@ describe('chaque étage seul, avec des entrées écrites à la main', () => {
     const r = agir(v, memoire.agir);
     expect(r.sortie.etage).toBe('commandes');
     expect(r.sortie.puissanceVisee_w).toBe(puissanceVisee(v));
-    expect(r.sortie.positionLateraleVisee_m).toBe(0);
+    expect(Math.abs(r.sortie.positionLateraleVisee_m)).toBeLessThanOrEqual(0.9); // libre : il flâne autour du centre (UF 3.7)
     expect(r.sortie.freinage_ratio).toBe(0);
   });
 });

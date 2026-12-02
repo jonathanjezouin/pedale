@@ -53,4 +53,8 @@ export const LIGNE = {
   horizonTemps_s: 6, // ... et 6 secondes de route
   anticipationLaterale_s: 0.8, // il vise le décalage de la ligne 0,8 s devant lui (le temps de se déplacer de côté), au moins 10 m
   anticipationLateraleMini_m: 10,
+  flaneriePeriodeLente_s: 120, // quand rien ne l'y oblige il ne reste pas rivé au centre : il dérive lentement de part et d'autre...
+  flaneriePeriodeRapide_s: 70, // ... deux oscillations lentes se mêlent, pour que cela ne se voie pas comme une sinusoïde
+  flanerieAmplitude_m: 0.9, // au plus 0,9 m de l'axe (la chaussée en fait au moins 5 m de large)
+  flaneriePartRapide: 0.3,
 } as const;

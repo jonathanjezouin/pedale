@@ -22,7 +22,7 @@ export function creerPartieTemoin(graine: number, parcours: ParcoursTemoin = ETA
   const monde = creerMondeTemoin(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent);
   return {
     monde,
-    memoires: Object.fromEntries(monde.coureurs.map((c) => [c.id, memoireInitiale()])),
+    memoires: Object.fromEntries(monde.coureurs.map((c, i) => [c.id, memoireInitiale(graine * 31 + i)])),
     alea: creerAlea(graine),
     pas_s: PHYSIQUE.pasDeTemps_s,
   };
