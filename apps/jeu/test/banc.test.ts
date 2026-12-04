@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
-  DIRECTIONS_VENT, ERREUR_RESTE_MAX_PROCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
 import { LIGNES } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
@@ -117,26 +117,23 @@ describe('banc d’essai : réglages de l’essai', () => {
     }
   });
 
-  it('la ligne : médiane par défaut ; une ligne inconnue (dans l’adresse ou ailleurs) redevient la médiane ; les trois lignes ont un nom lisible', () => {
-    expect(REGLAGES_DEFAUT.ligne).toBe('mediane');
+  it('la ligne : « le coureur choisit » par défaut ; une ligne inconnue (dans l’adresse ou ailleurs) redevient ce choix ; les trois lignes ont un nom lisible', () => {
+    expect(REGLAGES_DEFAUT.ligne).toBe('auto');
     expect(lireReglages('#banc?l=course').ligne).toBe('course');
     expect(lireReglages('#banc?l=exterieure').ligne).toBe('exterieure');
-    expect(lireReglages('#banc?l=zigzag').ligne).toBe('mediane');
-    expect(normaliser({ ligne: 'zigzag' as never }).ligne).toBe('mediane');
+    expect(lireReglages('#banc?l=zigzag').ligne).toBe('auto');
+    expect(normaliser({ ligne: 'zigzag' as never }).ligne).toBe('auto');
     expect(LIGNES.map((l) => NOMS_LIGNE[l])).toEqual(['Extérieure', 'Médiane', 'De course']);
   });
 
-  it('l’effort (UF 3.8) : à la main par défaut ; « coureur » seulement s’il est demandé ; l’erreur sur le reste est bornée à ±40 % ; aller-retour exact dans l’adresse', () => {
-    expect(REGLAGES_DEFAUT.effort).toBe('main');
-    expect(REGLAGES_DEFAUT.erreurResteProcent).toBe(0);
-    expect(lireReglages('#banc?g=coureur').effort).toBe('coureur');
-    expect(lireReglages('#banc?g=autre').effort).toBe('main');
-    expect(normaliser({ erreurResteProcent: 900 }).erreurResteProcent).toBe(ERREUR_RESTE_MAX_PROCENT);
-    expect(normaliser({ erreurResteProcent: -900 }).erreurResteProcent).toBe(-ERREUR_RESTE_MAX_PROCENT);
-    expect(normaliser({ erreurResteProcent: -12.6 }).erreurResteProcent).toBe(-13);
+  it('l’effort (UF 3.8) : « le coureur optimise » par défaut ; « main » seulement s’il est demandé ; une valeur inconnue redevient le défaut ; aller-retour exact dans l’adresse (plus aucun réglage d’erreur : elles sont tirées au sort)', () => {
+    expect(REGLAGES_DEFAUT.effort).toBe('coureur');
+    expect(lireReglages('#banc?g=main').effort).toBe('main');
+    expect(lireReglages('#banc?g=autre').effort).toBe('coureur');
+    expect(lireReglages('#banc?g=coureur&e=30')).toEqual({ ...REGLAGES_DEFAUT, effort: 'coureur' });
     for (const effort of ['main', 'coureur'] as const) {
-      for (const e of [-40, -10, 0, 15, 40]) {
-        const r = normaliser({ type: 'montagne', km: 200, graine: 4, ligne: 'auto', effort, erreurResteProcent: e });
+      for (const ligne of ['auto', 'course'] as const) {
+        const r = normaliser({ type: 'montagne', km: 200, graine: 4, ligne, effort });
         expect(lireReglages(ecrireReglages(r))).toEqual(r);
       }
     }

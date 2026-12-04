@@ -1,13 +1,16 @@
-import type { Croyances, PlanEffort, ProfilConnu } from '../../contrats/index.ts';
-import { EFFORT } from '../parametres.ts';
+import type { Croyances, Penchant, PlanEffort, ProfilConnu } from '../../contrats/index.ts';
+import { ALEAS, EFFORT } from '../parametres.ts';
 
 // Planifier son effort (UF 3.8). Il connaît le profil du parcours ; il choisit la puissance à donner sur chaque tronçon pour finir le plus vite
-// qu'il peut avec le fond qu'il lui reste. Tout est calculé avec SES croyances sur son corps et sa machine (`EFFORT`), pas avec la vérité du monde.
+// qu'il peut avec ce qu'il lui reste. Tout est calculé avec SES croyances sur son corps et sa machine (`soi.seuilCru_w`, `EFFORT`), pas avec la vérité du monde :
+// chaque coureur s'estime à sa façon (voir `ALEAS`), c'est ce qui fait que l'un se crame et que l'autre finit frais.
 //
-// Pour chaque tronçon, plus de puissance fait gagner du temps mais coûte du fond (un joule pèse plus cher à haute intensité). On cherche le « prix du fond »
-// λ tel qu'en choisissant sur chaque tronçon la puissance qui minimise temps + λ·fond, la dépense totale est celle dont il dispose. Si le fond ne le contraint pas
-// (étape courte), λ = 0 et il roule à son seuil partout. Sinon il économise là où le temps gagné par joule est le plus faible (sur le plat, avant une montée) et donne plus
-// là où il est le plus grand (en côte). Dans la finale il roule à son seuil plus une surpuissance, qui vide son explosion.
+// Deux réserves, deux leviers :
+//  - Le FOND (long, ne se recharge pas) fixe ce qu'il peut donner EN DESSOUS de son seuil. Pour chaque tronçon, plus de puissance fait gagner du temps mais coûte du fond
+//    (un joule pèse plus cher à haute intensité). On cherche le « prix du fond » λ tel qu'en choisissant sur chaque tronçon la puissance qui minimise temps + λ·fond, la dépense
+//    totale est celle dont il dispose. Si le fond ne le contraint pas (étape courte), λ = 0 et il roule à son seuil partout.
+//  - L'EXPLOSION (courte, se recharge sous le seuil) lui permet de SORTIR du seuil. Elle rapporte le plus là où un watt de plus fait gagner le plus de temps (en côte, à vitesse basse).
+//    Il la dépense par ordre de rentabilité, en simulant sa recharge le long du plan : il ne la dépense que si elle ne lui manque pas plus loin, et il n'en laisse pas à l'arrivée.
 
 /** Vitesse d'équilibre (m/s) à la puissance `p_w` sur une pente `pente` (m/m), dans son modèle, bornée par `vitesseMaxPlan_m_s`. */
 export function vitesseEquilibre(p_w: number, pente: number): number {
@@ -24,8 +27,8 @@ export function vitesseEquilibre(p_w: number, pente: number): number {
   return (lo + hi) / 2;
 }
 
-/** Poids d'un joule à la puissance `p_w` : (I / I_réf)^n, I plafonnée à 1 (au-delà, c'est l'explosion qui encaisse). */
-const poids = (p_w: number): number => Math.pow(Math.min(p_w / EFFORT.seuil_w, 1) / EFFORT.intensiteReference_ratio, EFFORT.exposant);
+/** Poids d'un joule à la puissance `p_w` pour un seuil `seuil_w` : (I / I_réf)^n, I plafonnée à 1 (au-delà, c'est l'explosion qui encaisse). */
+const poids = (p_w: number, seuil_w: number): number => Math.pow(Math.min(p_w / seuil_w, 1) / EFFORT.intensiteReference_ratio, EFFORT.exposant);
 
 /** Nombre de tronçons que la table couvre : ceux du profil et de quoi suivre une arrivée crue plus loin que la vraie (du plat, au-delà du profil). */
 const tronconsMax = (profil: ProfilConnu): number => Math.ceil(profil.pente_ratio.length * 1.5) + 10;
@@ -36,27 +39,34 @@ interface Table {
   readonly vit: Float64Array;
   readonly tempsParM: Float64Array;
   readonly coutParM: Float64Array;
+  /** Vitesse de chaque tronçon à son seuil plus la surpuissance maximale. */
+  readonly vitSurpuissance: Float64Array;
 }
-const tables = new WeakMap<ProfilConnu, Table>();
+const tables = new WeakMap<ProfilConnu, Map<number, Table>>();
 
-/** Pour chaque tronçon du profil et chaque puissance envisagée : la vitesse, le temps et le coût en fond par mètre. Calculé une fois par profil. */
-function tableDe(profil: ProfilConnu): Table {
-  const connue = tables.get(profil);
+/** Pour chaque tronçon du profil et chaque puissance envisagée : la vitesse, le temps et le coût en fond par mètre. Calculé une fois par profil et par seuil cru. */
+function tableDe(profil: ProfilConnu, seuil_w: number): Table {
+  let parSeuil = tables.get(profil);
+  if (!parSeuil) { parSeuil = new Map(); tables.set(profil, parSeuil); }
+  const cle = Math.round(seuil_w * 4);
+  const connue = parSeuil.get(cle);
   if (connue) return connue;
-  const nbP = Math.floor(EFFORT.seuil_w / EFFORT.pasPuissance_w) + 1;
-  const puissances = Array.from({ length: nbP }, (_, i) => Math.min(i * EFFORT.pasPuissance_w, EFFORT.seuil_w));
-  puissances[nbP - 1] = EFFORT.seuil_w;
+  const nbP = Math.floor(seuil_w / EFFORT.pasPuissance_w) + 1;
+  const puissances = Array.from({ length: nbP }, (_, i) => Math.min(i * EFFORT.pasPuissance_w, seuil_w));
+  puissances[nbP - 1] = seuil_w;
   const n = tronconsMax(profil);
-  const vit = new Float64Array(n * nbP), tempsParM = new Float64Array(n * nbP), coutParM = new Float64Array(n * nbP);
+  const vit = new Float64Array(n * nbP), tempsParM = new Float64Array(n * nbP), coutParM = new Float64Array(n * nbP), vitSurpuissance = new Float64Array(n);
   for (let k = 0; k < n; k++) {
+    const pente = k < profil.pente_ratio.length ? (profil.pente_ratio[k] as number) : 0;
     for (let j = 0; j < nbP; j++) {
       const p = puissances[j] as number;
-      const v = vitesseEquilibre(p, k < profil.pente_ratio.length ? (profil.pente_ratio[k] as number) : 0);
-      vit[k * nbP + j] = v; tempsParM[k * nbP + j] = 1 / v; coutParM[k * nbP + j] = p * poids(p) / v;
+      const v = vitesseEquilibre(p, pente);
+      vit[k * nbP + j] = v; tempsParM[k * nbP + j] = 1 / v; coutParM[k * nbP + j] = p * poids(p, seuil_w) / v;
     }
+    vitSurpuissance[k] = vitesseEquilibre(seuil_w * (1 + EFFORT.surpuissanceMax_ratio), pente);
   }
-  const t: Table = { nbP, puissances, vit, tempsParM, coutParM };
-  tables.set(profil, t);
+  const t: Table = { nbP, puissances, vit, tempsParM, coutParM, vitSurpuissance };
+  parSeuil.set(cle, t);
   return t;
 }
 
@@ -88,9 +98,11 @@ export function planifier(c: Croyances): PlanEffort | null {
   const { troncons, premier } = t;
   const n = troncons.length;
   const pas_m = (c.resteAParcourir.profil as { pas_m: number }).pas_m;
+  const seuil = c.soi.seuilCru_w, explMax = c.soi.explosionMaxCru_j;
 
-  // Les puissances qu'il envisage : de 0 à son seuil. Pour chacune, sur chaque tronçon : vitesse, temps et coût en fond (par mètre, mis en cache par profil).
-  const { nbP, puissances, vit, tempsParM, coutParM } = tableDe(c.resteAParcourir.profil as ProfilConnu);
+  // Les puissances qu'il envisage sous son seuil : de 0 à son seuil. Pour chacune, sur chaque tronçon : vitesse, temps et coût en fond (par mètre, mis en cache par profil).
+  const table = tableDe(c.resteAParcourir.profil as ProfilConnu, seuil);
+  const { nbP, puissances, vit, tempsParM, coutParM } = table;
   const temps = new Float64Array(n * nbP), cout = new Float64Array(n * nbP);
   for (let i = 0; i < n; i++) {
     const tr = troncons[i] as Troncon, ligne = tr.premier * nbP;
@@ -100,64 +112,120 @@ export function planifier(c: Croyances): PlanEffort | null {
     }
   }
   const vitDe = (i: number, j: number): number => vit[(troncons[i] as Troncon).premier * nbP + j] as number;
-  const budget = Math.max(0, c.soi.fondEstime_ratio - EFFORT.margeFondArrivee_ratio) * EFFORT.fondMax_j;
+  const budget = Math.max(0, c.soi.fondEstime_ratio - EFFORT.margeFondArrivee_ratio) * c.soi.fondMaxCru_j;
 
-  const choisir = (lambda: number, choix: Int32Array): { cout: number; temps: number } => {
-    let ct = 0, tt = 0;
+  // Les tronçons `fixes` (surpuissance) sont hors du choix : leur coût est déjà compté.
+  const fixe = new Uint8Array(n);
+  const choisir = (lambda: number, choix: Int32Array): number => {
+    let ct = 0;
     for (let i = 0; i < n; i++) {
+      if (fixe[i]) continue;
       let meilleur = 0, valeur = Infinity;
       for (let j = 0; j < nbP; j++) {
         const x = (temps[i * nbP + j] as number) + lambda * (cout[i * nbP + j] as number);
         if (x < valeur) { valeur = x; meilleur = j; }
       }
-      choix[i] = meilleur; ct += cout[i * nbP + meilleur] as number; tt += temps[i * nbP + meilleur] as number;
+      choix[i] = meilleur; ct += cout[i * nbP + meilleur] as number;
     }
-    return { cout: ct, temps: tt };
+    return ct;
+  };
+  /** Le prix du fond (0 s'il ne le contraint pas) et le choix correspondant, pour un budget donné. */
+  const resoudre = (budget_j: number, choix: Int32Array): number => {
+    if (choisir(0, choix) <= budget_j) return 0;
+    // Le fond le contraint : on cherche le prix λ (par dichotomie sur son logarithme) pour tomber sur le budget.
+    let bas = 1e-9, haut = 1;
+    while (choisir(haut, choix) > budget_j && haut < 1e6) haut *= 4;
+    for (let i = 0; i < 40; i++) {
+      const mil = Math.sqrt(bas * haut);
+      if (choisir(mil, choix) > budget_j) bas = mil; else haut = mil;
+    }
+    choisir(haut, choix);
+    return haut;
   };
 
   const choix = new Int32Array(n);
-  let lambda = 0;
-  let bilan = choisir(0, choix);
-  if (bilan.cout > budget) {
-    // Le fond le contraint : on cherche le prix λ (par dichotomie sur son logarithme) pour tomber sur le budget.
-    let bas = 1e-9, haut = 1;
-    while (choisir(haut, choix).cout > budget && haut < 1e6) haut *= 4;
-    for (let i = 0; i < 40; i++) {
-      const mil = Math.sqrt(bas * haut);
-      if (choisir(mil, choix).cout > budget) bas = mil; else haut = mil;
-    }
-    lambda = haut;
-    bilan = choisir(lambda, choix);
-  }
-
+  let lambda = resoudre(budget, choix);
   const puissance_w = Array.from(choix, (j) => puissances[j] as number);
   const vitesse_m_s = Array.from(choix, (j, i) => vitDe(i, j));
 
-  // Finale : son explosion est faite pour être dépensée avant la ligne. Il ajoute une part de son seuil sur le dernier bout, d'une durée telle qu'il la vide.
-  const surplus_w = EFFORT.surpuissanceFinale_ratio * EFFORT.seuil_w;
-  const duree_s = Math.max(0, c.soi.explosionEstimee_ratio) * EFFORT.explosionMax_j / surplus_w;
-  let reste_s = duree_s;
-  for (let i = n - 1; i >= 0 && reste_s > 0; i--) {
-    if ((puissance_w[i] as number) < EFFORT.puissanceMiniFinale_w) continue; // il ne dépense pas son explosion en roue libre
-    const dur = (troncons[i] as Troncon).longueur_m / (vitesse_m_s[i] as number);
-    const part = Math.min(1, reste_s / dur);
-    // sur un tronçon à demi couvert, la part correspondante : dans la finale il roule à son seuil plus la surpuissance, même si son fond l'avait fait économiser jusque-là
-    puissance_w[i] = (puissance_w[i] as number) + (EFFORT.seuil_w + surplus_w - (puissance_w[i] as number)) * part;
-    vitesse_m_s[i] = vitesseEquilibre(puissance_w[i] as number, (troncons[i] as Troncon).pente);
-    reste_s -= dur;
+  // L'explosion : où la dépenser ? Il simule sa recharge le long du plan (elle remonte sous le seuil, plus vite à l'arrêt) pour ne pas la dépenser là où elle lui manquerait plus loin.
+  const plancher = EFFORT.plancherExplosion_ratio * explMax;
+  const duree = (i: number): number => (troncons[i] as Troncon).longueur_m / (vitesse_m_s[i] as number);
+  const pas = (w: number, p_w: number, d_s: number): number =>
+    p_w > seuil ? w - (p_w - seuil) * d_s : explMax - (explMax - w) * Math.exp(-EFFORT.rendementRechargeExplosion_ratio * (seuil - p_w) * d_s / explMax);
+  const avant = new Float64Array(n + 1), essai = new Float64Array(n + 1);
+  const recalculer = (depuis: number): void => {
+    for (let i = depuis; i < n; i++) avant[i + 1] = pas(avant[i] as number, puissance_w[i] as number, duree(i));
+  };
+  avant[0] = Math.max(0, c.soi.explosionEstimee_ratio) * explMax;
+  recalculer(0);
+  /** Peut-on mettre le tronçon i à la puissance `p_w` (vitesse `v_m_s`) sans que son explosion tombe sous le plancher plus loin ? Si oui, `essai` garde la suite. */
+  const passe = (i: number, p_w: number, v_m_s: number): boolean => {
+    let w = pas(avant[i] as number, p_w, (troncons[i] as Troncon).longueur_m / v_m_s);
+    if (w < plancher) return false;
+    essai[i + 1] = w;
+    for (let k = i + 1; k < n; k++) {
+      w = pas(w, puissance_w[k] as number, duree(k));
+      if (w < plancher) return false;
+      essai[k + 1] = w;
+    }
+    return true;
+  };
+  const surpuissance = new Uint8Array(n);
+  if (avant[0] > plancher) {
+    // Candidats : les tronçons où il pédale, du plus rentable (secondes gagnées par joule d'explosion) au moins rentable.
+    const xMax = seuil * EFFORT.surpuissanceMax_ratio;
+    const rentabilite = new Float64Array(n);
+    const candidats: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if ((puissance_w[i] as number) < EFFORT.puissanceMiniSurpuissance_w) continue;
+      const k = (troncons[i] as Troncon).premier;
+      const aSeuil = vit[k * nbP + nbP - 1] as number, plusFort = table.vitSurpuissance[k] as number;
+      rentabilite[i] = (1 / aSeuil - 1 / plusFort) / (xMax / plusFort);
+      candidats.push(i);
+    }
+    candidats.sort((a, b) => (rentabilite[b] as number) - (rentabilite[a] as number));
+    let refuses = 0;
+    for (const i of candidats) {
+      if (refuses >= EFFORT.candidatsRefuses_n) break;
+      let pris = false;
+      for (const part of [1, 0.5, 0.25]) {
+        const p = seuil + xMax * part, v = vitesseEquilibre(p, (troncons[i] as Troncon).pente);
+        if (!passe(i, p, v)) continue;
+        puissance_w[i] = p; vitesse_m_s[i] = v; surpuissance[i] = 1; fixe[i] = 1;
+        for (let k = i + 1; k <= n; k++) avant[k] = essai[k] as number;
+        pris = true;
+        break;
+      }
+      refuses = pris ? 0 : refuses + 1;
+    }
+  }
+
+  // Ce que la surpuissance coûte en fond : le monde compte la puissance entière à l'intensité du seuil (voir `usureFond_j`), donc plus qu'au seuil ; les autres tronçons s'en ressentent (il économise un peu plus ailleurs).
+  if (surpuissance.some((x) => x === 1)) {
+    let fixes_j = 0;
+    for (let i = 0; i < n; i++) if (surpuissance[i]) fixes_j += (puissance_w[i] as number) * poids(seuil, seuil) * duree(i);
+    lambda = resoudre(Math.max(0, budget - fixes_j), choix);
+    for (let i = 0; i < n; i++) if (!surpuissance[i]) { puissance_w[i] = puissances[choix[i] as number] as number; vitesse_m_s[i] = vitDe(i, choix[i] as number); }
   }
 
   let tempsRestant_s = 0, fond_j = 0;
   for (let i = 0; i < n; i++) {
-    const tr = troncons[i] as Troncon;
-    const v = vitesse_m_s[i] as number, p = puissance_w[i] as number;
-    tempsRestant_s += tr.longueur_m / v;
-    fond_j += Math.min(p, EFFORT.seuil_w) * poids(Math.min(p, EFFORT.seuil_w)) * (tr.longueur_m / v);
+    const v = vitesse_m_s[i] as number, p = puissance_w[i] as number, d = (troncons[i] as Troncon).longueur_m / v;
+    tempsRestant_s += d;
+    fond_j += p * poids(p, seuil) * d; // au-dessus du seuil l'intensité est plafonnée, pas la puissance
   }
   return {
     planifieA_s: c.instant_s, pas_m, premierTroncon_n: premier, depart_m: c.resteAParcourir.position_m, fin_m: c.resteAParcourir.finCrue_m,
     puissance_w, vitesse_m_s, tempsRestant_s, fondADepenser_j: fond_j, prixDuFond_ratio: lambda,
   };
+}
+
+/** Son effort n'est pas d'une régularité parfaite : un facteur lent autour de 1, propre à lui (tantôt un peu trop fort, tantôt un peu trop faible). */
+export function irregularite(instant_s: number, penchant: Penchant): number {
+  const lente = Math.sin((2 * Math.PI * instant_s) / ALEAS.periodeEffortLente_s + penchant.phaseEffortLente_rad);
+  const rapide = Math.sin((2 * Math.PI * instant_s) / ALEAS.periodeEffortRapide_s + penchant.phaseEffortRapide_rad);
+  return 1 + penchant.irregularite_ratio * ((1 - ALEAS.partEffortRapide) * lente + ALEAS.partEffortRapide * rapide);
 }
 
 /**

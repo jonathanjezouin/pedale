@@ -74,15 +74,32 @@ export const EFFORT = {
   intensiteReference_ratio: 0.7, // intensité d'un régime d'étape : un joule y pèse 1
   exposant: 2, // à partir de là, un joule pèse (I / I_réf)^2
   explosionMax_j: 18_000, // ce qu'il croit pouvoir dépenser au-dessus de son seuil
-  surpuissanceFinale_ratio: 0.25, // dans la finale il ajoute 25 % de son seuil...
-  puissanceMiniFinale_w: 60, // sous 60 W il est en roue libre : sa surpuissance de finale se dépense sur les tronçons où il pédale vraiment
+  surpuissanceMax_ratio: 0.3, // au-dessus de son seuil il va jusqu'à +30 % (explosion) : il en dépense là où ça rapporte le plus, et tout avant la ligne...
+  puissanceMiniSurpuissance_w: 60, // sous 60 W il est en roue libre : sa surpuissance se dépense sur les tronçons où il pédale vraiment
+  rendementRechargeExplosion_ratio: 0.2, // ... en comptant que son explosion se recharge quand il roule sous son seuil (son idée de la recharge, voir `EXPLOSION` du monde)
+  plancherExplosion_ratio: 0.05, // il ne compte pas descendre sous 5 % d'explosion avant la ligne : il se croit à bout, et il ne s'estime pas à ce point près
+  candidatsRefuses_n: 40, // il cesse de chercher où dépenser son explosion après 40 tronçons de suite où elle ne passe pas
   margeFondArrivee_ratio: 0.08, // ... et il vise à arriver avec 8 % de fond : il ne s'estime pas à ce point près, et sous 5 % il se croit à bout (voir VOULOIR.seuilReserveVide_ratio)
   vitesseMaxPlan_m_s: 18, // il ne compte pas rouler plus vite en descente (virages, prudence)
   pasPuissance_w: 5, // finesse de son choix de puissance
   pasTroncon_m: 200, // finesse du plan
   cadencePlan_s: 30, // il refait son plan toutes les 30 s avec ce qu'il ressent
-  margePlan_ratio: 1.05, // son cadre laisse 5 % au-dessus de la puissance la plus haute de son plan
+  margePlan_ratio: 1.08, // son cadre laisse 8 % au-dessus de la puissance la plus haute de son plan (de quoi absorber l'irrégularité de son effort, voir `ALEAS`)
   horizonCadre_m: 3_000, // le cadre de son intention couvre ce qu'il prévoit sur les 3 km qui viennent
   vitesseMiniPlan_m_s: 3, // sous 3 m/s (11 km/h) il pédale plus que son plan : il ne reste pas planté sur une bosse parce que son plan, moyenné sur le tronçon, annonce une descente
   anticipationPuissance_s: 3, // il lit son plan 3 s devant lui (le temps que la jambe réponde)
+} as const;
+
+/**
+ * Ce qui diffère d'un coureur à l'autre, tiré au sort au départ d'après sa graine (UF 3.8) : jamais réglé de l'extérieur.
+ * Chacun se trompe à sa façon sur lui-même (certains se croient plus forts qu'ils ne sont et se crament, d'autres s'estiment trop peu et finissent frais),
+ * sur ce qui lui reste, et son effort n'est pas parfaitement régulier. Ce sont des amplitudes MAXIMALES ; chaque coureur en tire une part, signée.
+ */
+export const ALEAS = {
+  appreciationFormeMax_ratio: 0.08, // il se croit 8 % plus fort (ou faible) que son modèle de lui : seuil, fond et explosion à l'avenant
+  biaisResteMax_ratio: 0.06, // il se trompe d'au plus 6 % sur ce qui lui reste à parcourir
+  irregulariteMax_ratio: 0.06, // son effort s'écarte de son plan d'au plus 6 % (oscillations lentes, tantôt trop fort, tantôt trop faible)
+  periodeEffortLente_s: 410,
+  periodeEffortRapide_s: 170,
+  partEffortRapide: 0.4,
 } as const;

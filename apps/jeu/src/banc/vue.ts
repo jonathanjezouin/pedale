@@ -11,7 +11,7 @@ import {
 import { positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
-  DIRECTIONS_VENT, ERREUR_RESTE_MAX_PROCENT, KM_MAX, KM_MIN, LIGNES_BANC, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, LIGNES_BANC, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
   type CleDirection, type LigneBanc, type ReglagesBanc, type ReglagesPartiels,
 } from './reglages.ts';
 import { Serie, type Echantillon } from './serie.ts';
@@ -59,12 +59,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   for (const d of DIRECTIONS_VENT) selDirection.append(new Option(d.nom, d.cle));
   const selLigne = el('select'); selLigne.title = 'La ligne que suit le coureur sur la chaussée (le changement agit tout de suite). « Le coureur choisit » : il décide lui-même de sa ligne et de son freinage, seule la puissance reste la vôtre.';
   for (const l of LIGNES_BANC) selLigne.append(new Option(NOMS_LIGNE[l], l));
-  const selEffort = el('select'); selEffort.title = 'Qui règle la puissance. « Le coureur dose son effort » : il connaît le profil de l\'étape, fait son plan et le suit (seulement avec la ligne « Le coureur choisit »).';
-  selEffort.append(new Option('Réglée à la main', 'main'), new Option('Le coureur la dose', 'coureur'));
-  const inErreur = el('input'); inErreur.type = 'number'; inErreur.min = String(-ERREUR_RESTE_MAX_PROCENT); inErreur.max = String(ERREUR_RESTE_MAX_PROCENT); inErreur.step = '5';
-  inErreur.title = 'Erreur du coureur sur ce qui lui reste à parcourir, en % (−10 : il croit qu\'il lui reste 10 % de moins). Agit au prochain essai.';
+  const selEffort = el('select'); selEffort.title = 'Qui règle la puissance. « Le coureur optimise » : il connaît le profil de l\'étape, fait son plan pour arriver au plus vite et le suit, avec ses propres erreurs (seulement avec la ligne « Le coureur choisit »).';
+  selEffort.append(new Option('Le coureur optimise', 'coureur'), new Option('Réglée à la main', 'main'));
   const bNouvel = el('button', undefined, 'Nouvel essai'); bNouvel.type = 'submit'; bNouvel.title = 'Repart du départ avec ces réglages (Entrée)';
-  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), champ('Ligne', selLigne), champ('Puissance', selEffort), champ('Erreur sur le reste (%)', inErreur), bNouvel);
+  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), champ('Ligne', selLigne), champ('Puissance', selEffort), bNouvel);
 
   // — pilotage : la puissance —
   const pilotage = el('div', 'banc-pilotage');
@@ -162,11 +160,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function demarrer(r: ReglagesBanc): void {
     reglages = r;
     selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
-    selTemps.value = String(r.multiplicateur); selLigne.value = r.ligne; selEffort.value = r.effort; inErreur.value = String(r.erreurResteProcent);
+    selTemps.value = String(r.multiplicateur); selLigne.value = r.ligne; selEffort.value = r.effort;
     puissance_w = r.puissance_w; curseurP.value = String(puissance_w); inP.value = String(puissance_w);
     sim = creerSimulation(r.graine, {
       capaciteJournal_n: 50,
-      connaissance: { biaisReste_ratio: r.erreurResteProcent / 100 },
       parcours: { type: r.type, longueur_m: r.km * 1000, vent: { vitesse_m_s: r.ventKmh / 3.6, provenance_rad: provenanceRad(r.direction) } },
     });
     const etape = sim.etape;
@@ -197,7 +194,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     majLecture(true);
   }
 
-  /** Le coureur dose lui-même son effort (UF 3.8) : seulement quand il choisit aussi sa ligne. */
+  /** Le coureur optimise lui-même son effort (UF 3.8) : seulement quand il choisit aussi sa ligne. */
   const planActif = (): boolean => reglages.ligne === 'auto' && reglages.effort === 'coureur';
 
   /** Branche la conduite : un pilote qui suit la ligne réglée, ou (« auto ») l'IA du coureur avec la seule puissance imposée. */
@@ -230,7 +227,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     return normaliser({
       type: selType.value as ReglagesBanc['type'], km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value),
       direction: selDirection.value as CleDirection, puissance_w, multiplicateur: Number(selTemps.value), ligne: selLigne.value as LigneBanc,
-      effort: selEffort.value as ReglagesBanc['effort'], erreurResteProcent: Number(inErreur.value),
+      effort: selEffort.value as ReglagesBanc['effort'],
     });
   }
 

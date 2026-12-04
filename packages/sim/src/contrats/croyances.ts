@@ -7,6 +7,10 @@ export interface CroyancesSoi {
   readonly explosionEstimee_ratio: number;
   /** Puissance qu'il croit pouvoir tenir longtemps. */
   readonly puissanceSoutenable_w: number;
+  /** Ce qu'il croit de ses capacités pour planifier son effort : son seuil, son fond et son explosion, tels qu'il les estime (il peut se surestimer ou se sous-estimer, UF 3.8). */
+  readonly seuilCru_w: number;
+  readonly fondMaxCru_j: number;
+  readonly explosionMaxCru_j: number;
   /** Part de l'effort aérodynamique évitée grâce à l'abri : 0 = plein vent, 1 = totalement abrité. */
   readonly abriEstime_ratio: number;
 }

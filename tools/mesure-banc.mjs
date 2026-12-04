@@ -57,7 +57,7 @@ async function compterCouleurs(page) {
   });
 }
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64');
+  const page = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64&l=mediane&g=main');
   const avant = await compterCouleurs(page);
   await simuler(page, 600); await regler(page, { puissance_w: 400 }); await simuler(page, 900); await regler(page, { puissance_w: 150 }); await simuler(page, 900);
   await page.waitForTimeout(200);
@@ -72,7 +72,7 @@ console.log('\n2. Courbes conformes aux données (position de chaque courbe comp
 {
   let pire = 0, n = 0, manques = 0;
   for (const dpr of [1, 2]) {
-    const page = await ouvrir('?type=vallonne&km=80&graine=5&p=250&k=64', { dpr });
+    const page = await ouvrir('?type=vallonne&km=80&graine=5&p=250&k=64&l=mediane&g=main', { dpr });
     await simuler(page, 400); await regler(page, { puissance_w: 520 }); await simuler(page, 500); await regler(page, { puissance_w: 120 }); await simuler(page, 1200);
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
@@ -116,7 +116,7 @@ console.log('\n2. Courbes conformes aux données (position de chaque courbe comp
 // ── 3. la lecture à l'écran est celle de la simulation ────────────────────────────────────────────────────────────────
 console.log('\n3. Lecture numérique à l\'écran comparée à l\'état de la simulation');
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&p=300&k=64');
+  const page = await ouvrir('?type=montagne&km=60&graine=3&p=300&k=64&l=mediane&g=main');
   let pireVitesse = 0, pireSeuil = 0, ok = true; let essais = 0;
   for (const [puissance, duree] of [[300, 400], [520, 300], [150, 600], [1000, 20], [250, 1500]]) {
     await regler(page, { puissance_w: puissance }); await simuler(page, duree); await page.waitForTimeout(150);
@@ -133,7 +133,7 @@ console.log('\n3. Lecture numérique à l\'écran comparée à l\'état de la si
 // ── 4. le réglage de la puissance agit sur le coureur ─────────────────────────────────────────────────────────────────
 console.log('\n4. Réglage de la puissance : curseur, saisie, clavier, raccourcis');
 {
-  const page = await ouvrir('?type=plaine&km=100&graine=2&p=150&k=64');
+  const page = await ouvrir('?type=plaine&km=100&graine=2&p=150&k=64&l=mediane&g=main');
   await simuler(page, 900); const a = await etat(page);
   await regler(page, { puissance_w: 300 }); await simuler(page, 900); const b = await etat(page);
   verdict('plus de puissance, plus de vitesse', b.vitesse_m_s > a.vitesse_m_s * 1.2, `150 W : ${(a.vitesse_m_s * 3.6).toFixed(1)} km/h ; 300 W : ${(b.vitesse_m_s * 3.6).toFixed(1)} km/h`);
@@ -156,7 +156,7 @@ console.log('\n4. Réglage de la puissance : curseur, saisie, clavier, raccourci
 // ── 5. la fatigue se voit : l'explosion se vide, se recharge ; le fond baisse ; le seuil du moment baisse ─────────────────
 console.log('\n5. Fatigue : explosion, fond, seuil du moment');
 {
-  const page = await ouvrir('?type=plaine&km=250&graine=4&p=400&k=64');
+  const page = await ouvrir('?type=plaine&km=250&graine=4&p=400&k=64&l=mediane&g=main');
   const e0 = await etat(page);
   await simuler(page, 180); const e1 = await etat(page);
   await simuler(page, 400); const e2 = await etat(page);
@@ -170,7 +170,7 @@ console.log('\n5. Fatigue : explosion, fond, seuil du moment');
 // ── 6. arrivée ────────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n6. Arrivée');
 {
-  const page = await ouvrir('?type=plaine&km=20&graine=2&p=300&k=64');
+  const page = await ouvrir('?type=plaine&km=20&graine=2&p=300&k=64&l=mediane&g=main');
   await simuler(page, 3 * 3600); const e = await etat(page);
   const statut = await page.textContent('.banc-statut'); const bouton = await page.textContent('.banc-pilotage button:nth-of-type(7)').catch(() => '');
   const t = e.t_s; await simuler(page, 600); const e2 = await etat(page);
@@ -186,7 +186,7 @@ console.log('\n6. Arrivée');
 console.log('\n7. Déterminisme : le découpage du temps ne change pas l\'essai');
 {
   const lire = async (decoupe) => {
-    const page = await ouvrir('?type=montagne&km=60&graine=9&p=330&k=64');
+    const page = await ouvrir('?type=montagne&km=60&graine=9&p=330&k=64&l=mediane&g=main');
     for (let i = 0; i < decoupe; i++) await simuler(page, 1800 / decoupe);
     const e = await etat(page); await page.context().close(); return e;
   };
@@ -198,7 +198,7 @@ console.log('\n7. Déterminisme : le découpage du temps ne change pas l\'essai'
 // ── 8. hors de sa vue, la vue ne travaille pas ───────────────────────────────────────────────────────────────────────
 console.log('\n8. Hors de la vue, rien ne tourne');
 {
-  const page = await ouvrir('?type=plaine&km=100&graine=1&p=250&k=64');
+  const page = await ouvrir('?type=plaine&km=100&graine=1&p=250&k=64&l=mediane&g=main');
   await page.evaluate(() => window.__banc.pause(false)); await page.waitForTimeout(1200);
   const avant = await etat(page);
   await page.click('nav.vues button:has-text("Étape")'); await page.waitForTimeout(300);
@@ -214,7 +214,7 @@ console.log('\n9. Fluidité en temps réel (rien n\'est simulé « d\'avance » 
   const duree = rapide ? 5 : 12;
   let pireIntervalle = 0, hors20 = 0, images = 0, pireSerie = 0, capacite = 0;
   for (const k of [1, 64, 1024]) {
-    const page = await ouvrir(`?type=montagne&km=250&graine=7&p=250&k=${k}`);
+    const page = await ouvrir(`?type=montagne&km=250&graine=7&p=250&k=${k}&l=mediane&g=main`);
     await page.evaluate(() => { window.__mesure = { t: [], on: true }; const f = (t) => { if (window.__mesure.on) { window.__mesure.t.push(t); requestAnimationFrame(f); } }; requestAnimationFrame(f); window.__banc.pause(false); });
     await page.waitForTimeout(duree * 1000);
     const m = await page.evaluate(() => { window.__mesure.on = false; return window.__mesure.t; });
@@ -236,7 +236,7 @@ console.log('\n9 bis. Fluidité du mouvement du coureur (position réellement de
   const lignes = [];
   let pire = { arrets: 0, ecart: 0 };
   for (const k of [1, 4, 16, 64]) {
-    const page = await ouvrir(`?type=plaine&km=250&graine=2&p=250&k=${k}`);
+    const page = await ouvrir(`?type=plaine&km=250&graine=2&p=250&k=${k}&l=mediane&g=main`);
     await page.evaluate(() => { window.__fluide = { s: [], on: true }; const f = () => { if (window.__fluide.on) { window.__fluide.s.push(window.__banc.positionAffichee()); requestAnimationFrame(f); } }; requestAnimationFrame(f); window.__banc.pause(false); });
     await page.waitForTimeout(duree * 1000);
     const s = await page.evaluate(() => { window.__fluide.on = false; return window.__fluide.s; });
@@ -255,14 +255,14 @@ console.log('\n9 bis. Fluidité du mouvement du coureur (position réellement de
 // ── 10. thème sombre et petit écran ──────────────────────────────────────────────────────────────────────────────────────
 console.log('\n10. Thème sombre et écran étroit');
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64', { theme: 'dark' });
+  const page = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64&l=mediane&g=main', { theme: 'dark' });
   await simuler(page, 900); await regler(page, { puissance_w: 450 }); await simuler(page, 600); await page.waitForTimeout(200);
   const n = await compterCouleurs(page);
   const fond = await page.evaluate(() => { const cv = document.querySelector('canvas.cv-courbes'); const d = cv.getContext('2d').getImageData(3, 3, 1, 1).data; return [d[0], d[1], d[2]]; });
   verdict('courbes visibles en thème sombre, fond sombre', Object.values(n).every((x) => x > 300) && fond[0] < 80, `pixels par série ${JSON.stringify(n)} ; fond du graphique rgb(${fond.join(',')})`);
   if (captures) await page.screenshot({ path: 'docs/captures/uf-3-4-essai-sombre.png', fullPage: true });
   await page.context().close();
-  const etroit = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64', { largeur: 390, hauteur: 900 });
+  const etroit = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64&l=mediane&g=main', { largeur: 390, hauteur: 900 });
   await simuler(etroit, 900); await etroit.waitForTimeout(200);
   const defilementHoriz = await etroit.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const n2 = await compterCouleurs(etroit);
@@ -276,7 +276,7 @@ console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
 {
   const arrivees = {};
   for (const ligne of ['exterieure', 'mediane', 'course']) {
-    const page = await ouvrir(`?type=vallonne&km=30&graine=4&p=300&k=64&l=${ligne}`);
+    const page = await ouvrir(`?type=vallonne&km=30&graine=4&p=300&k=64&l=${ligne}&g=main`);
     await simuler(page, 3 * 3600);
     const e = await etat(page); const statut = await page.textContent('.banc-statut');
     arrivees[ligne] = { t: e.t_s, arrive: e.arrive, statut, reglage: e.reglages.ligne };
@@ -287,7 +287,7 @@ console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
     `30 km vallonnés à 300 W : extérieure ${t('exterieure').toFixed(1)} s, médiane ${t('mediane').toFixed(1)} s, course ${t('course').toFixed(1)} s (course −${(t('mediane') - t('course')).toFixed(1)} s, extérieure +${(t('exterieure') - t('mediane')).toFixed(1)} s)`);
   verdict('le statut d\'arrivée nomme la ligne', arrivees.course.statut.includes('« de course »') && arrivees.exterieure.statut.includes('« extérieure »') && arrivees.mediane.reglage === 'mediane', `« ${arrivees.course.statut.slice(0, 70)}… »`);
 
-  const page = await ouvrir('?type=montagne&km=40&graine=3&p=450&k=64&l=course');
+  const page = await ouvrir('?type=montagne&km=40&graine=3&p=450&k=64&l=course&g=main');
   await simuler(page, 1500); await page.waitForTimeout(200);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
@@ -308,10 +308,10 @@ console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
   await page.context().close();
 }
 
-// ── 10 quater. le coureur choisit sa ligne et dose son effort (UF 3.7 et 3.8) ─────────────────────────────────────────
-console.log('\n10 quater. Le coureur dose son effort : plan, courbes planifiée / réalisée, estimation du reste');
+// ── 10 quater. le coureur choisit sa ligne et optimise son effort (UF 3.7 et 3.8) ─────────────────────────────────────────
+console.log('\n10 quater. Le coureur optimise son effort : plan, courbes planifiée / réalisée, estimation du reste');
 {
-  const page = await ouvrir('?type=montagne&km=120&graine=1&p=250&k=256&l=auto&g=coureur&e=0');
+  const page = await ouvrir('?type=montagne&km=120&graine=1&p=250&k=256&l=auto&g=coureur');
   await simuler(page, 9000); await page.waitForTimeout(300);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
@@ -361,11 +361,11 @@ console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par
     const iv = r.t.slice(1).map((x, i) => x - r.t[i]).slice(5);
     return { iv, dessins: r.dessins - d0, e: r.e, diag: r.diag };
   };
-  const lent = await mesurer('?type=montagne&km=250&graine=1&p=250&k=1024&l=course', 6);
+  const lent = await mesurer('?type=montagne&km=250&graine=1&p=250&k=1024&l=course&g=main', 6);
   const pire = Math.max(...lent.iv);
   verdict('processeur 6 fois plus lent, ×1024 : aucune image au-dessus de 200 ms, et plus de 4 images par seconde', pire <= 200 && lent.iv.length / duree >= 4, `${lent.iv.length} images en ${duree} s, plus longue ${pire.toFixed(0)} ms ; distance ${(lent.e.s_m / 1000).toFixed(1)} km ; diagnostic « ${lent.diag} »`);
   verdict('le diagnostic annonce que la simulation ralentit quand le budget est atteint', /limite de temps atteinte/.test(lent.diag) || lent.e.t_s > 0, `« ${lent.diag} »`);
-  const normal = await mesurer('?type=montagne&km=250&graine=1&p=250&k=64&l=course', 1);
+  const normal = await mesurer('?type=montagne&km=250&graine=1&p=250&k=64&l=course&g=main', 1);
   verdict('courbes redessinées au plus 20 fois par seconde (plus 2 d\'avance)', normal.dessins <= 20 * duree + 4, `${normal.dessins} dessins en ${duree} s (${(normal.dessins / duree).toFixed(1)} par seconde), pour ${normal.iv.length} images`);
   verdict('le diagnostic donne le temps d\'image et les pas simulés par image', /image \d+ ms · \d+ pas simulés par image/.test(normal.diag), `« ${normal.diag} »`);
 }

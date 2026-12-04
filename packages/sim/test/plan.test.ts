@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Croyances, ProfilConnu } from '../src/contrats/index.ts';
 import { interpreter } from '../src/esprit/interpreter/index.ts';
-import { EFFORT } from '../src/esprit/parametres.ts';
+import { ALEAS, EFFORT } from '../src/esprit/parametres.ts';
 import { planifier, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from '../src/esprit/vouloir/planification.ts';
 import { vouloir } from '../src/esprit/index.ts';
 import { COUREUR_TEMOIN, FOND, PHYSIQUE } from '../src/monde/parametres.ts';
@@ -14,6 +14,8 @@ beforeEach(async () => { await new Promise((r) => setTimeout(r, 0)); });
 // UF 3.8 — Le coureur connaît le profil de l'étape, planifie son effort et estime ce qui lui reste.
 
 const PAS = EFFORT.pasTroncon_m;
+/** Un coureur sans aléa : parfaitement juste sur lui-même, sur le reste et dans la régularité de son effort (pour comparer des situations à égalité). */
+const NEUTRE = { biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 } as const;
 
 /** Un profil écrit à la main : `pentes` est la pente de chaque tronçon de 200 m. */
 const profil = (pentes: number[]): ProfilConnu => ({ pas_m: PAS, longueur_m: pentes.length * PAS, pente_ratio: pentes });
@@ -23,7 +25,7 @@ function croyances(p: ProfilConnu, opts: { position_m?: number; fin_m?: number; 
   const position_m = opts.position_m ?? 0, fin_m = opts.fin_m ?? p.longueur_m;
   return {
     etage: 'croyances', instant_s: opts.t ?? 0,
-    soi: { vitesse_m_s: opts.v ?? 8, fondEstime_ratio: opts.fond ?? 1, explosionEstimee_ratio: opts.explosion ?? 1, puissanceSoutenable_w: 250, abriEstime_ratio: 0 },
+    soi: { vitesse_m_s: opts.v ?? 8, fondEstime_ratio: opts.fond ?? 1, explosionEstimee_ratio: opts.explosion ?? 1, puissanceSoutenable_w: 250, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0 },
     resteAParcourir: { distance_m: fin_m - position_m, tempsEstime_s: 1000, profil: p, position_m, finCrue_m: fin_m },
     routeDevant: [], virages: [], autres: [],
   };
@@ -77,12 +79,11 @@ describe('UF 3.8 — la planification : le prix du fond', () => {
     expect(planifier({ ...croyances(plat50ThenCote50), resteAParcourir: { ...croyances(plat50ThenCote50).resteAParcourir, profil: null } })).toBeNull();
   });
 
-  it('étape courte, fond plein : le fond ne le limite pas, il roule à son seuil partout (prix du fond nul), sauf la finale', () => {
+  it('étape courte, fond plein : le fond ne le limite pas (prix du fond nul), il ne roule jamais sous son seuil, et sort du seuil tant que son explosion le permet', () => {
     const p = planifier(croyances(profil(repete(0.01, 20)))) as NonNullable<ReturnType<typeof planifier>>;
     expect(p.prixDuFond_ratio).toBe(0);
-    const n = p.puissance_w.length;
-    for (let i = 0; i < n - 30; i++) expect(p.puissance_w[i]).toBe(EFFORT.seuil_w);
-    expect(Math.max(...p.puissance_w)).toBeGreaterThan(EFFORT.seuil_w + 40); // la finale : seuil + surpuissance
+    for (const w of p.puissance_w) expect(w).toBeGreaterThanOrEqual(EFFORT.seuil_w);
+    expect(Math.max(...p.puissance_w)).toBeGreaterThan(EFFORT.seuil_w + 40);
   });
 
   it('fond limité : il garde des forces sur le plat avant la côte et donne plus dans la côte (garder des forces)', () => {
@@ -121,34 +122,90 @@ describe('UF 3.8 — la planification : le prix du fond', () => {
     expect(descente).toBeLessThan(montee1 / 2);
   });
 
-  it('finale : son explosion est dépensée avant la ligne (seuil + 25 % du seuil), sur la durée qui la vide ; explosion vide : pas de surpuissance ; moitié : moitié moins long', () => {
-    const p0 = profil(repete(0, 40));
-    const complet = planifier(croyances(p0, { explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
-    const moitie = planifier(croyances(p0, { explosion: 0.5 })) as NonNullable<ReturnType<typeof planifier>>;
-    const vide = planifier(croyances(p0, { explosion: 0 })) as NonNullable<ReturnType<typeof planifier>>;
-    const haute = (p: typeof complet) => p.puissance_w.filter((w) => w > EFFORT.seuil_w + 1).length;
-    expect(haute(vide)).toBe(0);
-    expect(haute(complet)).toBeGreaterThan(haute(moitie));
-    const surplus = EFFORT.seuil_w * (1 + EFFORT.surpuissanceFinale_ratio);
-    expect(complet.puissance_w[complet.puissance_w.length - 1]).toBeCloseTo(surplus, 6);
-    // durée à pleine surpuissance ≈ W′ / surpuissance (un tronçon de 200 m dure 17 s à ce régime : on ne la tient qu'à un tronçon près)
-    const dur = complet.puissance_w.reduce((s, w, i) => s + (w >= surplus - 1e-6 ? PAS / (complet.vitesse_m_s[i] as number) : 0), 0);
-    expect(Math.abs(dur - (EFFORT.explosionMax_j / (EFFORT.seuil_w * EFFORT.surpuissanceFinale_ratio)))).toBeLessThan(40);
+  // L'explosion du plan, simulée comme le fait le planificateur (dépense au-dessus du seuil, recharge en dessous) : sert à vérifier qu'il ne se compte jamais à bout.
+  const explosionLeLongDuPlan = (pl: NonNullable<ReturnType<typeof planifier>>, depart_j: number): number[] => {
+    const seuil = EFFORT.seuil_w, max = EFFORT.explosionMax_j;
+    let w = depart_j;
+    const niveaux = [w];
+    pl.puissance_w.forEach((p, i) => {
+      const d = PAS / (pl.vitesse_m_s[i] as number);
+      w = p > seuil ? w - (p - seuil) * d : max - (max - w) * Math.exp(-EFFORT.rendementRechargeExplosion_ratio * (seuil - p) * d / max);
+      niveaux.push(w);
+    });
+    return niveaux;
+  };
+  const energieAuDessus = (pl: NonNullable<ReturnType<typeof planifier>>, de = 0, a = Infinity): number =>
+    pl.puissance_w.reduce((s, p, i) => (i >= de && i < a ? s + Math.max(0, p - EFFORT.seuil_w) * (PAS / (pl.vitesse_m_s[i] as number)) : s), 0);
+
+  it('l’explosion sert à sortir du seuil là où ça rapporte le plus : sur la côte, pas sur le plat', () => {
+    const pl = planifier(croyances(profil([...repete(0, 8), ...repete(0.08, 2), ...repete(0, 8)]), { explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
+    const surCote = energieAuDessus(pl, 40, 50);
+    expect(surCote).toBeGreaterThan(0.6 * EFFORT.explosionMax_j);
+    expect(energieAuDessus(pl, 0, 40) + energieAuDessus(pl, 50)).toBeLessThan(0.3 * surCote);
+    expect(pl.puissance_w[44]).toBeGreaterThan(EFFORT.seuil_w + 30);
   });
 
-  it('la finale se dépense là où il pédale : une descente à l’arrivée ne reçoit pas la surpuissance, le plat avant elle oui', () => {
+  it('tout donner : il n’arrive pas avec de l’explosion en réserve, et sa recharge simulée ne le met jamais à bout avant (plancher)', () => {
+    for (const p of [profil(repete(0, 12)), profil([...repete(0.03, 4), ...repete(-0.02, 4), ...repete(0.06, 3), ...repete(0, 5)]), profil([...repete(0.09, 3), ...repete(-0.07, 3)])]) {
+      const pl = planifier(croyances(p, { explosion: 1, fond: 1 })) as NonNullable<ReturnType<typeof planifier>>;
+      const niveaux = explosionLeLongDuPlan(pl, EFFORT.explosionMax_j);
+      expect(Math.min(...niveaux)).toBeGreaterThanOrEqual(EFFORT.plancherExplosion_ratio * EFFORT.explosionMax_j - 1e-6);
+      expect(niveaux[niveaux.length - 1]).toBeLessThan(0.25 * EFFORT.explosionMax_j);
+    }
+  });
+
+  it('explosion vide : pas de surpuissance ; moitié pleine : moitié moins', () => {
+    const p0 = profil([...repete(0, 4), ...repete(0.07, 2.4), ...repete(0, 2)]);
+    const e = (x: number) => energieAuDessus(planifier(croyances(p0, { explosion: x })) as NonNullable<ReturnType<typeof planifier>>);
+    expect(e(0)).toBe(0);
+    expect(e(0.5)).toBeGreaterThan(0.3 * e(1));
+    expect(e(0.5)).toBeLessThan(0.7 * e(1));
+  });
+
+  it('il ne se crame pas pour la suite : la côte la plus raide reçoit plus d’explosion que la douce qui la précède', () => {
+    const pl = planifier(croyances(profil([...repete(0.03, 2), ...repete(0, 1.2), ...repete(0.09, 2), ...repete(0, 2)]), { explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
+    expect(energieAuDessus(pl, 16, 26)).toBeGreaterThan(energieAuDessus(pl, 0, 10));
+  });
+
+  it('la surpuissance se dépense là où il pédale : une descente à l’arrivée n’en reçoit pas, le plat avant elle oui', () => {
     const p = planifier(croyances(profil([...repete(0, 10), ...repete(-0.15, 3)]), { fond: 0.9, explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
     const n = p.puissance_w.length, nDesc = Math.round(3_000 / PAS);
-    for (let i = n - nDesc; i < n; i++) expect(p.puissance_w[i]).toBeLessThan(EFFORT.puissanceMiniFinale_w);
-    expect(p.puissance_w[n - nDesc - 1]).toBeCloseTo(EFFORT.seuil_w * (1 + EFFORT.surpuissanceFinale_ratio), 6);
+    for (let i = n - nDesc; i < n; i++) expect(p.puissance_w[i]).toBeLessThan(EFFORT.puissanceMiniSurpuissance_w);
+    expect(energieAuDessus(p, 0, n - nDesc)).toBeGreaterThan(0.5 * EFFORT.explosionMax_j);
   });
 
-  it('la finale : même si son fond l’avait fait économiser, il finit à son seuil plus la surpuissance (pas seulement un supplément sur sa puissance économe)', () => {
-    const p = planifier(croyances(profil([...repete(0.05, 30), ...repete(0, 20)]), { fond: 0.3, explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
+  it('même quand son fond le contraint (il économise sur le plat), il sort du seuil dans la côte, et son plan garde un prix du fond', () => {
+    const p = planifier(croyances(profil([...repete(0.002, 20), ...repete(0.07, 2.4), ...repete(0, 4)]), { fond: 0.25, explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
     expect(p.prixDuFond_ratio).toBeGreaterThan(0);
-    const n = p.puissance_w.length;
-    expect(p.puissance_w[n - 1]).toBeCloseTo(EFFORT.seuil_w * (1 + EFFORT.surpuissanceFinale_ratio), 6);
-    expect(p.puissance_w[n - 80]).toBeLessThan(EFFORT.seuil_w); // bien avant la finale, il économise encore
+    expect(energieAuDessus(p, 100, 112)).toBeGreaterThan(0.5 * EFFORT.explosionMax_j);
+    expect(p.puissance_w[10]).toBeLessThan(EFFORT.seuil_w); // il économise encore ailleurs
+    expect(p.fondADepenser_j).toBeLessThan((0.25 - EFFORT.margeFondArrivee_ratio) * EFFORT.fondMax_j * 1.02); // la surpuissance coûte du fond : le budget en tient compte
+  });
+
+  it('son explosion se recharge en route : après une descente où il ne pédale pas, la seconde côte reçoit une bonne part de ce que reçoit la première', () => {
+    const pl = planifier(croyances(profil([...repete(0.09, 1.2), ...repete(-0.1, 5), ...repete(0.09, 1.2)]), { explosion: 1 })) as NonNullable<ReturnType<typeof planifier>>;
+    const n = pl.puissance_w.length;
+    const premiere = energieAuDessus(pl, 0, 6), seconde = energieAuDessus(pl, n - 6);
+    expect(premiere).toBeGreaterThan(0.5 * EFFORT.explosionMax_j);
+    expect(seconde).toBeGreaterThan(0.4 * premiere);
+  });
+
+  it('avec peu d’explosion il en dépense quand même une part (paliers de surpuissance plus petits), sans passer sous son plancher', () => {
+    const pl = planifier(croyances(profil([...repete(0, 2), ...repete(0.08, 1), ...repete(0, 2)]), { explosion: 0.12 })) as NonNullable<ReturnType<typeof planifier>>;
+    const e = energieAuDessus(pl);
+    expect(e).toBeGreaterThan(300);
+    expect(e).toBeLessThanOrEqual(0.12 * EFFORT.explosionMax_j - EFFORT.plancherExplosion_ratio * EFFORT.explosionMax_j + 50);
+  });
+
+  it('un coureur qui se surestime planifie plus haut, un qui se sous-estime plus bas (son seuil cru est celui qui compte)', () => {
+    const p0 = profil(repete(0.01, 12));
+    const avec = (seuil_w: number) => {
+      const c = croyances(p0, { fond: 1, explosion: 0 });
+      return planifier({ ...c, soi: { ...c.soi, seuilCru_w: seuil_w } }) as NonNullable<ReturnType<typeof planifier>>;
+    };
+    expect(avec(290).puissance_w[5]).toBeCloseTo(290, 6);
+    expect(avec(250).puissance_w[5]).toBeCloseTo(250, 6);
+    expect(avec(290).tempsRestant_s).toBeLessThan(avec(250).tempsRestant_s);
   });
 
   it('la lecture du plan est exacte au milieu de chaque tronçon et interpolée entre deux milieux', () => {
@@ -198,7 +255,7 @@ describe('UF 3.8 — Interpréter : ce qu’il croit de ce qui lui reste', () =>
     etage: 'percu', instant_s: 3, corps: { vitesse_m_s: 8, puissanceDelivree_w: 200, fond_ratio: 0.9, explosion_ratio: 1 },
     position: { s_m: s, d_m: 0, capRelatif_rad: 0 }, distanceArrivee_m: 10_000 - s, routeDevant: [], vent: { vitesse_m_s: 0, provenance_rad: 0 }, coureursVisibles: [],
   });
-  const memoire = (biais: number, parcours: ProfilConnu | null = p) => ({ dernierInstant_s: null, parcours, biaisReste_ratio: biais });
+  const memoire = (biais: number, parcours: ProfilConnu | null = p) => ({ dernierInstant_s: null, parcours, biaisReste_ratio: biais, appreciationForme_ratio: 0 });
 
   it('sans erreur : il croit ce qui reste, et se repère sur le parcours à l’odomètre', () => {
     const c = interpreter(percu(4_000), memoire(0)).sortie;
@@ -225,7 +282,7 @@ describe('UF 3.8 — Interpréter : ce qu’il croit de ce qui lui reste', () =>
 
 describe('UF 3.8 — Vouloir : il suit son plan', () => {
   const p = profil([...repete(0, 6), ...repete(0.07, 6)]);
-  const depart = () => memoireInitiale(1, { parcours: p, biaisReste_ratio: 0 }).vouloir;
+  const depart = () => memoireInitiale(1, { parcours: p, biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 }).vouloir;
 
   it('l’objectif est « finir selon mon plan » avec la raison du plan ; la manœuvre donne la puissance du plan, trois secondes devant lui', () => {
     const c = croyances(p, { fond: 0.4, explosion: 0, position_m: 2_000, v: 9 });
@@ -243,7 +300,7 @@ describe('UF 3.8 — Vouloir : il suit son plan', () => {
   it('il lit son plan trois secondes devant lui : à 20 m/s, 60 m plus loin (là où le plan passe du plat à la côte)', () => {
     const q = profil([...repete(0, 6), ...repete(0.07, 6)]);
     const c = croyances(q, { fond: 0.12, explosion: 0, position_m: 5_900, v: 20 });
-    const r = vouloir(c, memoireInitiale(1, { parcours: q, biaisReste_ratio: 0 }).vouloir);
+    const r = vouloir(c, memoireInitiale(1, { parcours: q, biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 }).vouloir);
     const plan = r.sortie.plan as NonNullable<typeof r.sortie.plan>;
     const visee = r.sortie.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur as number;
     expect(Math.abs(puissancePlanifiee(plan, 5_960) - puissancePlanifiee(plan, 5_900))).toBeGreaterThan(5);
@@ -290,9 +347,9 @@ describe('UF 3.8 — Vouloir : il suit son plan', () => {
 
   it('il ne reste pas planté : à moins de 3 m/s il pédale plus que son plan (même un plan à 0 W en « descente » moyenne)', () => {
     const desc = profil(repete(-0.15, 5));
-    const plan0 = vouloir(croyances(desc, { fond: 0.5, explosion: 0, v: 10 }), memoireInitiale(1, { parcours: desc, biaisReste_ratio: 0 }).vouloir);
+    const plan0 = vouloir(croyances(desc, { fond: 0.5, explosion: 0, v: 10 }), memoireInitiale(1, { parcours: desc, biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 }).vouloir);
     expect(plan0.sortie.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur).toBeLessThan(50);
-    const arret = vouloir(croyances(desc, { fond: 0.5, explosion: 0, v: 0 }), memoireInitiale(1, { parcours: desc, biaisReste_ratio: 0 }).vouloir);
+    const arret = vouloir(croyances(desc, { fond: 0.5, explosion: 0, v: 0 }), memoireInitiale(1, { parcours: desc, biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 }).vouloir);
     expect(arret.sortie.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur).toBeGreaterThan(100);
   });
 });
@@ -312,7 +369,26 @@ describe('UF 3.8 — le moteur : ce que le coureur sait au départ', () => {
     expect(mem({ profil: 'plat' })?.parcours?.pente_ratio.every((x) => x === 0)).toBe(true);
     expect(mem({ profil: 'aucune' })?.parcours).toBeNull();
     expect(mem({ biaisReste_ratio: -0.1 })?.biaisReste_ratio).toBe(-0.1);
-    expect(mem()?.biaisReste_ratio).toBe(0);
+    expect(mem(NEUTRE)?.biaisReste_ratio).toBe(0);
+  });
+
+  it('ses erreurs sont tirées au sort d’après la graine : jamais réglées de l’extérieur, bornées, propres à chacun, mêmes pour la même graine', () => {
+    const tirer = (g: number) => memoireInitiale(g, { parcours: null });
+    const graines = Array.from({ length: 40 }, (_, g) => g);
+    const m = graines.map(tirer);
+    expect(JSON.stringify(tirer(7))).toBe(JSON.stringify(tirer(7)));
+    for (const x of m) {
+      expect(Math.abs(x.interpreter.appreciationForme_ratio)).toBeLessThanOrEqual(ALEAS.appreciationFormeMax_ratio);
+      expect(Math.abs(x.interpreter.biaisReste_ratio)).toBeLessThanOrEqual(ALEAS.biaisResteMax_ratio);
+      expect(x.vouloir.penchant.irregularite_ratio).toBeGreaterThanOrEqual(0);
+      expect(x.vouloir.penchant.irregularite_ratio).toBeLessThanOrEqual(ALEAS.irregulariteMax_ratio);
+    }
+    // des deux côtés : il y a des coureurs qui se surestiment et d'autres qui se sous-estiment, de forces d'erreur variées
+    const apprec = m.map((x) => x.interpreter.appreciationForme_ratio);
+    expect(apprec.filter((a) => a > 0.02).length).toBeGreaterThan(5);
+    expect(apprec.filter((a) => a < -0.02).length).toBeGreaterThan(5);
+    expect(new Set(apprec.map((a) => a.toFixed(4))).size).toBeGreaterThan(35);
+    expect(m.map((x) => x.interpreter.biaisReste_ratio).filter((b) => b > 0).length).toBeGreaterThan(5);
   });
 
   it('par défaut le coureur planifie ; « aucune » : pas de plan, vitesse visée ; la trace porte le plan', () => {
@@ -349,7 +425,7 @@ describe('UF 3.8 — le moteur : ce que le coureur sait au départ', () => {
 describe('UF 3.8 — sur de vraies étapes : connaître le profil rend plus rapide', () => {
   interface Fin { readonly t_s: number; readonly fond: number; readonly hors: number }
   function courir(graine: number, type: 'plaine' | 'vallonne' | 'montagne', km: number, connaissance: ConnaissanceCoureur): Fin {
-    const sim = creerSimulation(graine, { capaciteJournal_n: 2, connaissance, parcours: { type, longueur_m: km * 1000 } });
+    const sim = creerSimulation(graine, { capaciteJournal_n: 2, connaissance: { ...NEUTRE, ...connaissance }, parcours: { type, longueur_m: km * 1000 } });
     const L = sim.etape.longueur_m - 5;
     let hors = 0;
     for (let n = 0; n < 900_000; n++) {
@@ -379,7 +455,7 @@ describe('UF 3.8 — sur de vraies étapes : connaître le profil rend plus rapi
   }, 300_000);
 
   it('il garde des forces avant la montée : sur 200 km de montagne la puissance réalisée est plus basse sur le plat que dans les côtes de plus de 5 %, de plus de 20 W', () => {
-    const sim = creerSimulation(1, { capaciteJournal_n: 2, parcours: { type: 'montagne', longueur_m: 200_000 } });
+    const sim = creerSimulation(1, { capaciteJournal_n: 2, connaissance: NEUTRE, parcours: { type: 'montagne', longueur_m: 200_000 } });
     const plat: number[] = [], cote: number[] = [];
     for (let n = 0; n < 40_000; n++) { // les 10 000 premières secondes
       sim.avancer(1);
@@ -393,33 +469,41 @@ describe('UF 3.8 — sur de vraies étapes : connaître le profil rend plus rapi
     expect(moyenne(cote) - moyenne(plat)).toBeGreaterThan(20);
   }, 120_000);
 
-  it('il lâche avant la fin : sur 60 km de plaine, les 2 derniers kilomètres se font au-dessus du seuil réel, son explosion est presque vidée à l’arrivée', () => {
-    const sim = creerSimulation(1, { capaciteJournal_n: 2, parcours: { type: 'plaine', longueur_m: 60_000 } });
+  it('il donne tout ce qu’il peut : sur 60 km de plaine, il sort du seuil réel en cours de route et arrive avec son explosion vidée (pas son fond : il ne tient pas plus que son seuil)', () => {
+    const sim = creerSimulation(1, { capaciteJournal_n: 2, connaissance: NEUTRE, parcours: { type: 'plaine', longueur_m: 60_000 } });
     const L = sim.etape.longueur_m - 5;
-    const fin: number[] = [], avant: number[] = [];
-    let expl = 1;
+    let audessus = 0, n = 0, expl = 1, fond = 1;
     for (;;) {
       sim.avancer(1);
       const c = sim.instantane().coureurs[0];
       if (!c) break;
-      if (c.s_m > L - 2_000) fin.push(c.puissance_w); else if (c.s_m > L - 12_000) avant.push(c.puissance_w);
-      expl = c.explosion_ratio;
+      n++; if (c.puissance_w > c.seuil_w + 5) audessus++;
+      expl = c.explosion_ratio; fond = c.fond_ratio;
       if (c.s_m >= L) break;
     }
-    expect(moyenne(fin)).toBeGreaterThan(COUREUR_TEMOIN.seuil_w + 30);
-    expect(moyenne(fin)).toBeGreaterThan(moyenne(avant) + 30);
-    expect(expl).toBeLessThan(0.3);
+    expect(audessus / n).toBeGreaterThan(0.04);
+    expect(expl).toBeLessThan(0.2);
+    expect(fond).toBeGreaterThan(0.4);
   }, 120_000);
 
-  // deux courses de 250 km : on les fait une fois chacune, dans deux tests séparés (une course de 10 s monopolise le processus du test)
+  it('les coureurs ne finissent pas tous pareil : à 150 km vallonnés, celui qui se surestime de 8 % arrive plus à bout (fond et explosion consommés), celui qui s’estime 8 % de moins avec plus de fond et plus lentement', () => {
+    const fin = (app: number) => courir(2, 'vallonne', 150, { appreciationForme_ratio: app });
+    const fort = fin(0.08), juste = fin(0), faible = fin(-0.08);
+    expect(faible.t_s).toBeGreaterThan(juste.t_s * 1.01);
+    expect(faible.fond).toBeGreaterThan(juste.fond + 0.03);
+    expect(fort.fond).toBeLessThanOrEqual(juste.fond + 0.005);
+  }, 300_000);
+
+  // deux courses de 150 km : on les fait une fois chacune, dans deux tests séparés (une course de 10 s monopolise le processus du test)
   const cache = new Map<string, Fin>();
-  const course250 = (b: number): Fin => { const k = String(b); let f = cache.get(k); if (!f) { f = courir(2, 'montagne', 250, { biaisReste_ratio: b }); cache.set(k, f); } return f; };
-  it('sur 250 km de montagne (graine 2), sans erreur d’estimation il termine sans trou ni sortie de chaussée', () => {
-    expect(Number.isFinite(course250(0).t_s)).toBe(true);
-    expect(course250(0).hors).toBe(0);
+  const course150 = (b: number): Fin => { const k = String(b); let f = cache.get(k); if (!f) { f = courir(2, 'montagne', 150, { biaisReste_ratio: b }); cache.set(k, f); } return f; };
+  it('sur 150 km de montagne (graine 2), sans erreur d’estimation il termine sans sortie de chaussée, en ayant dépensé son fond jusqu’à la marge qu’il se donne (moins de 15 % restants)', () => {
+    expect(Number.isFinite(course150(0).t_s)).toBe(true);
+    expect(course150(0).hors).toBe(0);
+    expect(course150(0).fond).toBeLessThan(0.15);
   }, 120_000);
   it('une erreur d’estimation volontaire rend la fin plus dure : croire qu’il reste 30 % de moins fait perdre plus de 3 % de temps', () => {
-    expect(course250(-0.3).t_s).toBeGreaterThan(course250(0).t_s * 1.03);
-    expect(course250(-0.3).hors).toBe(0);
+    expect(course150(-0.3).t_s).toBeGreaterThan(course150(0).t_s * 1.03);
+    expect(course150(-0.3).hors).toBe(0);
   }, 120_000);
 });

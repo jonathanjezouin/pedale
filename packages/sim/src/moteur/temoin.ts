@@ -27,8 +27,13 @@ export interface ConnaissanceCoureur {
    * « aucune » : il ne planifie pas et roule à une vitesse visée (le coureur du chantier 1).
    */
   readonly profil?: 'complete' | 'plat' | 'aucune';
-  /** Erreur sur ce qui lui reste à parcourir : −0,1 = il croit qu'il lui reste 10 % de moins. */
+  /**
+   * Ses erreurs propres. Non données : tirées au sort d'après la graine (chaque coureur se trompe à sa façon : sur ce qui lui reste, sur sa force, dans la régularité de son effort).
+   * Pour les tests et les comparaisons seulement : −0,1 = il croit qu'il lui reste 10 % de moins ; 0 partout = un coureur parfaitement juste.
+   */
   readonly biaisReste_ratio?: number;
+  readonly appreciationForme_ratio?: number;
+  readonly irregularite_ratio?: number;
 }
 
 /** La pente moyenne de chaque tronçon de l'étape (ce qu'une reconnaissance donne). */
@@ -53,7 +58,9 @@ export function creerPartieTemoin(graine: number, parcours: ParcoursTemoin = ETA
     monde,
     memoires: Object.fromEntries(monde.coureurs.map((c, i) => [c.id, memoireInitiale(graine * 31 + i, {
       parcours: profilSelon(monde.etape, connaissance.profil ?? 'complete'),
-      biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
+      ...(connaissance.biaisReste_ratio !== undefined && { biaisReste_ratio: connaissance.biaisReste_ratio }),
+      ...(connaissance.appreciationForme_ratio !== undefined && { appreciationForme_ratio: connaissance.appreciationForme_ratio }),
+      ...(connaissance.irregularite_ratio !== undefined && { irregularite_ratio: connaissance.irregularite_ratio }),
     })])),
     alea: creerAlea(graine),
     pas_s: PHYSIQUE.pasDeTemps_s,

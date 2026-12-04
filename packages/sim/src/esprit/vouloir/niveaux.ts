@@ -1,7 +1,7 @@
 import type { Cadre, Croyances, Penchant, PlanEffort, Raison, Visee, Volonte } from '../../contrats/index.ts';
 import { CONDUITE, EFFORT, LIGNE, TEMOIN, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
+import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from './conduite.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
@@ -123,7 +123,7 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
   const frein = planifierFreinage(c, ligne);
   const freine = frein.decelerationVisee_m_s2 > 0;
   const suitLePlan = plan !== null && intention.but === 'suivre_mon_plan';
-  const demandee_w = freine ? 0 : suitLePlan ? puissancePlanifiee(plan, c.resteAParcourir.position_m + EFFORT.anticipationPuissance_s * v) + TEMOIN.gainPuissance_w_par_m_s * Math.max(0, EFFORT.vitesseMiniPlan_m_s - v) : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
+  const demandee_w = freine ? 0 : suitLePlan ? puissancePlanifiee(plan, c.resteAParcourir.position_m + EFFORT.anticipationPuissance_s * v) * irregularite(c.instant_s, penchant) + TEMOIN.gainPuissance_w_par_m_s * Math.max(0, EFFORT.vitesseMiniPlan_m_s - v) : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   const tropLent = !freine && !suitLePlan && v < cible_m_s - TEMOIN.toleranceVitesse_m_s;
   const plafonne = demandee_w > visee_w;

@@ -14,12 +14,18 @@ export interface MemoireInterpreter {
   readonly parcours: ProfilConnu | null;
   /** Erreur qu'il commet sur ce qui lui reste à faire : −0,1 = il croit qu'il lui reste 10 % de distance de moins. */
   readonly biaisReste_ratio: number;
+  /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, explosion) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */
+  readonly appreciationForme_ratio: number;
 }
 
 /** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */
 export interface Penchant {
   readonly phaseLente_rad: number;
   readonly phaseRapide_rad: number;
+  /** Son effort n'est pas parfaitement régulier : il s'écarte de son plan d'au plus `irregularite_ratio`, par oscillations lentes de phases à lui. */
+  readonly irregularite_ratio: number;
+  readonly phaseEffortLente_rad: number;
+  readonly phaseEffortRapide_rad: number;
 }
 
 export interface MemoireVouloir {

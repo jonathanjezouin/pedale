@@ -17,7 +17,7 @@ const observation = (vitesse_m_s: number, reserve = 1): Observation => ({
   coureursVisibles: [{ id: 'autre', ecartDevant_m: 20, ecartLateral_m: -1, vitesse_m_s: 9 }],
 });
 const percuDe = (o: Observation): Percu => ({ ...o, etage: 'percu' });
-const memoire = memoireInitiale();
+const memoire = memoireInitiale(0, { parcours: null, biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 });
 const puissanceVisee = (v: Volontes): number =>
   v.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? NaN;
 

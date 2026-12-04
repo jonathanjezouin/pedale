@@ -1,5 +1,5 @@
 import type { Interpreter } from '../../contrats/index.ts';
-import { TEMOIN } from '../parametres.ts';
+import { EFFORT, TEMOIN } from '../parametres.ts';
 import { croireVirages } from './virages.ts';
 
 /** Étage 2. Le témoin en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
@@ -18,6 +18,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
         puissanceSoutenable_w:
           TEMOIN.puissanceSoutenableBase_w *
           (1 - TEMOIN.partReserveSurSoutenable_ratio + TEMOIN.partReserveSurSoutenable_ratio * reserve),
+        seuilCru_w: EFFORT.seuil_w * (1 + memoire.appreciationForme_ratio),
+        fondMaxCru_j: EFFORT.fondMax_j * (1 + memoire.appreciationForme_ratio),
+        explosionMaxCru_j: EFFORT.explosionMax_j * (1 + memoire.appreciationForme_ratio),
         abriEstime_ratio: 0,
       },
       resteAParcourir: {

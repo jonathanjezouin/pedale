@@ -2,6 +2,7 @@ import type {
   Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant, ProfilConnu,
   Percevoir, Percu, Pilote, Resultat, SourceDecision, TraceDecision, Volontes, Vouloir,
 } from '../contrats/index.ts';
+import { ALEAS } from '../esprit/parametres.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
 
 /** Tout ce que le moteur appelle : injecté pour pouvoir substituer, espionner ou piloter chaque morceau. */
@@ -29,23 +30,49 @@ export interface Partie {
   readonly pas_s: number;
 }
 
-/** Les phases de flânerie d'un coureur : déterministes en fonction de `graine` (0 par défaut). */
-function penchantDe(graine: number): Penchant {
-  const h = (k: number): number => { const x = Math.sin((graine + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-  return { phaseLente_rad: 2 * Math.PI * h(1), phaseRapide_rad: 2 * Math.PI * h(2) };
+/** Un tirage déterministe de la graine du coureur, dans [0, 1[ ; `k` distingue les tirages. */
+function tirage(graine: number, k: number): number {
+  const x = Math.sin((graine + 1) * 12.9898 + k * 78.233) * 43758.5453;
+  return x - Math.floor(x);
 }
 
-/** Ce que le coureur sait de lui et du parcours au départ : sa façon de flâner, le profil de l'étape qu'il a reconnu (null : il ne le connaît pas) et son erreur d'estimation. */
+/** Un tirage signé en forme de cloche (somme de trois uniformes) dans [−1, 1] : la plupart des coureurs se trompent peu, quelques-uns beaucoup. */
+function tirageSigne(graine: number, k: number): number {
+  return ((tirage(graine, k) + tirage(graine, k + 100) + tirage(graine, k + 200)) * 2) / 3 - 1;
+}
+
+/** Sa façon propre de flâner sur la chaussée et d'être irrégulier dans l'effort : déterministe en fonction de `graine` (0 par défaut). */
+function penchantDe(graine: number, irregularite_ratio?: number): Penchant {
+  return {
+    phaseLente_rad: 2 * Math.PI * tirage(graine, 1),
+    phaseRapide_rad: 2 * Math.PI * tirage(graine, 2),
+    irregularite_ratio: irregularite_ratio ?? ALEAS.irregulariteMax_ratio * Math.abs(tirageSigne(graine, 6)),
+    phaseEffortLente_rad: 2 * Math.PI * tirage(graine, 4),
+    phaseEffortRapide_rad: 2 * Math.PI * tirage(graine, 5),
+  };
+}
+
+/**
+ * Ce que le coureur sait de lui et du parcours au départ : le profil de l'étape qu'il a reconnu (null : il ne le connaît pas) et ses erreurs propres.
+ * Tout ce qui n'est pas donné est tiré au sort d'après sa graine (UF 3.8) : un coureur ne règle pas ses propres erreurs.
+ */
 export interface Connaissance {
   readonly parcours: ProfilConnu | null;
-  readonly biaisReste_ratio: number;
+  readonly biaisReste_ratio?: number;
+  readonly appreciationForme_ratio?: number;
+  readonly irregularite_ratio?: number;
 }
 
-export function memoireInitiale(graine = 0, connaissance: Connaissance = { parcours: null, biaisReste_ratio: 0 }): MemoireCoureur {
+export function memoireInitiale(graine = 0, connaissance: Connaissance = { parcours: null }): MemoireCoureur {
   return {
     percevoir: { dernierInstant_s: null },
-    interpreter: { dernierInstant_s: null, parcours: connaissance.parcours, biaisReste_ratio: connaissance.biaisReste_ratio },
-    vouloir: { penchant: penchantDe(graine), plan: null, courantes: null, evenementsPrecedents: [] },
+    interpreter: {
+      dernierInstant_s: null,
+      parcours: connaissance.parcours,
+      biaisReste_ratio: connaissance.biaisReste_ratio ?? ALEAS.biaisResteMax_ratio * tirageSigne(graine, 7),
+      appreciationForme_ratio: connaissance.appreciationForme_ratio ?? ALEAS.appreciationFormeMax_ratio * tirageSigne(graine, 8),
+    },
+    vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null },
   };
 }
