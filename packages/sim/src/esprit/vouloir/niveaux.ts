@@ -25,8 +25,8 @@ function explicationPlan(plan: PlanEffort): Raison {
   return {
     code: 'plan_effort',
     explication: plan.prixDuFond_ratio === 0
-      ? `Je connais le parcours : mon fond ne me limite pas, je compte rouler à mon seuil et finir en ${min} min.`
-      : `Je connais le parcours : je dois économiser mon fond, je compte y mettre ${min} min en donnant plus dans les côtes et moins ailleurs.`,
+      ? `Je connais le parcours : je mets mon effort là où il rapporte, plus fort dans les côtes, je récupère dans les descentes ; mon fond ne me limite pas. Je compte finir en ${min} min.`
+      : `Je connais le parcours : je mets mon effort là où il rapporte, plus fort dans les côtes, je récupère dans les descentes, et je dois économiser mon fond. Je compte finir en ${min} min.`,
   };
 }
 
@@ -123,7 +123,7 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
   const frein = planifierFreinage(c, ligne);
   const freine = frein.decelerationVisee_m_s2 > 0;
   const suitLePlan = plan !== null && intention.but === 'suivre_mon_plan';
-  const demandee_w = freine ? 0 : suitLePlan ? puissancePlanifiee(plan, c.resteAParcourir.position_m + EFFORT.anticipationPuissance_s * v) * irregularite(c.instant_s, penchant) + TEMOIN.gainPuissance_w_par_m_s * Math.max(0, EFFORT.vitesseMiniPlan_m_s - v) : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
+  const demandee_w = freine ? 0 : suitLePlan ? puissancePlanifiee(plan, c.resteAParcourir.position_m + EFFORT.anticipationPuissance_s * v) * irregularite(c.instant_s, penchant) + TEMOIN.gainPuissance_w_par_m_s * Math.max(0, Math.min(EFFORT.vitesseMiniPlan_m_s, EFFORT.partVitessePlan_ratio * vitessePlanifiee(plan, c.resteAParcourir.position_m)) - v) : TEMOIN.puissanceEntretien_w + TEMOIN.gainPuissance_w_par_m_s * (cible_m_s - v);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   const tropLent = !freine && !suitLePlan && v < cible_m_s - TEMOIN.toleranceVitesse_m_s;
   const plafonne = demandee_w > visee_w;

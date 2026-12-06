@@ -59,7 +59,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   for (const d of DIRECTIONS_VENT) selDirection.append(new Option(d.nom, d.cle));
   const selLigne = el('select'); selLigne.title = 'La ligne que suit le coureur sur la chaussée (le changement agit tout de suite). « Le coureur choisit » : il décide lui-même de sa ligne et de son freinage, seule la puissance reste la vôtre.';
   for (const l of LIGNES_BANC) selLigne.append(new Option(NOMS_LIGNE[l], l));
-  const selEffort = el('select'); selEffort.title = 'Qui règle la puissance. « Le coureur optimise » : il connaît le profil de l\'étape, fait son plan pour arriver au plus vite et le suit, avec ses propres erreurs (seulement avec la ligne « Le coureur choisit »).';
+  const selEffort = el('select'); selEffort.title = 'Qui règle la puissance. « Le coureur optimise » : il connaît le profil de l\'étape, fait son plan pour arriver au plus vite (effort là où il rapporte : en côte ; récupération en descente) et le suit (seulement avec la ligne « Le coureur choisit »).';
   selEffort.append(new Option('Le coureur optimise', 'coureur'), new Option('Réglée à la main', 'main'));
   const bNouvel = el('button', undefined, 'Nouvel essai'); bNouvel.type = 'submit'; bNouvel.title = 'Repart du départ avec ces réglages (Entrée)';
   form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), champ('Ligne', selLigne), champ('Puissance', selEffort), bNouvel);

@@ -27,7 +27,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   // Son plan d'effort est refait avec son objectif : à chaque réévaluation de celui-ci (toutes les 30 s, ou sur déclencheur), et gardé entre-temps.
   let plan = memoire.plan;
   const objectifEtPlan = (cause_: string, impossibilite: Raison | null): Volonte => {
-    plan = planifier(croyances);
+    plan = planifier(croyances, plan);
     return evaluerObjectif(croyances, cause_, impossibilite, plan);
   };
 

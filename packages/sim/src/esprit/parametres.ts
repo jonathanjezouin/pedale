@@ -74,31 +74,32 @@ export const EFFORT = {
   intensiteReference_ratio: 0.7, // intensité d'un régime d'étape : un joule y pèse 1
   exposant: 2, // à partir de là, un joule pèse (I / I_réf)^2
   explosionMax_j: 18_000, // ce qu'il croit pouvoir dépenser au-dessus de son seuil
-  surpuissanceMax_ratio: 0.3, // au-dessus de son seuil il va jusqu'à +30 % (explosion) : il en dépense là où ça rapporte le plus, et tout avant la ligne...
-  puissanceMiniSurpuissance_w: 60, // sous 60 W il est en roue libre : sa surpuissance se dépense sur les tronçons où il pédale vraiment
-  rendementRechargeExplosion_ratio: 0.2, // ... en comptant que son explosion se recharge quand il roule sous son seuil (son idée de la recharge, voir `EXPLOSION` du monde)
-  plancherExplosion_ratio: 0.05, // il ne compte pas descendre sous 5 % d'explosion avant la ligne : il se croit à bout, et il ne s'estime pas à ce point près
-  candidatsRefuses_n: 40, // il cesse de chercher où dépenser son explosion après 40 tronçons de suite où elle ne passe pas
-  margeFondArrivee_ratio: 0.08, // ... et il vise à arriver avec 8 % de fond : il ne s'estime pas à ce point près, et sous 5 % il se croit à bout (voir VOULOIR.seuilReserveVide_ratio)
+  surpuissanceMax_ratio: 0.4, // au-dessus de son seuil il envisage jusqu'à +40 % (son explosion le permet sur une côte courte)...
+  pasSurpuissance_ratio: 0.05, // ... par pas de 5 % de son seuil
+  rendementRechargeExplosion_ratio: 0.2, // son idée de la recharge de l'explosion sous le seuil (même forme que `EXPLOSION` du monde)
+  plancherExplosion_ratio: 0.03, // il ne compte pas descendre sous 3 % d'explosion : c'est son « vide »
+  niveauxExplosion_n: 31, // finesse de son raisonnement sur son explosion (31 niveaux de son plancher à plein)
+  margeFondArrivee_ratio: 0.08, // il vise à arriver avec 8 % de fond : il ne s'estime pas à ce point près, et sous 5 % il se croit à bout (voir VOULOIR.seuilReserveVide_ratio)
+  toleranceFond_ratio: 0.03, // son plan dépense ce qu'il a de fond à 3 % près (il le refait toutes les 30 s)
+  prixFondMini_s_par_j: 1e-6, // en deçà, le prix de son fond est nul
+  appelsPrixFond_n: 10, // au plus 10 optimisations pour trouver le prix de son fond
   vitesseMaxPlan_m_s: 18, // il ne compte pas rouler plus vite en descente (virages, prudence)
-  pasPuissance_w: 5, // finesse de son choix de puissance
+  pasPuissance_w: 10, // finesse de son choix de puissance sous le seuil
   pasTroncon_m: 200, // finesse du plan
   cadencePlan_s: 30, // il refait son plan toutes les 30 s avec ce qu'il ressent
   margePlan_ratio: 1.08, // son cadre laisse 8 % au-dessus de la puissance la plus haute de son plan (de quoi absorber l'irrégularité de son effort, voir `ALEAS`)
   horizonCadre_m: 3_000, // le cadre de son intention couvre ce qu'il prévoit sur les 3 km qui viennent
   vitesseMiniPlan_m_s: 3, // sous 3 m/s (11 km/h) il pédale plus que son plan : il ne reste pas planté sur une bosse parce que son plan, moyenné sur le tronçon, annonce une descente
+  partVitessePlan_ratio: 0.8, // ... mais seulement s'il roule à moins de 80 % de la vitesse que son plan prévoit ici : dans une côte raide, son plan prévoit lui-même moins de 3 m/s
   anticipationPuissance_s: 3, // il lit son plan 3 s devant lui (le temps que la jambe réponde)
 } as const;
 
 /**
- * Ce qui diffère d'un coureur à l'autre, tiré au sort au départ d'après sa graine (UF 3.8) : jamais réglé de l'extérieur.
- * Chacun se trompe à sa façon sur lui-même (certains se croient plus forts qu'ils ne sont et se crament, d'autres s'estiment trop peu et finissent frais),
- * sur ce qui lui reste, et son effort n'est pas parfaitement régulier. Ce sont des amplitudes MAXIMALES ; chaque coureur en tire une part, signée.
+ * Imperfections du coureur (UF 3.8 : branchées, mais NULLES par défaut). Décision du propriétaire : le comportement de référence est celui d'un coureur parfaitement
+ * juste ; les erreurs de jugement (sur sa forme, sur le reste) et l'irrégularité de l'effort viendront avec les profils (chantier 6) et le brouillard (chantier 7).
+ * Elles se donnent par `Connaissance` (moteur) ; ces périodes règlent seulement la forme de l'irrégularité.
  */
 export const ALEAS = {
-  appreciationFormeMax_ratio: 0.08, // il se croit 8 % plus fort (ou faible) que son modèle de lui : seuil, fond et explosion à l'avenant
-  biaisResteMax_ratio: 0.06, // il se trompe d'au plus 6 % sur ce qui lui reste à parcourir
-  irregulariteMax_ratio: 0.06, // son effort s'écarte de son plan d'au plus 6 % (oscillations lentes, tantôt trop fort, tantôt trop faible)
   periodeEffortLente_s: 410,
   periodeEffortRapide_s: 170,
   partEffortRapide: 0.4,
