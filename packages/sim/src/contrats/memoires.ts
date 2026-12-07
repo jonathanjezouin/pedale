@@ -1,4 +1,5 @@
 import type { ProfilConnu } from './commun.ts';
+import type { RouteConnue } from './croyances.ts';
 import type { PlanEffort, Volontes } from './volontes.ts';
 
 // Un bloc de mémoire par étage (décision Q5, architecture.md §8). Passé en entrée, rendu en sortie.
@@ -14,6 +15,8 @@ export interface MemoireInterpreter {
   readonly parcours: ProfilConnu | null;
   /** S'il ne connaît pas le parcours : celui qu'il se figure (plat jusqu'à l'arrivée), fixé à sa première lecture ; null s'il connaît le parcours ou avant sa première lecture. */
   readonly parcoursCru: ProfilConnu | null;
+  /** La route qu'il a en tête autour de lui, mise à jour à chaque lecture (null avant la première). */
+  readonly routeConnue: RouteConnue | null;
   /** Erreur qu'il commet sur ce qui lui reste à faire : −0,1 = il croit qu'il lui reste 10 % de distance de moins. */
   readonly biaisReste_ratio: number;
   /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, explosion) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */

@@ -24,6 +24,7 @@ const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, explosion = 1 }: Cas)
   },
   resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1), profil: MONTEE, position_m: DEPART_M, finCrue_m: DEPART_M + reste },
   routeDevant: [],
+  routeConnue: { pas_m: 5, debut_m: 0, courbure_rad_m: [], demiChaussee_m: [], ecartLecture_m: [] },
   virages: [],
   autres: [],
 });

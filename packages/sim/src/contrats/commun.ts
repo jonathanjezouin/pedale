@@ -48,8 +48,6 @@ export interface EchantillonRoute {
   readonly courbure_rad_m: number;
   readonly demiLargeurGauche_m: number;
   readonly demiLargeurDroite_m: number;
-  /** Décalage latéral de chacune des trois lignes à cet endroit (positif à gauche, 0 pour la médiane) : ce que le coureur voit de la route. */
-  readonly lignes: Readonly<Record<NomLigne, number>>;
 }
 
 /**

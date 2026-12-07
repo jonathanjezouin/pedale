@@ -19,6 +19,10 @@ export const VOULOIR = {
 /** Ce que le coureur pense de la route devant (UF 3.7) : à partir de quelle courbure il y voit un virage. */
 export const INTERPRETATION = {
   courbureVirage_par_m: 1 / 400, // un rayon de 400 m ou moins est un virage
+  // La route qu'il a en tête (UF 3b.3) : un point tous les 5 m (la ligne change de côté sur plusieurs dizaines de mètres), et il se souvient de 250 m
+  // derrière lui (sa ligne d'ici dépend du virage qu'il vient de commencer).
+  pasRouteConnue_m: 5,
+  routeRetenueDerriere_m: 250,
 } as const;
 
 /**
@@ -35,6 +39,25 @@ export const CONDUITE = {
   freinageMaxCorps_m_s2: 4.9, // ce qu'il croit que ses freins donnent à fond (0,5 g)
   decelerationNegligeable_m_s2: 0.05, // en dessous, il ne touche pas aux freins
   vitesseMaxCroyance_m_s: 25, // il ne se croit jamais capable de rouler plus vite
+} as const;
+
+/**
+ * Comment il trace sa ligne sur la route qu'il a en tête (UF 3b.3). Même méthode que les lignes de l'étape (UF 3.5) : une cible (extérieur à l'entrée,
+ * intérieur au milieu, extérieur à la sortie) lissée par un noyau gaussien dont l'échelle tient les bornes de pente et de courbure du décalage.
+ * Ce sont SES réglages : l'échelle est fixe (calculée pour la chaussée la plus large qu'il connaisse), sans rien lire de l'étape entière.
+ */
+export const TRACE = {
+  amplitudeMax_m: 2.75, // il ne s'écarte jamais de plus de 2,75 m de l'axe (chaussée de 7 m moins sa marge au bord) : l'échelle du lissage en découle
+  penteMax_ratio: 0.05, // |d′| ≤ 5 cm par mètre : 1 m/s de vitesse latérale à 20 m/s
+  courbureDecalageMax_par_m: 0.003, // |d″| ≤ 0,003 m⁻¹ : 1,2 m/s² d'accélération latérale du décalage à 20 m/s
+  courbureNegligeable_par_m: 1 / 3000, // en deçà (rayon > 3 km), le virage est une droite
+  courbureComplete_par_m: 1 / 300, // au-delà (rayon < 300 m), toute l'amplitude ; entre les deux, proportionnellement
+  anticipation_ratio: 0.1, // il se place à l'extérieur sur 10 % de la longueur du virage avant l'entrée et après la sortie...
+  anticipationMax_m: 80, // ... au plus 80 m
+  exterieurEntree_ratio: 0.05, // à l'extérieur jusqu'à 5 % du virage, à l'intérieur dès 20 % (et jusqu'à 80 %)
+  apex_ratio: 0.2,
+  securiteEchelle_ratio: 1.05, // marge sur l'échelle du lissage (noyau tronqué et échantillonné)
+  noyauEcartsTypes: 4, // le noyau est tronqué à ± 4 écarts types
 } as const;
 
 /** Choix de la ligne par le coureur (UF 3.7) : la ligne de course dans un virage marqué, la médiane sinon. */

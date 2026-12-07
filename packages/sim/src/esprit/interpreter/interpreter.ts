@@ -1,5 +1,6 @@
 import type { Interpreter, ProfilConnu } from '../../contrats/index.ts';
 import { EFFORT } from '../parametres.ts';
+import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
 
 /** Un parcours qu'il ne connaît pas, il le croit plat : de là où il est jusqu'à l'arrivée, par tronçons de son plan. */
@@ -16,6 +17,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
   const parcours = reconnu ?? memoire.parcoursCru ?? parcoursCruPlat(percu.position.s_m, percu.distanceArrivee_m);
   // Ce qui lui reste, tel qu'il le croit : la vraie distance, déformée par son erreur d'estimation. Il se repère sur le parcours à l'odomètre (juste).
   const resteCru_m = percu.distanceArrivee_m * (1 + memoire.biaisReste_ratio);
+  const routeConnue = retenirRoute(memoire.routeConnue, percu);
   return {
     sortie: {
       etage: 'croyances',
@@ -37,6 +39,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         finCrue_m: percu.position.s_m + resteCru_m,
       },
       routeDevant: percu.routeDevant,
+      routeConnue,
       virages: croireVirages(percu.routeDevant),
       autres: percu.coureursVisibles.map((c) => ({
         id: c.id,
@@ -46,7 +49,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         fatigueEstimee_ratio: 0,
       })),
     },
-    memoire: { ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null },
+    memoire: { ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [
       { code: 'croyances_directes', explication: 'Mes croyances reprennent simplement ce que je perçois.' },

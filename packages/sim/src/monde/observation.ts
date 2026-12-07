@@ -31,12 +31,7 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
         // Route symétrique autour de l'axe ; la chaussée seule (l'accotement n'est pas une route).
         demiLargeurGauche_m: r.largeurChaussee_m / 2,
         demiLargeurDroite_m: r.largeurChaussee_m / 2,
-        // Ce que le coureur voit des trois lignes (UF 3.7) : la médiane est l'axe.
-        lignes: {
-          exterieure: monde.etape.trajectoire('exterieure').decalage(s_m),
-          mediane: 0,
-          course: monde.etape.trajectoire('course').decalage(s_m),
-        },
+        // Pas de ligne : le coureur trace la sienne sur ce qu'il voit (UF 3b.3). Les lignes de l'étape servent à l'affichage et de référence aux tests.
       };
     });
 

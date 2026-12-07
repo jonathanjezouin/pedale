@@ -58,6 +58,7 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       dernierInstant_s: null,
       parcours: null,
       parcoursCru: null,
+      routeConnue: null,
       biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
       appreciationForme_ratio: connaissance.appreciationForme_ratio ?? 0,
     },

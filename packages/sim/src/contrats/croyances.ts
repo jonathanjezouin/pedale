@@ -49,6 +49,21 @@ export interface CroyanceVirage {
   readonly angleVu_rad: number;
 }
 
+/**
+ * La route qu'il a en tête autour de lui (UF 3b.3) : ce qu'il voit devant et ce dont il se souvient derrière, un point tous les `pas_m` mètres,
+ * depuis `debut_m` (abscisse depuis le départ) jusqu'au plus loin qu'il voit. C'est sur elle qu'il trace sa ligne.
+ */
+export interface RouteConnue {
+  readonly pas_m: number;
+  readonly debut_m: number;
+  /** Courbure de l'axe en chaque point (positive vers la gauche) ; 0 avant le départ. */
+  readonly courbure_rad_m: readonly number[];
+  /** Demi-largeur de la chaussée en chaque point (la plus étroite des deux moitiés). */
+  readonly demiChaussee_m: readonly number[];
+  /** Écart entre le point et l'endroit de la route où il l'a lu (il garde la lecture la plus juste) ; Infinity : point qu'il n'a pas lu, qu'il se figure entre ses voisins. */
+  readonly ecartLecture_m: readonly number[];
+}
+
 /** Sortie d'INTERPRÉTER : ce que le coureur en conclut. */
 export interface Croyances {
   readonly etage: 'croyances';
@@ -56,6 +71,8 @@ export interface Croyances {
   readonly soi: CroyancesSoi;
   readonly resteAParcourir: CroyancesReste;
   readonly routeDevant: readonly EchantillonRoute[];
+  /** La route qu'il a en tête autour de lui (vue devant, retenue derrière) : de quoi tracer sa ligne (UF 3b.3). */
+  readonly routeConnue: RouteConnue;
   /** Les virages marqués qu'il voit devant (du plus proche au plus lointain). */
   readonly virages: readonly CroyanceVirage[];
   readonly autres: readonly CroyanceAutre[];

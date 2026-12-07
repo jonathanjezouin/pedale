@@ -43,19 +43,6 @@ export function flanerie(c: Croyances, penchant: Penchant): number {
   return LIGNE.flanerieAmplitude_m * ((1 - LIGNE.flaneriePartRapide) * lente + LIGNE.flaneriePartRapide * rapide);
 }
 
-/** Décalage d'une ligne à `devant_m` devant, lu par interpolation entre les points de la route qu'il voit. */
-export function decalageDeLaLigne(route: readonly EchantillonRoute[], ligne: NomLigne, devant_m: number): number {
-  if (ligne === 'mediane' || route.length === 0) return 0;
-  const premier = route[0] as EchantillonRoute, dernier = route[route.length - 1] as EchantillonRoute;
-  if (devant_m <= premier.devant_m) return premier.lignes[ligne];
-  if (devant_m >= dernier.devant_m) return dernier.lignes[ligne];
-  let i = 0;
-  while (i + 1 < route.length && (route[i + 1] as EchantillonRoute).devant_m < devant_m) i++;
-  const a = route[i] as EchantillonRoute, b = route[i + 1] as EchantillonRoute;
-  const u = (devant_m - a.devant_m) / (b.devant_m - a.devant_m);
-  return a.lignes[ligne] * (1 - u) + b.lignes[ligne] * u;
-}
-
 export interface PlanFreinage {
   /** Vitesse la plus haute qu'il se permet maintenant, pour pouvoir ralentir à temps jusqu'à tout ce qu'il voit devant (Infinity : rien ne l'y oblige). */
   readonly vitessePermise_m_s: number;
@@ -66,16 +53,16 @@ export interface PlanFreinage {
 }
 
 /**
- * Anticipation d'un virage. En chaque point de la route devant lui, il estime la vitesse sûre sur son rayon (à son décalage prévu sur la ligne choisie),
+ * Anticipation d'un virage. En chaque point de la route devant lui, il estime la vitesse sûre sur son rayon (à son décalage prévu sur sa ligne, `decalage(devant_m)`),
  * puis la plus haute vitesse qu'il peut avoir maintenant pour ralentir sans à-coup jusque-là : √(v_sûre² + 2·a·distance). Il tient à cette enveloppe en freinant
  * dès qu'il s'en approche, et plus fort s'il la dépasse. Chaque point compte pour ses voisins (le virage peut commencer entre deux points) et sa distance
  * est celle du point précédent : il reste du côté prudent.
  */
-export function planifierFreinage(c: Croyances, ligne: NomLigne): PlanFreinage {
+export function planifierFreinage(c: Croyances, decalage: (devant_m: number) => number): PlanFreinage {
   const route = c.routeDevant;
   const n = route.length;
   const courbureEff = route.map((p) => {
-    const k = p.courbure_rad_m, d = p.lignes[ligne];
+    const k = p.courbure_rad_m, d = decalage(p.devant_m);
     return Math.abs(k) / Math.max(1 - k * d, 0.05);
   });
   let permise = Infinity;

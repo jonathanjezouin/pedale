@@ -2,7 +2,8 @@ import type { Cadre, Croyances, Penchant, PlanEffort, Raison, Visee, Volonte } f
 import { CONDUITE, EFFORT, LIGNE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
-import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from './conduite.ts';
+import { choisirLigne, flanerie, planifierFreinage } from './conduite.ts';
+import { tracerLigne } from './ligne.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -131,7 +132,10 @@ function puissanceDuPlan(c: Croyances, plan: PlanEffort, penchant: Penchant): nu
 export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null): Volonte {
   const v = c.soi.vitesse_m_s;
   const { ligne, raison: raisonLigne } = choisirLigne(c);
-  const frein = planifierFreinage(c, ligne);
+  // Sa ligne, tracée par lui sur la route qu'il a en tête (UF 3b.3) ; la médiane est l'axe.
+  const ici_m = c.resteAParcourir.position_m;
+  const surLaLigne = tracerLigne(c.routeConnue, ligne);
+  const frein = planifierFreinage(c, (devant_m) => surLaLigne(ici_m + devant_m));
   const freine = frein.decelerationVisee_m_s2 > 0;
   const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
@@ -155,7 +159,7 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
   const devant_m = Math.max(LIGNE.anticipationLateraleMini_m, LIGNE.anticipationLaterale_s * v);
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
-    { grandeur: 'positionLateraleVisee_m', valeur: borner(ligne === 'mediane' ? flanerie(c, penchant) : decalageDeLaLigne(c.routeDevant, ligne, devant_m), 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'positionLateraleVisee_m', valeur: borner(ligne === 'mediane' ? flanerie(c, penchant) : surLaLigne(ici_m + devant_m), 'positionLateraleVisee_m', intention.cadre) },
     { grandeur: 'decelerationVisee_m_s2', valeur: frein.decelerationVisee_m_s2 },
   ];
   // Impossibilité réelle : son plan veut sortir du seuil, son cadre le lui permet, mais il croit son explosion vide (à son plancher) : il ne peut pas tenir ce qu'il veut.

@@ -91,7 +91,7 @@ describe('UF 3.1 — l’Observation lit la route devant le coureur', () => {
     const obs = observer(creerMonde(creerEtape(1, 'montagne', L)), 'coureur');
     expect(Object.keys(obs).sort()).toEqual(['coureursVisibles', 'corps', 'distanceArrivee_m', 'etage', 'instant_s', 'parcoursReconnu', 'position', 'routeDevant', 'vent'].sort());
     for (const e of obs.routeDevant) {
-      expect(Object.keys(e).sort()).toEqual(['courbure_rad_m', 'demiLargeurDroite_m', 'demiLargeurGauche_m', 'devant_m', 'lignes', 'pente_ratio']);
+      expect(Object.keys(e).sort()).toEqual(['courbure_rad_m', 'demiLargeurDroite_m', 'demiLargeurGauche_m', 'devant_m', 'pente_ratio']);
     }
   });
 });
