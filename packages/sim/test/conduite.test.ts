@@ -3,7 +3,7 @@ import type { Croyances, CroyanceVirage, EchantillonRoute, MemoireVouloir, NomLi
 import { dansLeCadre, vouloir, agir } from '../src/esprit/index.ts';
 import { croireVirages } from '../src/esprit/interpreter/virages.ts';
 import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from '../src/esprit/vouloir/conduite.ts';
-import { CONDUITE, INTERPRETATION, LIGNE } from '../src/esprit/parametres.ts';
+import { CONDUITE, EFFORT, INTERPRETATION, LIGNE } from '../src/esprit/parametres.ts';
 import {
   VIRAGE, creerLargeur, creerMonde, creerRoute, creerRoute2D, observer, vitesseSecurite_m_s, type Etape, type SegmentRoute,
 } from '../src/monde/index.ts';
@@ -301,8 +301,10 @@ describe('UF 3.7 — Vouloir : il prépare ses virages et freine de lui-même', 
     const raison = v.manoeuvre.raisons.find((x) => x.code === 'freinage_virage');
     expect(raison?.explication).toMatch(/Je freine à/);
     expect(raison?.explication).toMatch(/rayon 20 m/);
-    // et sans virage : il pédale, ne freine pas
-    const libre = vouloir(croyances(10, droite), memoireInitiale().vouloir).sortie;
+    // et sans virage, avec un plan (étape crue plate) : il pédale, ne freine pas
+    const avecPlan = croyances(10, droite);
+    const plat = { longueur_m: 10_000, pas_m: EFFORT.pasTroncon_m, pente_ratio: new Array(Math.ceil(10_000 / EFFORT.pasTroncon_m)).fill(0) };
+    const libre = vouloir({ ...avecPlan, resteAParcourir: { ...avecPlan.resteAParcourir, profil: plat } }, memoireInitiale().vouloir).sortie;
     expect(viseeDe(libre, 'decelerationVisee_m_s2')).toBe(0);
     expect(viseeDe(libre, 'puissanceVisee_w')).toBeGreaterThan(100);
     expect(libre.manoeuvre.raisons.some((x) => x.code === 'freinage_virage')).toBe(false);
