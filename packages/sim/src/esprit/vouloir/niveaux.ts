@@ -32,7 +32,7 @@ function explicationPlan(plan: PlanEffort): Raison {
 }
 
 /** Niveau 1 : objectif de l'étape. Réévalué avec son plan (toutes les 30 s), sur déclencheur ou sur impossibilité remontée. */
-export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Raison | null, plan: PlanEffort | null = null): Volonte {
+export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Raison | null, plan: PlanEffort | null = null, decalagePlan_ratio = 0): Volonte {
   const seuil_w = c.soi.seuilCru_w;
   const enForce = c.resteAParcourir.distance_m < VOULOIR.seuilFinProche_m;
   const [but, ratio, raison, declencheurs]: [string, number, Raison, string[]] = impossibilite
@@ -55,7 +55,8 @@ export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Rais
     raisons: [raisonDeCause(cause), raison],
     visees: [],
     cadre: [{ grandeur: 'puissanceVisee_w', min: 0, max: Math.max(seuil_w * ratio, planMax_w) }],
-    echeance_s: plan ? c.instant_s + EFFORT.cadencePlan_s : null,
+    // son premier plan est refait après (1 + décalage) cadences : dans un peloton, chacun à son rythme (UF 3b.5)
+    echeance_s: plan ? c.instant_s + EFFORT.cadencePlan_s * (cause === 'premiere_evaluation' ? 1 + decalagePlan_ratio : 1) : null,
     declencheurs,
     impossibilite: null,
   };

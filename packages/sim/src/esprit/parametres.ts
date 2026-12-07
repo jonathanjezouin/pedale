@@ -101,6 +101,7 @@ export const EFFORT = {
   toleranceFond_ratio: 0.03, // son plan dépense ce qu'il a de fond à 3 % près (il le refait toutes les 30 s)
   prixFondMini_s_par_j: 1e-6, // en deçà, le prix de son fond est nul
   appelsPrixFond_n: 10, // au plus 10 optimisations pour trouver le prix de son fond
+  pasPrixFond_ratio: 0.05, // il pense son prix du fond par crans de 5 % (UF 3b.5 : d'un plan à l'autre, il retrouve des prix déjà calculés)
   vitesseMaxPlan_m_s: 18, // il ne compte pas rouler plus vite en descente (virages, prudence)
   pasPuissance_w: 10, // finesse de son choix de puissance sous le seuil
   pasTroncon_m: 200, // finesse du plan
@@ -111,6 +112,8 @@ export const EFFORT = {
   gainRelance_w_par_m_s: 60, // ... de 60 W par m/s qui lui manque
   partVitessePlan_ratio: 0.8, // ... mais seulement s'il roule à moins de 80 % de la vitesse que son plan prévoit ici : dans une côte raide, son plan prévoit lui-même moins de 3 m/s
   anticipationPuissance_s: 3, // il lit son plan 3 s devant lui (le temps que la jambe réponde)
+  grillesGardees_n: 4, // il garde en tête le calcul de son plan pour 4 étapes (ou arrivées crues) au plus...
+  prixGardes_n: 16, // ... et, pour chacune, pour les 16 derniers prix du fond essayés (UF 3b.5)
 } as const;
 
 /**

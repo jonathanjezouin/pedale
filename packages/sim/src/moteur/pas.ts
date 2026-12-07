@@ -29,7 +29,7 @@ export interface Partie {
  * Sa façon propre de flâner sur la chaussée et d'être irrégulier dans l'effort : des phases tirées du générateur seedé (`creerAlea`), à partir de sa graine
  * (même graine, même coureur). L'irrégularité est nulle par défaut.
  */
-function penchantDe(graine: number, irregularite_ratio?: number): Penchant {
+function penchantDe(graine: number, irregularite_ratio?: number, decalagePlan_ratio?: number): Penchant {
   const alea = creerAlea(graine);
   const phase = (): number => 2 * Math.PI * alea.suivant();
   return {
@@ -38,6 +38,7 @@ function penchantDe(graine: number, irregularite_ratio?: number): Penchant {
     irregularite_ratio: irregularite_ratio ?? 0,
     phaseEffortLente_rad: phase(),
     phaseEffortRapide_rad: phase(),
+    decalagePlan_ratio: decalagePlan_ratio ?? 0,
   };
 }
 
@@ -49,6 +50,8 @@ export interface Connaissance {
   readonly biaisReste_ratio?: number;
   readonly appreciationForme_ratio?: number;
   readonly irregularite_ratio?: number;
+  /** Son rythme pour refaire son plan, en part de la cadence (voir `Penchant`) : donné par le moteur selon son rang, pour étaler les plans d'un peloton. */
+  readonly decalagePlan_ratio?: number;
 }
 
 export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): MemoireCoureur {
@@ -62,7 +65,7 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
       appreciationForme_ratio: connaissance.appreciationForme_ratio ?? 0,
     },
-    vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
+    vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio, connaissance.decalagePlan_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null },
   };
 }

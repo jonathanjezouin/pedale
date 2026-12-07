@@ -32,16 +32,18 @@ export interface ConnaissanceCoureur {
   readonly irregularite_ratio?: number;
 }
 
-/** Partie de départ : le coureur, au départ d'une étape générée avec la même graine (UF 3.1). */
-export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}): Partie {
+/** Partie de départ : le coureur (ou `nombre` coureurs identiques, UF 3b.5), au départ d'une étape générée avec la même graine (UF 3.1). */
+export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}, nombre = 1): Partie {
   // La reconnaissance du profil est un fait du monde : il l'expose ensuite au coureur dans l'Observation (UF 3b.2).
-  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent, (connaissance.profil ?? 'complete') === 'complete');
+  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent, (connaissance.profil ?? 'complete') === 'complete', nombre);
   return {
     monde,
     memoires: Object.fromEntries(monde.coureurs.map((c, i) => [c.id, memoireInitiale(graine * 31 + i, {
       ...(connaissance.biaisReste_ratio !== undefined && { biaisReste_ratio: connaissance.biaisReste_ratio }),
       ...(connaissance.appreciationForme_ratio !== undefined && { appreciationForme_ratio: connaissance.appreciationForme_ratio }),
       ...(connaissance.irregularite_ratio !== undefined && { irregularite_ratio: connaissance.irregularite_ratio }),
+      // chacun son rythme pour refaire son plan : les coureurs d'un peloton ne le refont pas tous au même pas (UF 3b.5)
+      decalagePlan_ratio: i / monde.coureurs.length,
     })])),
     alea: creerAlea(graine),
     pas_s: PHYSIQUE.pasDeTemps_s,

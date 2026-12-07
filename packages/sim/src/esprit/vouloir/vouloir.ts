@@ -28,7 +28,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   let plan = memoire.plan;
   const objectifEtPlan = (cause_: string, impossibilite: Raison | null): Volonte => {
     plan = planifier(croyances, plan);
-    return evaluerObjectif(croyances, cause_, impossibilite, plan);
+    return evaluerObjectif(croyances, cause_, impossibilite, plan, memoire.penchant.decalagePlan_ratio);
   };
 
   // 1. De haut en bas

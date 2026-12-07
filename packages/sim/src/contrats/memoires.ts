@@ -31,6 +31,11 @@ export interface Penchant {
   readonly irregularite_ratio: number;
   readonly phaseEffortLente_rad: number;
   readonly phaseEffortRapide_rad: number;
+  /**
+   * Son rythme à lui pour refaire son plan, en part de la cadence (0 ≤ x < 1) : son premier plan est refait après (1 + x) cadences, puis à chaque cadence.
+   * Dans un peloton, les coureurs ne refont pas tous leur plan au même pas (UF 3b.5). 0 pour un coureur seul.
+   */
+  readonly decalagePlan_ratio: number;
 }
 
 export interface MemoireVouloir {

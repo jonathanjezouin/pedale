@@ -25,7 +25,16 @@ export function intersecter(a: Cadre, b: Cadre): Cadre {
   });
 }
 
-export const memeCadre = (a: Cadre, b: Cadre): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Même borne au sens de leur écriture : un nombre non fini vaut « pas de borne » (null), comme en JSON. */
+const memeBorne = (x: number | null, y: number | null): boolean =>
+  x === y || ((x === null || !Number.isFinite(x)) && (y === null || !Number.isFinite(y)));
+
+/** Deux cadres identiques : mêmes grandeurs, dans le même ordre, mêmes bornes (comparés champ par champ ; c'est appelé à chaque pas). */
+export const memeCadre = (a: Cadre, b: Cadre): boolean =>
+  a.length === b.length && a.every((x, i) => {
+    const y = b[i] as Borne;
+    return x.grandeur === y.grandeur && memeBorne(x.min, y.min) && memeBorne(x.max, y.max);
+  });
 
 /**
  * Vrai si la volonté respecte le cadre reçu : chacune de ses visées est dans les bornes,

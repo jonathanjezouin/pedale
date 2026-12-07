@@ -72,7 +72,7 @@ describe('mémoire de la trace bornée', () => {
     expect(sim.journal.totalEnregistre_n()).toBe(100_000);
     expect(sim.journal.lire('coureur', 0)?.instant_s).toBeCloseTo((100_000 - 500) * 0.25);
     expect(sim.journal.derniere('coureur')?.instant_s).toBeCloseTo(99_999 * 0.25);
-  }, 30_000); // le coureur autonome replanifie toutes les 30 s (environ 830 plans) : coût à réduire à l'UF 3b.5
+  }, 15_000); // le coureur autonome y refait son plan environ 830 fois : 3 à 4 s sous charge (UF 3b.5 ; 30 s auparavant)
 });
 
 describe('déterminisme', () => {

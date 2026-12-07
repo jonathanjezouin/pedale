@@ -289,3 +289,26 @@ describe('le moteur', () => {
     expect(jouer(7)).toBe(jouer(7));
   });
 });
+
+describe('UF 3b.5 — un peloton de 20 coureurs : chacun refait son plan à son rythme', () => {
+  it('20 coureurs sur 20 km vallonnés, 10 minutes : tous planifient au départ, puis jamais plus de 2 plans par pas, et chacun refait le sien toutes les 30 s', () => {
+    let p = creerPartie(4, { type: 'vallonne', longueur_m: 20_000 }, {}, 20);
+    expect(new Set(p.monde.coureurs.map((c) => c.id)).size).toBe(20);
+    expect(new Set(p.monde.coureurs.map((c) => c.parcoursReconnu)).size).toBe(1); // le même profil reconnu : le calcul de l'un sert aux autres
+    const parCoureur = new Map<string, number>();
+    let premierPas = 0, auPlus = 0;
+    for (let n = 0; n < 2_400; n++) {
+      const r = pas(p, DEPENDANCES);
+      p = r.partie;
+      const plans = r.traces.filter((t) => {
+        const v = t.vouloir.produit as Volontes;
+        return v.plan !== null && v.plan.planifieA_s === v.instant_s;
+      });
+      for (const t of plans) parCoureur.set(t.coureurId, (parCoureur.get(t.coureurId) ?? 0) + 1);
+      if (n === 0) premierPas = plans.length; else auPlus = Math.max(auPlus, plans.length);
+    }
+    expect(premierPas).toBe(20); // au départ, chacun fait son premier plan (le seul pas où ils planifient tous)
+    expect(auPlus).toBeLessThanOrEqual(2);
+    for (const nb of parCoureur.values()) expect(nb).toBeGreaterThanOrEqual(19); // 600 s : le premier plan, puis au moins 18 autres
+  }, 60_000);
+});

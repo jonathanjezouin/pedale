@@ -249,13 +249,28 @@ describe('UF 3.8 — la planification : mettre son énergie là où elle rapport
     expect(puissanceMaxDevant(plan, 5_100, 1e9)).toBe(Math.max(...plan.puissance_w));
   });
 
-  it('un plan de 250 km se calcule en moins de 40 ms quand il refait son plan (table du profil faite, prix du fond repris de son plan d’avant)', () => {
+  it('un plan de 250 km se refait en moins de 5 ms en moyenne en cours de route (UF 3b.5 : il reprend le calcul de ses plans d’avant)', () => {
     const p = profil(Array.from({ length: 1_250 }, (_, i) => 0.06 * Math.sin(i / 20)));
-    const c = croyances(p, { fond: 0.5 });
-    const premier = planifier(c); // remplit la table du profil et trouve le prix du fond
+    let plan = planifier(croyances(p, { fond: 0.9 })); // remplit la table du profil et trouve le prix du fond
     const t0 = performance.now();
-    for (let i = 0; i < 5; i++) planifier({ ...c, instant_s: i }, premier);
-    expect((performance.now() - t0) / 5).toBeLessThan(40);
+    for (let i = 1; i <= 40; i++) plan = planifier({ ...croyances(p, { fond: 0.9 - 0.004 * i, position_m: 300 * i }), instant_s: 30 * i }, plan);
+    // mesuré : moins de 1 ms ; la marge couvre une machine chargée (tests en parallèle)
+    expect((performance.now() - t0) / 40).toBeLessThan(5);
+  });
+
+  it('reprendre le calcul d’avant ne change rien au plan : mêmes puissances qu’un plan calculé de zéro (UF 3b.5)', () => {
+    const pentes = Array.from({ length: 300 }, (_, i) => 0.05 * Math.sin(i / 9) + 0.02 * Math.sin(i / 3.7));
+    const p = profil(pentes);
+    let plan = planifier(croyances(p, { fond: 0.8 }));
+    for (let i = 1; i <= 12; i++) {
+      const c = { ...croyances(p, { fond: 0.8 - 0.03 * i, position_m: 2_350 * i }), instant_s: 30 * i };
+      const repris = planifier(c, plan) as NonNullable<typeof plan>;
+      const deZero = planifier({ ...c, resteAParcourir: { ...c.resteAParcourir, profil: profil(pentes) } }, plan) as NonNullable<typeof plan>; // un autre objet : rien en mémoire
+      expect(repris.puissance_w).toEqual(deZero.puissance_w);
+      expect(repris.prixDuFond_ratio).toBe(deZero.prixDuFond_ratio);
+      expect(repris.tempsRestant_s).toBe(deZero.tempsRestant_s);
+      plan = repris;
+    }
   });
 });
 
