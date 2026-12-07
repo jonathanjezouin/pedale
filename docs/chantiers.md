@@ -663,6 +663,30 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 **Point de vigilance.** Les seuils de l'UF 3.8 se règlent sur la physique et la trajectoire définitives (UF 3.2 à 3.7) ; si l'une de ces UF est reprise après coup, les mesures de 3.8 sont à refaire.
 
+
+### Note de fin de chantier 3 (version 0.3.12)
+
+**Fait.** Un coureur seul roule sur la vraie route du chantier 2, avec toute la chaîne percevoir > interpréter > vouloir > agir. *Monde* : physique longitudinale (pente, roulement, air, vent de face, de côté et de dos, vitesse plafonnée en descente) ; deux réserves, l'explosion (W′, au-dessus du seuil, se recharge en dessous ; sprint borné) et le fond (usure de la journée pondérée par l'intensité, qui abaisse un peu le seuil) ; trajectoire sur la chaussée (décalage latéral lissé à bornes garanties, lignes extérieure, médiane et de course) ; vitesse de sécurité en virage avec la physique comme filet ; inertie latérale. *Esprit* : le coureur lit les virages dans la courbure de la route, choisit sa ligne (de course dans les virages marqués, flânerie lente ailleurs), décide de son freinage, connaît le profil de l'étape et **optimise son effort** : il met son énergie là où elle rapporte (programmation dynamique sur le niveau d'explosion, avec un prix du fond sur les longues étapes). *Application* : un banc d'essai (courbes de vitesse, puissance, réserves selon la distance ; lecture numérique ; réglage manuel de la puissance et de la ligne pour comparer ; plan d'effort dessiné devant le coureur), où par défaut le coureur choisit sa ligne et sa puissance.
+
+**Chiffres de validation** (`npm test`, 458 tests, environ 95 s ; `node tools/mesure-banc.mjs`, 34 critères dans un navigateur ; `node tools/verifier-virages.mjs`, 8 critères sur 1 000 routes) :
+- **Physique** : 250 W sur le plat sans vent donnent 38 à 42 km/h ; 6 W/kg à 8 % donnent 21,5 km/h ; le vent agit dans le bon sens ; bilan d'énergie (travail = potentielle + cinétique + pertes) à 1 % près ; compteur de travail exact à 10⁻¹² près.
+- **Réserves** : explosion vide en un sprint de 10 à 15 s, non répétable sans récupération ; fond : une heure à 90 % du seuil use nettement plus qu'à 55 %, seuil abaissé de 4,8 % après 6 h à 70 %.
+- **Trajectoire** : distances géométriques des trois lignes, accélération latérale bornée, ligne de course la plus rapide sur 146 virages réels ; **aucune sortie de chaussée sur 1 000 routes** ; le coureur seul suit la ligne de course à 0,11 m en vallonné, 0,18 m en montagne ; la physique ne corrige son freinage que 0,22 % des pas.
+- **Effort** : connaître le profil fait gagner de 3,5 à 5 % de temps sur 200 km ; sans bruit, il lisse son effort en montée (plateau au-dessus du seuil), ne pédale pas dans les descentes où cela ne rapporte rien, et arrive l'explosion à 3 % ; une erreur volontaire sur le reste (−30 %) coûte de 1,5 à 2 % de temps.
+- Chaque UF a été éprouvée par des **défauts volontaires** (plus de 100 au total) : les survivants ont donné des tests, ou sont documentés comme équivalents.
+
+**Validé par le propriétaire.** Chacune des UF 3.1 à 3.8, les trois jalons (banc d'essai, choix de la ligne, effort optimisé) et le chantier.
+
+**À retenir.**
+- **Décisions du propriétaire en cours de chantier** : la trajectoire avant l'estimation du reste ; connaissance complète du profil seulement (pas de niveaux partiel et aucun) ; le coureur **optimise** plutôt qu'il ne « dose » : délivrer l'énergie là où c'est physiquement rentable (en côte, pas en descente) est le comportement plancher, celui qu'il applique quand aucun autre vouloir ne s'impose ; le coureur de référence est **parfaitement juste** : les imperfections (forme, reste, irrégularité) sont branchées mais nulles, reportées aux chantiers 6 et 7.
+- **Le coureur a SES croyances sur lui-même** (`EFFORT`, `CONDUITE`, `LIGNE` dans `esprit/parametres.ts`), distinctes de la vérité du monde (seuil cru 270 W pour 280 W réels, freinage voulu en deçà de ce que la route tient). C'est ce qui permettra les erreurs de jugement plus tard.
+- **Le freinage est une décision** (Vouloir, puis Agir), la physique n'est qu'un filet de sécurité.
+- **Le fond ne contraint qu'au-delà de 60 à 100 km** : sur une étape courte, le plafond est le seuil, pas le fond. Un fond plus petit (UF 3.3b) changerait cela.
+- **Les mesures en navigateur et sur 1 000 routes sont hors `npm test`** (Playwright n'est pas une dépendance) ; elles ont trouvé des défauts que les tests ne voyaient pas (regard devant ancré sur la route, gel du rendu, saccades à ×1).
+- **Réglages à réviser** : seuil cru, marge de fond à l'arrivée (8 %), plancher d'explosion (3 %), surpuissance maximale (+40 %), cadence du plan (30 s), amplitude de la flânerie, prudence en virage.
+- **Limites connues** : le plan d'effort ignore le vent et les virages (c'est une croyance) ; 25 % des virages marqués en montagne ne sont pas pris à l'intérieur à l'apex ; le premier calcul des trajectoires d'une étape coûte 110 à 250 ms ; un gel du rendu signalé à l'UF 3.6 n'a pas été reproduit (diagnostic en place, à surveiller).
+- **À brancher au chantier 4** : `abriEstime_ratio` existe dans les croyances mais vaut 0, et l'Observation porte déjà les coureurs visibles ; le plan d'effort suppose le coureur seul au vent.
+
 ---
 
 ## 8. Chantier 4 — Deux coureurs : aspiration
