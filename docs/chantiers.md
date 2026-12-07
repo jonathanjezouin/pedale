@@ -706,7 +706,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | UF | Contenu |
 |---|---|
 | **3b.1 Coureur autonome** *(réalisée, 0.3.13)* | Retrait de la puissance imposée et de la ligne forcée (moteur, façade, banc d'essai) et du mode du chantier 1 (vitesse visée, `TEMOIN`) ; un coureur qui ne connaît pas le profil le croit plat et planifie quand même ; tests de physique réécrits avec des commandes envoyées directement au monde ; « témoin » renommé |
-| **3b.2 Profil par l'Observation** | Le monde expose le profil reconnu de l'étape ; Percevoir le transmet sans le modifier ; Interpréter le garde |
+| **3b.2 Profil par l'Observation** *(réalisée, 0.3.14)* | Le monde expose le profil reconnu de l'étape ; Percevoir le transmet sans le modifier ; Interpréter le garde |
 | **3b.3 Ligne calculée par le coureur** | Interpréter dit ce que fait la route devant (virages, sommet, largeur) ; Vouloir trace sa ligne sur ce qu'il voit ; l'Observation n'expose plus les lignes du monde, qui restent pour l'affichage et comme référence de test |
 | **3b.4 Finitions** | Constante de freinage en paramètre ; flânerie tirée du générateur à graine ; calcul de la puissance de la manœuvre découpé ; `architecture.md` mis à jour |
 | **3b.5 Performances** | Plan d'effort plus rapide et recalculs répartis entre coureurs ; coût du calcul de la ligne mesuré ; mesures en navigateur relancées ; marge de temps des tests lourds |
@@ -738,6 +738,13 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 - [auto] Le profil vient de l'Observation, Percevoir le transmet tel quel (même objet), il n'est pas recopié à chaque pas.
 - [auto] Un profil déformé dans l'Observation (test) change le plan : preuve que le coureur n'a pas d'autre source.
 - [auto] Non-régression : mêmes traces qu'à l'UF 3b.1 sur 3 étapes.
+
+**Réalisé (UF 3b.2, version 0.3.14).**
+- La reconnaissance du profil est un fait du monde : chaque coureur réel porte `parcoursReconnu` (null s'il n'a pas reconnu l'étape), calculé au départ par `reconnaitreProfil` (`monde/reconnaissance.ts`, tronçons de `RECONNAISSANCE.pasTroncon_m` = 200 m). `creerMonde(etape, vent, reconnue)`.
+- L'Observation (et donc le Perçu, qui la reprend telle quelle) expose `parcoursReconnu` : toujours le même objet, rien n'est recopié. Interpréter le garde dans sa mémoire à sa première lecture.
+- Le moteur n'écrit plus rien du monde dans la mémoire du coureur : `memoireInitiale` ne reçoit que ses traits propres (erreurs d'estimation, irrégularité, tous nuls par défaut ; ils relèvent des profils de coureurs des chantiers 6 et 7). La façade garde l'option `connaissance.profil: 'inconnu'`, qui agit sur le monde (pas de reconnaissance).
+- Tests : chemin du profil (même objet de l'Observation aux Croyances, mémoire vide au départ) ; un profil aplati dans l'Observation change le plan (écart de plus de 20 W sur un tronçon au moins).
+- Non-régression : traces identiques à l'UF 3b.1 sur les 9 étapes de référence (temps, fond et explosion à l'arrivée au centième près).
 
 *UF 3b.3 — Ligne calculée par le coureur*
 - [auto] L'Observation n'expose plus de ligne calculée par le monde ; seule la route (courbure, largeur, pente) est visible.
@@ -837,3 +844,4 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | 2026-12-07 | Chantier 3 (bilan fonctionnel) | Tous les points fonctionnels validés par le propriétaire ; limites connues jugées naturelles | Version conservée à 0.3.12 (décision du propriétaire) ; gel de l'IDE de l'UF 3.6 abandonné (non reproduit) ; trois chiffres de la note de fin de chantier corrigés ; titres des UF 2.5 à 3.7 mis à jour (validées) |
 | 2026-12-07 | Chantier 3 (bilan technique) | Règles automatiques passées ; quatre écarts sur le fond (ligne donnée par le monde, profil hors Observation, puissance imposée par le moteur, modèle du chantier 1 dans le cadre) ; plan d'effort de 12 à 13 ms sur 200 km | Chantier 3 bis ouvert (décision du propriétaire) : coureur autonome, profil et ligne par la chaîne des étages, finitions, performances ; un jalon à la fin |
 | 2026-12-07 | UF 3b.1 | Critères [auto] passés : 454 tests, 8 critères des virages sur 1 000 routes, non-régression à 0,03 % près sur 9 étapes de référence | Mesures en navigateur 24 sur 27 : 3 échecs de fluidité préexistants (déjà en 0.3.12 avec le coureur qui optimise), reportés à l'UF 3b.5 ; version 0.3.13 |
+| 2026-12-07 | UF 3b.2 | Critères [auto] passés : chemin du profil par l'Observation testé, profil déformé → plan changé, résultats identiques à 3b.1 sur 9 étapes | Les traits propres du coureur (erreurs d'estimation) restent posés au départ par le moteur : ce ne sont pas des connaissances du monde ; version 0.3.14 |

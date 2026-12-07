@@ -1,11 +1,8 @@
 import { agir, interpreter, percevoir, vouloir } from '../esprit/index.ts';
-import { EFFORT } from '../esprit/parametres.ts';
 import { appliquerPhysique, creerMonde, observer, ETAPE_PAR_DEFAUT, PHYSIQUE, type TypeEtape, type VentReel } from '../monde/index.ts';
 import { creerEtape } from './etape.ts';
 import { creerAlea } from './alea.ts';
-import type { ProfilConnu } from '../contrats/index.ts';
 import { memoireInitiale, type Dependances, type Partie } from './pas.ts';
-import type { Etape } from '../monde/index.ts';
 
 /** Les vrais morceaux, branchés ensemble. */
 export const DEPENDANCES: Dependances = {
@@ -35,28 +32,13 @@ export interface ConnaissanceCoureur {
   readonly irregularite_ratio?: number;
 }
 
-/** La pente moyenne de chaque tronçon de l'étape (ce qu'une reconnaissance donne). */
-export function profilDe(etape: Etape, pas_m: number): ProfilConnu {
-  const n = Math.ceil(etape.longueur_m / pas_m);
-  const pente = new Array<number>(n);
-  for (let k = 0; k < n; k++) {
-    const a = k * pas_m, b = Math.min((k + 1) * pas_m, etape.longueur_m);
-    pente[k] = b <= a ? 0 : (etape.lire(b).altitude_m - etape.lire(a).altitude_m) / (b - a);
-  }
-  return { pas_m, longueur_m: etape.longueur_m, pente_ratio: pente };
-}
-
-function profilSelon(etape: Etape, niveau: 'complete' | 'inconnu'): ProfilConnu | null {
-  return niveau === 'inconnu' ? null : profilDe(etape, EFFORT.pasTroncon_m);
-}
-
 /** Partie de départ : le coureur, au départ d'une étape générée avec la même graine (UF 3.1). */
 export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}): Partie {
-  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent);
+  // La reconnaissance du profil est un fait du monde : il l'expose ensuite au coureur dans l'Observation (UF 3b.2).
+  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent, (connaissance.profil ?? 'complete') === 'complete');
   return {
     monde,
     memoires: Object.fromEntries(monde.coureurs.map((c, i) => [c.id, memoireInitiale(graine * 31 + i, {
-      parcours: profilSelon(monde.etape, connaissance.profil ?? 'complete'),
       ...(connaissance.biaisReste_ratio !== undefined && { biaisReste_ratio: connaissance.biaisReste_ratio }),
       ...(connaissance.appreciationForme_ratio !== undefined && { appreciationForme_ratio: connaissance.appreciationForme_ratio }),
       ...(connaissance.irregularite_ratio !== undefined && { irregularite_ratio: connaissance.irregularite_ratio }),

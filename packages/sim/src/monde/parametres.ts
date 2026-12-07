@@ -52,6 +52,11 @@ export const ETAPE_PAR_DEFAUT = {
 /** Vent par défaut : l'air est immobile. */
 export const VENT_CALME = { vitesse_m_s: 0, provenance_rad: 0 } as const;
 
+/** Reconnaissance de l'étape avant le départ (UF 3.8, 3b.2) : ce qu'elle rapporte du profil. */
+export const RECONNAISSANCE = {
+  pasTroncon_m: 200, // finesse du profil reconnu : la pente moyenne de chaque tronçon de 200 m
+} as const;
+
 export const OBSERVATION = {
   // Où la route est échantillonnée ; 0 = sous le coureur (pente, largeur ici). Tous les 10 m jusqu'à 100 m (un lacet fait plus de 30 m), puis plus espacé jusqu'à 250 m :
   // de quoi voir un virage à temps pour freiner à 25 m/s (90 m de freinage lisse).

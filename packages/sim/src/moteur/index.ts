@@ -2,7 +2,7 @@ export { creerAlea } from './alea.ts';
 export { pas, memoireInitiale } from './pas.ts';
 export type { Dependances, Partie } from './pas.ts';
 export { DEPENDANCES, creerPartie } from './partie.ts';
-export { profilDe } from './partie.ts';
+export { reconnaitreProfil } from '../monde/index.ts';
 export type { ParcoursEtape, ConnaissanceCoureur } from './partie.ts';
 export { creerSimulation } from './simulation.ts';
 export type { Simulation, Instantane, OptionsSimulation } from './simulation.ts';

@@ -1,4 +1,4 @@
-import type { CoureurId, PositionRoute } from '../contrats/index.ts';
+import type { CoureurId, PositionRoute, ProfilConnu } from '../contrats/index.ts';
 import type { Etape } from './etape.ts';
 import type { VentReel } from './vent.ts';
 
@@ -22,6 +22,8 @@ export interface CoureurReel {
   readonly explosionMax_j: number;
   /** Travail mécanique fourni depuis le départ, ∑ P·dt. Ne se recharge jamais ; distinct du fond (UF 3.3a). */
   readonly travail_j: number;
+  /** Le profil de l'étape qu'il a reconnu avant le départ (null : il ne l'a pas reconnu) ; exposé tel quel par l'Observation (UF 3b.2). */
+  readonly parcoursReconnu: ProfilConnu | null;
   // — cachés —
   readonly masse_kg: number;
   /** Puissance maximale de sprint : la physique ne délivre jamais plus. */

@@ -1,10 +1,11 @@
 import type { EtatMonde } from './etat.ts';
 import type { Etape } from './etape.ts';
 import { COUREUR_REFERENCE, PHYSIQUE, VENT_CALME } from './parametres.ts';
+import { reconnaitreProfil } from './reconnaissance.ts';
 import type { VentReel } from './vent.ts';
 
-/** Monde de départ : le coureur de référence à l'arrêt, au départ de l'étape donnée. */
-export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME): EtatMonde {
+/** Monde de départ : le coureur de référence à l'arrêt, au départ de l'étape donnée ; `reconnue` : il a reconnu le profil de l'étape (cas normal). */
+export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME, reconnue = true): EtatMonde {
   return {
     instant_s: 0,
     etape,
@@ -23,6 +24,7 @@ export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME): EtatMonde
         explosion_j: COUREUR_REFERENCE.explosion_j,
         explosionMax_j: COUREUR_REFERENCE.explosion_j,
         travail_j: 0,
+        parcoursReconnu: reconnue ? reconnaitreProfil(etape) : null,
         masse_kg: COUREUR_REFERENCE.masseAvecVelo_kg,
         puissanceMax_w: COUREUR_REFERENCE.puissanceMax_w,
         seuil_w: COUREUR_REFERENCE.seuil_w,

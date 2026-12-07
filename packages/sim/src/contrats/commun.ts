@@ -54,7 +54,7 @@ export interface EchantillonRoute {
 
 /**
  * Ce qu'un coureur sait du parcours avant de partir (reconnaissance de l'étape) : la pente moyenne de chaque tronçon de `pas_m` mètres,
- * depuis le départ. Il le connaît entièrement ; il n'en voit pas plus pour autant : c'est sa mémoire, pas sa perception.
+ * depuis le départ. Le monde le lui expose dans l'Observation ; il n'en voit pas plus de la route pour autant : il ne dit rien des virages ni de la largeur.
  */
 export interface ProfilConnu {
   readonly pas_m: number;
@@ -89,4 +89,9 @@ export interface Scene {
   readonly routeDevant: readonly EchantillonRoute[];
   readonly vent: VentRessenti;
   readonly coureursVisibles: readonly CoureurVisible[];
+  /**
+   * Le profil de l'étape que le coureur a reconnu avant le départ (null : il ne l'a pas reconnu). Le monde l'expose à chaque pas,
+   * toujours le même objet (rien n'est recopié) ; Interpréter le garde en mémoire à sa première lecture (UF 3b.2).
+   */
+  readonly parcoursReconnu: ProfilConnu | null;
 }

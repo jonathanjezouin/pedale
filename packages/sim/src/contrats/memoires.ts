@@ -10,7 +10,7 @@ export interface MemoirePercevoir {
 
 export interface MemoireInterpreter {
   readonly dernierInstant_s: number | null;
-  /** Ce qu'il sait du parcours : connu au départ (reconnaissance), jamais modifié ; null s'il ne connaît rien. */
+  /** Le parcours qu'il a reconnu, gardé à sa première lecture dans le Perçu, jamais modifié ensuite ; null tant qu'il n'en a rien lu ou s'il ne l'a pas reconnu. */
   readonly parcours: ProfilConnu | null;
   /** S'il ne connaît pas le parcours : celui qu'il se figure (plat jusqu'à l'arrivée), fixé à sa première lecture ; null s'il connaît le parcours ou avant sa première lecture. */
   readonly parcoursCru: ProfilConnu | null;

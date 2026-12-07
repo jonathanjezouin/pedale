@@ -68,5 +68,6 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
     routeDevant,
     vent: ventRessenti,
     coureursVisibles,
+    parcoursReconnu: moi.parcoursReconnu,
   };
 }

@@ -16,9 +16,10 @@ const observation = (vitesse_m_s: number, reserve = 1): Observation => ({
   routeDevant: [{ devant_m: 10, pente_ratio: 0, courbure_rad_m: 0, demiLargeurGauche_m: 3, demiLargeurDroite_m: 3, lignes: { exterieure: 0, mediane: 0, course: 0 } }],
   vent: { vitesse_m_s: vitesse_m_s, provenance_rad: 0 },
   coureursVisibles: [{ id: 'autre', ecartDevant_m: 20, ecartLateral_m: -1, vitesse_m_s: 9 }],
+  parcoursReconnu: null,
 });
 const percuDe = (o: Observation): Percu => ({ ...o, etage: 'percu' });
-const memoire = memoireInitiale(0, { parcours: null, biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 });
+const memoire = memoireInitiale(0, { biaisReste_ratio: 0, appreciationForme_ratio: 0, irregularite_ratio: 0 });
 const puissanceVisee = (v: Volontes): number =>
   v.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? NaN;
 
@@ -203,6 +204,45 @@ describe('le moteur', () => {
       expect(r.traces[0]?.vouloir.produit).toBe(volontesDeVouloir);
     }
     expect(Object.keys(DEPENDANCES).sort()).toEqual(['agir', 'interpreter', 'observer', 'percevoir', 'physique', 'vouloir']);
+  });
+
+  it('UF 3b.2 : le moteur n’écrit rien du monde dans la mémoire du coureur ; le profil reconnu vient de l’Observation, Percevoir le transmet tel quel (même objet), Interpréter le garde ; rien n’est recopié à chaque pas', () => {
+    const partie0 = creerPartie(4, { type: 'montagne', longueur_m: 20_000 });
+    const m0 = partie0.memoires['coureur'];
+    expect(m0?.interpreter.parcours).toBeNull();
+    expect(m0?.interpreter.parcoursCru).toBeNull();
+    expect(m0?.vouloir.plan).toBeNull();
+    const reconnu = partie0.monde.coureurs[0]?.parcoursReconnu;
+    expect(reconnu?.longueur_m).toBe(20_000);
+    let partie = partie0;
+    for (let i = 0; i < 50; i++) {
+      const r = pas(partie, DEPENDANCES);
+      partie = r.partie;
+      const t = r.traces[0];
+      expect(t?.percevoir.recu).toMatchObject({ etage: 'observation' });
+      expect((t?.percevoir.recu as Observation).parcoursReconnu).toBe(reconnu);
+      expect((t?.percevoir.produit as Percu).parcoursReconnu).toBe(reconnu);
+      expect(partie.memoires['coureur']?.interpreter.parcours).toBe(reconnu);
+      expect((t?.interpreter.produit as Croyances).resteAParcourir.profil).toBe(reconnu);
+    }
+    // Sans reconnaissance, l'Observation ne donne rien et le coureur se figure l'étape plate.
+    const inconnu = pas(creerPartie(4, { type: 'montagne', longueur_m: 20_000 }, { profil: 'inconnu' }), DEPENDANCES);
+    expect((inconnu.traces[0]?.percevoir.recu as Observation).parcoursReconnu).toBeNull();
+    expect(inconnu.partie.memoires['coureur']?.interpreter.parcoursCru?.pente_ratio.every((x) => x === 0)).toBe(true);
+  });
+
+  it('UF 3b.2 : un profil déformé dans l’Observation change le plan, preuve que le coureur n’a pas d’autre source', () => {
+    const planApres = (deformer: (o: Observation) => Observation): number[] => {
+      const dep: Dependances = { ...DEPENDANCES, observer: (monde, id) => deformer(DEPENDANCES.observer(monde, id)) };
+      const r = pas(creerPartie(4, { type: 'montagne', longueur_m: 20_000 }), dep);
+      return [...(r.partie.memoires['coureur']?.vouloir.plan?.puissance_w ?? [])];
+    };
+    const vrai = planApres((o) => o);
+    const aplati = planApres((o) => (o.parcoursReconnu ? { ...o, parcoursReconnu: { ...o.parcoursReconnu, pente_ratio: o.parcoursReconnu.pente_ratio.map(() => 0) } } : o));
+    expect(vrai.length).toBeGreaterThan(0);
+    expect(aplati.length).toBe(vrai.length);
+    const ecart = Math.max(...vrai.map((x, k) => Math.abs(x - (aplati[k] ?? 0))));
+    expect(ecart).toBeGreaterThan(20);
   });
 
   it('chaque décision laisse une trace complète, avec perçu et réel côte à côte', () => {

@@ -1,8 +1,9 @@
 export type { CoureurReel, EtatMonde } from './etat.ts';
 export { creerMonde } from './depart.ts';
+export { reconnaitreProfil } from './reconnaissance.ts';
 export { observer } from './observation.ts';
 export { appliquerPhysique } from './physique.ts';
-export { PHYSIQUE, EXPLOSION, FOND, TRAJECTOIRE, VIRAGE, ETAPE_PAR_DEFAUT, VENT_CALME } from './parametres.ts';
+export { PHYSIQUE, EXPLOSION, FOND, TRAJECTOIRE, VIRAGE, ETAPE_PAR_DEFAUT, VENT_CALME, RECONNAISSANCE } from './parametres.ts';
 export { creerRoute } from './route.ts';
 export type { SegmentRoute, DepartRoute, Vecteur, PointRoute, Route } from './route.ts';
 export { genererTrace } from './generation.ts';

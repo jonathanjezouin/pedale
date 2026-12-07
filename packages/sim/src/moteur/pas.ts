@@ -1,5 +1,5 @@
 import type {
-  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant, ProfilConnu,
+  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant,
   Percevoir, Percu, Pilote, SourceDecision, TraceDecision, Vouloir,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
@@ -42,22 +42,21 @@ function penchantDe(graine: number, irregularite_ratio?: number): Penchant {
 }
 
 /**
- * Ce que le coureur sait de lui et du parcours au départ : le profil de l'étape qu'il a reconnu (null : il ne le connaît pas) et ses erreurs propres.
- * Erreurs nulles par défaut : le coureur de référence est parfaitement juste (voir `ALEAS` ; elles viendront avec les chantiers 6 et 7).
+ * Ses traits propres au départ : ses erreurs d'estimation et l'irrégularité de son effort. Rien du monde n'y entre (le profil reconnu lui
+ * arrive par l'Observation, UF 3b.2). Nulles par défaut : le coureur de référence est parfaitement juste (elles viendront avec les chantiers 6 et 7).
  */
 export interface Connaissance {
-  readonly parcours: ProfilConnu | null;
   readonly biaisReste_ratio?: number;
   readonly appreciationForme_ratio?: number;
   readonly irregularite_ratio?: number;
 }
 
-export function memoireInitiale(graine = 0, connaissance: Connaissance = { parcours: null }): MemoireCoureur {
+export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): MemoireCoureur {
   return {
     percevoir: { dernierInstant_s: null },
     interpreter: {
       dernierInstant_s: null,
-      parcours: connaissance.parcours,
+      parcours: null,
       parcoursCru: null,
       biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
       appreciationForme_ratio: connaissance.appreciationForme_ratio ?? 0,
