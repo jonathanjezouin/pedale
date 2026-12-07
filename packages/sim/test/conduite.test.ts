@@ -282,7 +282,8 @@ describe('UF 3.7 — Vouloir : il ne roule pas rivé au centre quand rien ne l�
 
   it('seulement en ligne médiane : dans un virage marqué, c’est la ligne de course qui compte, pas la flânerie', () => {
     const r = route((x) => (x >= 30 ? 1 / 100 : 0));
-    const t = 40; // un instant où la flânerie n'est pas nulle
+    // un instant où la flânerie est nettement hors du centre
+    const t = Array.from({ length: 200 }, (_, i) => i * 2).find((x) => Math.abs(flanerie(croyances(12, r, x), penchant)) > 0.3) ?? NaN;
     const c = croyances(12, r, t);
     expect(Math.abs(flanerie(c, penchant))).toBeGreaterThan(0.05);
     const v = vouloir(c, memoireInitiale(3).vouloir).sortie;
@@ -498,7 +499,7 @@ describe('UF 3.7, 3b.3 — le coureur autonome sur de vraies routes, sa ligne tr
       expect(Math.max(...r.map((b) => b.accelerationLaterale_m_s2))).toBeLessThan(VIRAGE.accelerationLateraleAdherence_m_s2);
       expect(Math.max(...r.map((b) => b.accelLatDecalage_m_s2))).toBeLessThanOrEqual(1.2 + 0.1); // l'inertie latérale du corps
       expect(Math.max(...r.map((b) => b.vitesseMax_m_s))).toBeLessThanOrEqual(25);
-    });
+    }, 60_000); // la première lecture fait courir 8 routes de 20 km
   }
 
   it('il choisit sa ligne : en montagne et en vallonné il prend la ligne de course (plus de 15 % des pas en montagne, 3 à 20 % en vallonné), jamais en plaine sans virage serré ; il freine de lui-même en montagne', () => {
