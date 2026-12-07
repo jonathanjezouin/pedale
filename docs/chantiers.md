@@ -370,7 +370,7 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 
 ---
 
-## 7. Chantier 3 — Coureur seul
+## 7. Chantier 3 — Coureur seul  *(terminé et validé, version 0.3.12)*
 
 **But** : un coureur seul roule sur la route du chantier 2 avec une physique crédible, une gestion d'énergie à deux réserves, une trajectoire choisie sur la chaussée, et une régulation de son effort selon ce qu'il croit rester à parcourir. Il utilise déjà la chaîne complète (monde, perception, croyances, volontés, commandes) et laisse une trace.
 
@@ -387,8 +387,8 @@ Communes : variation de largeur ≤ 0,02 m par m (soit 2 m de moins en 100 m au 
 | **3.4 Banc d'essai** *(jalon 1, validé)* | Panneau de courbes (vitesse, puissance, réserves) et réglage manuel de la puissance. | Courbes lisibles, essai de réglage de la puissance |
 | **3.5 Géométrie de la trajectoire** *(validée)* | Décalage latéral `d(s)`, ligne extérieure, médiane ou de course, distance parcourue, accélération latérale bornée, lissage. | Distances géométriques, trajectoire sans zigzag |
 | **3.6 Vitesse et sécurité en virage** *(réalisée)* | Vitesse maximale selon la ligne, aucune sortie de chaussée, trois façons de prendre le même virage. | Temps ordonnés, 1 000 routes |
-| **3.7 Choix de la ligne par le coureur** *(jalon 2)* | Le Vouloir choisit sa ligne. Capture de la trajectoire superposée à la route. | Ligne naturelle, capture |
-| **3.8 Estimation du reste à parcourir** *(jalon 3)* | Trois niveaux de connaissance du profil (complet, partiel, aucun), planification de l'effort, erreur d'estimation volontaire, courbe planifiée contre réalisée. | Comparaison sur 100 seeds, effort plus bas avant une montée dure, « garder des forces » puis « lâcher » |
+| **3.7 Choix de la ligne par le coureur** *(jalon 2, validé)* | Le Vouloir choisit sa ligne. Capture de la trajectoire superposée à la route. | Ligne naturelle, capture |
+| **3.8 Estimation du reste à parcourir** *(jalon 3, validé)* | Connaissance complète du profil (décision du propriétaire : pas de niveaux partiel et aucun), planification de l'effort (le coureur optimise : effort lissé en montée, récupération en descente, explosion vide à l'arrivée), erreur d'estimation volontaire, courbe planifiée contre réalisée. | Comparaison sur 100 seeds, effort plus bas avant une montée dure, « garder des forces » puis « lâcher » |
 
 ### UF 3.1 — Le coureur sur la route  *(réalisée : `monde/etape.ts` (types), `monde/observation.ts`, `monde/physique.ts`, `moteur/temoin.ts`, `test/route-coureur.test.ts`, 15 tests ; version 0.3.1 ; en attente de la validation du propriétaire)*
 
@@ -592,7 +592,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 **[valid] Jalon 2.** Dans le banc d'essai, choisir « Le coureur choisit » (montagne, 400 W) et le regarder rouler : « Je vois le coureur choisir sa ligne de façon naturelle ».
 
-### UF 3.8 — Estimation du reste à parcourir et planification de l'effort *(jalon 3)*  *(réalisée : `esprit/vouloir/planification.ts`, `interpreter/interpreter.ts`, paramètres `EFFORT` dans `esprit/parametres.ts`, contrats `ProfilConnu`, `PlanEffort`, options `connaissance` du moteur, effort et erreur sur le reste dans le banc d'essai, `test/plan.test.ts` (47 tests), `tools/mesure-banc.mjs` ; version 0.3.12 ; en attente de la validation du propriétaire)*
+### UF 3.8 — Estimation du reste à parcourir et planification de l'effort *(jalon 3)*  *(réalisée : `esprit/vouloir/planification.ts`, `interpreter/interpreter.ts`, paramètres `EFFORT` dans `esprit/parametres.ts`, contrats `ProfilConnu`, `PlanEffort`, options `connaissance` du moteur, effort et erreur sur le reste dans le banc d'essai, `test/plan.test.ts` (47 tests), `tools/mesure-banc.mjs` ; version 0.3.12 ; jalon 3 validé par le propriétaire)*
 
 **Décision de cadrage (propriétaire).** Un coureur sur une course connaît le profil : **connaissance complète uniquement**. Les niveaux « partiel » et « aucun » du plan initial sont abandonnés ; il reste dans le moteur deux comparateurs internes, pour les tests : `profil: 'plat'` (il croit l'étape plate mais planifie quand même) et `'aucune'` (il ne planifie pas : le coureur du chantier 1, à vitesse visée, que les anciens tests utilisent).
 
@@ -689,6 +689,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 - [auto] Chaque décision produit une trace complète (perçu, réel, intentions évaluées avec leurs raisons et vetos, action) ; aucune décision sans trace.
 - [auto] Pas de comportement absurde sur un grand nombre de courses (coureur seul en tête sans raison, attaques en rafale permanentes, blocage de la course).
 - [auto] Les profils de coureurs (rouleur, sprinteur, attaquant, opportuniste) se comportent de façon différente et crédible ; le sprinteur gagne souvent, mais pas toujours.
+- [auto] *(reporté de l'UF 3.8)* Les profils de coureurs portent leurs imperfections de jugement : appréciation de leur forme, estimation du reste, régularité de l'effort (branchées dans le moteur, nulles jusqu'ici) ; certains se crament, d'autres finissent frais.
 - [valid] J'interroge « pourquoi ? » sur n'importe quel coureur à n'importe quel moment et la réponse a du sens pour moi.
 
 ## 11. Chantier 7 — Le joueur
@@ -735,3 +736,4 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | 2026-12-02 | UF 3.8 | Critères [auto] passés (tests de planification, vraies étapes, 34 critères en navigateur) ; capture dans `docs/captures/` | Connaissance complète du profil seulement (décision du propriétaire) ; le fond ne contraint qu'au-delà de 60 à 100 km (critère du plan « 15 + 15 km » remplacé par des étapes de 200 km) ; gain de planification de 3,5 à 5 % ; validation du propriétaire en attente |
 | 2026-12-04 | UF 3.8 (retour du propriétaire) | Capture de 60 km : « pas mal ». « Le coureur dose » doit être « optimise » : délivrer la puissance là où c'est le plus rentable (en côte), comportement par défaut, exécutable à tout moment ; bruit : certains se crament, d'autres finissent frais ; sortir du seuil dépend de l'explosion, pas du fond | Planificateur refait : surpuissance (jusqu'à +30 %) par ordre de rentabilité avec recharge de l'explosion simulée ; aléas tirés de la graine (forme ±8 %, reste ±6 %, irrégularité ±6 %), sans réglage ; réglages par défaut du banc : le coureur choisit ligne et puissance ; « Erreur sur le reste » supprimée ; 456 tests ; version 0.3.11 ; validation du propriétaire en attente |
 | 2026-12-06 | UF 3.8 (second retour) | Montagne : tout donné au pied de la grande côte ; vallonné : pas de récupération en descente ; principe : dépenser où c'est rentable (en côte), pas en descente ; sans bruit, explosion lissée sur la montée, récupérée en descente, à 0 à l'arrivée ; les imperfections viendront plus tard | Plan par programmation dynamique sur le niveau d'explosion (recharge simulée) ; imperfections nulles par défaut (chantiers 6 et 7) ; vitesse plancher rapportée à la vitesse du plan ; 458 tests, 34 critères en navigateur ; version 0.3.12 ; validation du propriétaire en attente |
+| 2026-12-07 | UF 3.8 — chantier 3 | Jalon 3 validé par le propriétaire (« C'est top, bravo. Ça semble assez naturel ! Optimisé du moins. ») ; chantier 3 terminé | Écarts au plan initial assumés : pas de niveaux de connaissance partiel et aucun (décision du propriétaire), critère « 15 km plat + 15 km côte » remplacé par des étapes de 200 km (le fond ne contraint qu'au-delà de 60 à 100 km), imperfections reportées aux chantiers 6 et 7 |
