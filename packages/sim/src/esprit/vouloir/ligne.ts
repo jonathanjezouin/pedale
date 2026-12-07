@@ -70,7 +70,7 @@ export function tracerLigne(route: RouteConnue, ligne: NomLigne): (s_m: number) 
   // Amplitude permise : la demi-largeur utile la plus étroite dans la fenêtre que couvre le lissage, et jamais plus que son écart maximal.
   const utile = new Float64Array(n);
   for (let i = 0; i < n; i++) utile[i] = clamp((route.demiChaussee_m[i] as number) - CONDUITE.margeBordVoulue_m, 0, TRACE.amplitudeMax_m);
-  const amplitude = minimumGlissant(utile, Math.ceil((3 * sigma) / h));
+  const amplitude = minimumGlissant(utile, Math.ceil((TRACE.fenetreAmplitudeEcartsTypes * sigma) / h));
   const signe = (i: number): number => (poidsVirage(k[i] as number) > 0 ? Math.sign(k[i] as number) : 0);
 
   const cible = new Float64Array(n);

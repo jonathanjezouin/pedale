@@ -48,7 +48,7 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
   const pesanteur_N = c.masse_kg * PHYSIQUE.gravite_m_s2 * sinTheta;
   const roulement_N = PHYSIQUE.resistanceRoulement_ratio * c.masse_kg * PHYSIQUE.gravite_m_s2 * cosTheta;
   const trainee_N = 0.5 * PHYSIQUE.densiteAir_kg_m3 * PHYSIQUE.surfaceAeroEfficace_m2 * air.apparente_m_s * air.enAvant_m_s;
-  const freinage_N = frein * c.masse_kg * PHYSIQUE.gravite_m_s2 * 0.5;
+  const freinage_N = frein * c.masse_kg * PHYSIQUE.gravite_m_s2 * PHYSIQUE.freinageCorps_g_ratio;
   const acceleration_m_s2 = (force_N - pesanteur_N - roulement_N - trainee_N - freinage_N) / c.masse_kg;
 
   const vitesseProvisoire_m_s = borner(v + acceleration_m_s2 * dt_s, 0, PHYSIQUE.vitesseMax_m_s);
@@ -66,7 +66,7 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
   let vitesseLaterale_m_s = c.vitesseLaterale_m_s + borner(vitesseDesiree_m_s - c.vitesseLaterale_m_s, -aLat * dt_s, aLat * dt_s);
   let dProvisoire_m = c.position.d_m + vitesseLaterale_m_s * dt_s;
   // arrivé (à un demi-millimètre et pratiquement à l'arrêt) : on s'y pose ; le bord de la chaussée arrête le mouvement
-  if (Math.abs(cibleD_m - dProvisoire_m) < 5e-4 && Math.abs(vitesseLaterale_m_s) < 0.02) { dProvisoire_m = cibleD_m; vitesseLaterale_m_s = 0; }
+  if (Math.abs(cibleD_m - dProvisoire_m) < PHYSIQUE.accrochageLateral_m && Math.abs(vitesseLaterale_m_s) < PHYSIQUE.accrochageVitesseLaterale_m_s) { dProvisoire_m = cibleD_m; vitesseLaterale_m_s = 0; }
   if (Math.abs(dProvisoire_m) > demiChausseeProvisoire_m) { dProvisoire_m = borner(dProvisoire_m, -demiChausseeProvisoire_m, demiChausseeProvisoire_m); vitesseLaterale_m_s = 0; }
   const dDecalage_m = dProvisoire_m - c.position.d_m;
   const decalageMoyen_m = (dProvisoire_m + c.position.d_m) / 2;

@@ -267,6 +267,14 @@ describe('UF 3.7 — Vouloir : il ne roule pas rivé au centre quand rien ne l�
     expect(memoireInitiale(3).vouloir.penchant).toEqual(penchant);
   });
 
+  it('UF 3b.4 : ses phases sont tirées du générateur seedé, à partir de sa graine (aucun autre hasard)', () => {
+    for (const g of [0, 3, 41]) {
+      const alea = creerAlea(g);
+      const p = memoireInitiale(g).vouloir.penchant;
+      expect([p.phaseLente_rad, p.phaseRapide_rad, p.phaseEffortLente_rad, p.phaseEffortRapide_rad]).toEqual([1, 2, 3, 4].map(() => 2 * Math.PI * alea.suivant()));
+    }
+  });
+
   it('nulle quand il roule trop lentement pour que cela compte (moins de 4 m/s)', () => {
     expect(a(40, LIGNE.vitesseMiniLigne_m_s - 0.1)).toBe(0);
     expect(Math.abs(a(40, LIGNE.vitesseMiniLigne_m_s + 0.1))).toBeGreaterThan(0);

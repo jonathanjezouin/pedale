@@ -60,9 +60,9 @@ Autres règles communes :
 
 Quatre sortes de données, une par frontière. Elles sont petites et lisibles.
 
-- **Observation** (monde → coureur) : ce que le monde *expose* au coureur : la route devant lui, le vent ressenti, les coureurs visibles autour avec leur position relative, ses propres jambes. Elle est construite par `monde/`, qui décide de ce qui est visible. C'est le seul point où l'on triche ou non avec la vérité.
+- **Observation** (monde → coureur) : ce que le monde *expose* au coureur : la route devant lui (pente, courbure, largeur : jamais de ligne toute faite), le vent ressenti, les coureurs visibles autour avec leur position relative, ses propres jambes, et le profil de l'étape s'il l'a reconnu avant le départ. Elle est construite par `monde/`, qui décide de ce qui est visible. C'est le seul point où l'on triche ou non avec la vérité.
 - **Perçu** : l'Observation après bruit de perception (biais, retard, grossièreté). Au début, Perçu = Observation.
-- **Croyances** : ce que le coureur en conclut (« je suis frais », « il me reste 18 km », « ce groupe va vite »). Contient l'estimation du reste à parcourir (chantier 3, UF 3.8).
+- **Croyances** : ce que le coureur en conclut (« je suis frais », « il me reste 18 km », « ce groupe va vite »). Contient l'estimation du reste à parcourir (chantier 3, UF 3.8) et la route qu'il a en tête autour de lui (UF 3b.3).
 - **Volontés** : voir §4.
 - **Commandes** : ce que le corps tente de faire, au niveau le plus bas. Très peu de commandes : une **puissance visée** (W), un **déplacement latéral visé** (m ou vitesse latérale), éventuellement un freinage. La physique les applique **avec ses limites** : ce qui est demandé n'est pas toujours obtenu (la défaillance d'exécution se loge ici).
 
@@ -103,7 +103,7 @@ Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 pu
 
 | Chantier | Étage(s) touché(s) | Ce qui est ajouté |
 |---|---|---|
-| 1 Architecture | tous (squelette) | contrats, règles, coureur témoin avec chaîne complète triviale |
+| 1 Architecture | tous (squelette) | contrats, règles, un premier coureur avec chaîne complète triviale |
 | 2 Route | `monde` | route, profil, repère `(s, d)` |
 | 3 Coureur seul | `monde` (physique, route), `interpréter`, `vouloir`, `agir` | route branchée et **Observation** : la route devant (UF 3.1) ; physique et deux réserves, observation de ses propres jambes (3.2 à 3.4) ; Manœuvre « ligne » et Commande de déplacement latéral (3.5 à 3.7) ; Croyances sur le reste à parcourir, Intention « tenir un plan d'effort » (3.8) |
 | 4 Deux coureurs : aspiration | `monde` (physique), `percevoir` | sillage dans la physique ; observation des coureurs proches |
@@ -139,4 +139,14 @@ Statut : **retenu pour démarrer**, à réviser aux chantiers 5 et 6 si l'expér
 - **Cadre figé entre deux réévaluations** : un niveau supérieur n'est pas recalculé à chaque pas ; le cadre peut donc être un peu périmé, ce qui est voulu (un cadre, pas un ordre).
 - **Valeurs voulues** : une `Volonte` porte des `visees` chiffrées (ex. vitesse visée de l'intention, puissance visée de la manœuvre) ; Agir ne lit que celles de la manœuvre.
 - **Injection du joueur** : `Pilote = (entree: EntreePilote) => Volontes | Commandes`. Chaque décision pilotée garde ses quatre entrées de trace et un champ `source` (`ia`, `pilote_volontes`, `pilote_commandes`) ; la raison `pilote_externe` y est écrite. Un coureur peut être confié à une source externe puis repris par l'IA en cours de course (`Simulation.definirPilote`).
+
+## 9. Précisions du chantier 3 bis
+
+Le chantier 3 bis a remis le coureur seul en conformité avec ce document (aucune fonction nouvelle). Ce qui en découle pour la suite :
+
+1. **Un coureur IA est autonome.** Rien ne lui impose une puissance ni une ligne : le moteur ne modifie jamais une sortie d'étage (un test le vérifie : la physique reçoit exactement les Commandes produites par Agir). Le seul court-circuit est le point d'injection du §8.4, réservé au joueur et aux scripts de test.
+2. **Ce que le coureur sait du monde lui arrive par l'Observation.** Le profil de l'étape reconnu avant le départ est un fait du monde (`parcoursReconnu` sur le coureur réel), exposé à chaque pas (même objet, sans copie), transmis tel quel par Percevoir et gardé par Interpréter à sa première lecture. Le moteur ne place dans la mémoire initiale que les **traits propres** du coureur (graine de son penchant, erreurs d'estimation), jamais une connaissance du monde. Un futur brouillard de perception (chantier 7) pourra donc déformer le profil comme le reste.
+3. **La ligne est celle du coureur.** L'Observation n'expose que la route ; Interpréter tient une carte locale de ce qu'il voit et de ce qu'il vient de voir (`routeConnue`) ; Vouloir y trace sa ligne. Les lignes calculées par le monde sur l'étape entière ne servent qu'à l'affichage et de référence aux tests.
+4. **Constantes.** Les constantes de comportement vivent dans `monde/parametres.ts` et `esprit/parametres.ts`. Restent dans la logique, assumés : les garde-fous numériques (division par zéro, rayon minimal de 5 % dans le calcul d'un rayon décalé, epsilon de comparaison, vitesse minimale de 0,1 m/s pour un temps estimé) et les réglages d'algorithme (nombre d'itérations d'une dichotomie, taille d'une table).
+5. **Hasard.** Tout tirage passe par le générateur seedé (`creerAlea`), y compris le penchant propre de chaque coureur, tiré de sa graine.
 

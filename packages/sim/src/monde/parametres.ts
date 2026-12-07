@@ -10,6 +10,9 @@ export const PHYSIQUE = {
   vitesseMiniPourForce_m_s: 1, // évite la division par zéro quand P/v à l'arrêt
   vitesseLateraleMax_m_s: 1, // un coureur ne se déplace pas latéralement plus vite
   accelerationLateraleMax_m_s2: 1.2, // ... et ne change pas sa vitesse latérale plus vite que cela : 1,2 m/s², soit la borne de la courbure des lignes (|d″| ≤ 0,003 à 20 m/s)
+  accrochageLateral_m: 5e-4, // arrivé à un demi-millimètre de sa position visée...
+  accrochageVitesseLaterale_m_s: 0.02, // ... et pratiquement à l'arrêt de côté, il s'y pose
+  freinageCorps_g_ratio: 0.5, // freins serrés à fond : 0,5 g de décélération (route sèche) ; la commande de freinage en est une fraction
   pasDeTemps_s: 0.25, // pas fixe de la simulation
 } as const;
 
@@ -85,6 +88,7 @@ export const TRAJECTOIRE = {
   apexLigneCourse_ratio: 0.2,
   securiteEchelle_ratio: 1.05, // marge sur l'échelle de lissage (noyau tronqué et échantillonné)
   noyauEcartsTypes: 4, // le noyau gaussien est tronqué à ± 4 écarts types
+  fenetreAmplitudeEcartsTypes: 3, // l'amplitude permise est la demi-largeur utile la plus étroite à ± 3 écarts types (ce que le lissage mélange vraiment)
 } as const;
 
 /**

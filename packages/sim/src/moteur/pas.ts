@@ -3,6 +3,7 @@ import type {
   Percevoir, Percu, Pilote, SourceDecision, TraceDecision, Vouloir,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
+import { creerAlea } from './alea.ts';
 
 /** Tout ce que le moteur appelle : injecté pour pouvoir substituer, espionner ou piloter chaque morceau. */
 export interface Dependances {
@@ -24,20 +25,19 @@ export interface Partie {
   readonly pas_s: number;
 }
 
-/** Un tirage déterministe de la graine du coureur, dans [0, 1[ ; `k` distingue les tirages. */
-function tirage(graine: number, k: number): number {
-  const x = Math.sin((graine + 1) * 12.9898 + k * 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-/** Sa façon propre de flâner sur la chaussée et d'être irrégulier dans l'effort : déterministe en fonction de `graine` (0 par défaut). */
+/**
+ * Sa façon propre de flâner sur la chaussée et d'être irrégulier dans l'effort : des phases tirées du générateur seedé (`creerAlea`), à partir de sa graine
+ * (même graine, même coureur). L'irrégularité est nulle par défaut.
+ */
 function penchantDe(graine: number, irregularite_ratio?: number): Penchant {
+  const alea = creerAlea(graine);
+  const phase = (): number => 2 * Math.PI * alea.suivant();
   return {
-    phaseLente_rad: 2 * Math.PI * tirage(graine, 1),
-    phaseRapide_rad: 2 * Math.PI * tirage(graine, 2),
+    phaseLente_rad: phase(),
+    phaseRapide_rad: phase(),
     irregularite_ratio: irregularite_ratio ?? 0,
-    phaseEffortLente_rad: 2 * Math.PI * tirage(graine, 4),
-    phaseEffortRapide_rad: 2 * Math.PI * tirage(graine, 5),
+    phaseEffortLente_rad: phase(),
+    phaseEffortRapide_rad: phase(),
   };
 }
 

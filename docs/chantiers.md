@@ -708,7 +708,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | **3b.1 Coureur autonome** *(réalisée, 0.3.13)* | Retrait de la puissance imposée et de la ligne forcée (moteur, façade, banc d'essai) et du mode du chantier 1 (vitesse visée, `TEMOIN`) ; un coureur qui ne connaît pas le profil le croit plat et planifie quand même ; tests de physique réécrits avec des commandes envoyées directement au monde ; « témoin » renommé |
 | **3b.2 Profil par l'Observation** *(réalisée, 0.3.14)* | Le monde expose le profil reconnu de l'étape ; Percevoir le transmet sans le modifier ; Interpréter le garde |
 | **3b.3 Ligne calculée par le coureur** *(réalisée, 0.3.15)* | Interpréter dit ce que fait la route devant (virages, sommet, largeur) ; Vouloir trace sa ligne sur ce qu'il voit ; l'Observation n'expose plus les lignes du monde, qui restent pour l'affichage et comme référence de test |
-| **3b.4 Finitions** | Constante de freinage en paramètre ; flânerie tirée du générateur à graine ; calcul de la puissance de la manœuvre découpé ; `architecture.md` mis à jour |
+| **3b.4 Finitions** *(réalisée, 0.3.16)* | Constante de freinage en paramètre ; flânerie tirée du générateur à graine ; calcul de la puissance de la manœuvre découpé ; `architecture.md` mis à jour |
 | **3b.5 Performances** | Plan d'effort plus rapide et recalculs répartis entre coureurs ; coût du calcul de la ligne mesuré ; mesures en navigateur relancées ; marge de temps des tests lourds |
 
 ### Critères
@@ -768,6 +768,12 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 - [auto] Aucune constante chiffrée de comportement dans la logique de `monde/` et `esprit/` (contrôle par relecture et par recherche des littéraux).
 - [auto] Aucun tirage pseudo-aléatoire hors du générateur seedé.
 - [auto] `architecture.md` décrit le chemin du profil, la ligne du coureur et l'injection unique ; aucune règle écrite n'est contredite par le code.
+
+**Réalisé (UF 3b.4, version 0.3.16).**
+- Constantes sorties de la logique vers les paramètres : freinage du corps à 0,5 g (`PHYSIQUE.freinageCorps_g_ratio`), accrochage latéral de la physique (`accrochageLateral_m`, `accrochageVitesseLaterale_m_s`), fenêtre de l'amplitude des lignes (`TRAJECTOIRE.fenetreAmplitudeEcartsTypes`, `TRACE.fenetreAmplitudeEcartsTypes`). Recherche des littéraux dans `monde/` et `esprit/` : restent les garde-fous numériques et les réglages d'algorithme, listés dans `architecture.md` §9.
+- Penchant du coureur (flânerie, irrégularité) tiré du générateur seedé `creerAlea` à partir de sa graine, au lieu d'un hachage à base de sinus ; test ajouté. Les phases changent, donc la flânerie aussi (quelques centimètres de trajectoire), sans autre effet.
+- `evaluerManoeuvre` découpée : `conduire` (ligne, freinage, position visée), `puissanceDuPlan`, `raisonsDeLaManoeuvre`, `impossibiliteDeLaManoeuvre`.
+- `architecture.md` : Observation et Croyances précisées ; nouveau §9 « Précisions du chantier 3 bis » (coureur autonome et injection unique, ce que le coureur sait du monde lui arrive par l'Observation, la ligne est celle du coureur, constantes, hasard) ; « coureur témoin » retiré.
 
 *UF 3b.5 — Performances*
 - [auto] Un recalcul du plan d'effort sur 200 km : moins de 2 ms en moyenne, moins de 8 ms au plus ; même plan à 1 % de temps prévu près qu'avant optimisation.

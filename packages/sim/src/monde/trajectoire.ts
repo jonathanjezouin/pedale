@@ -74,7 +74,7 @@ export function creerTrajectoire(etape: Etape, ligne: Ligne, reglages: Parametre
   const d = new Float64Array(n);
   if (ligne !== 'mediane' && sigma > 0) {
     // Amplitude permise : la demi-largeur utile la plus étroite dans la fenêtre que couvre le lissage (la chaussée peut se rétrécir).
-    const demiFenetre = Math.ceil((3 * sigma) / h);
+    const demiFenetre = Math.ceil((T.fenetreAmplitudeEcartsTypes * sigma) / h);
     const amplitude = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       let m = Infinity;

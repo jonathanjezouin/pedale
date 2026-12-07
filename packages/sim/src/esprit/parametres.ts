@@ -58,6 +58,7 @@ export const TRACE = {
   apex_ratio: 0.2,
   securiteEchelle_ratio: 1.05, // marge sur l'échelle du lissage (noyau tronqué et échantillonné)
   noyauEcartsTypes: 4, // le noyau est tronqué à ± 4 écarts types
+  fenetreAmplitudeEcartsTypes: 3, // l'écart permis est la demi-largeur utile la plus étroite à ± 3 écarts types
 } as const;
 
 /** Choix de la ligne par le coureur (UF 3.7) : la ligne de course dans un virage marqué, la médiane sinon. */

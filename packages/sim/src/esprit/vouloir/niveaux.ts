@@ -2,7 +2,7 @@ import type { Cadre, Croyances, Penchant, PlanEffort, Raison, Visee, Volonte } f
 import { CONDUITE, EFFORT, LIGNE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
-import { choisirLigne, flanerie, planifierFreinage } from './conduite.ts';
+import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
@@ -125,24 +125,26 @@ function puissanceDuPlan(c: Croyances, plan: PlanEffort, penchant: Penchant): nu
   return prevue_w + EFFORT.gainRelance_w_par_m_s * Math.max(0, vitesseMini_m_s - v);
 }
 
-/**
- * Niveau 3 : manœuvre (secondes). Donne la puissance de son plan à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
- * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
- */
-export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null): Volonte {
-  const v = c.soi.vitesse_m_s;
+/** Sa conduite : la ligne qu'il choisit, tracée sur la route qu'il a en tête (UF 3b.3), le freinage qu'elle demande et la position latérale qu'il vise. */
+interface Conduite {
+  readonly raisonLigne: Raison;
+  readonly frein: PlanFreinage;
+  readonly positionVisee_m: number;
+}
+function conduire(c: Croyances, penchant: Penchant): Conduite {
   const { ligne, raison: raisonLigne } = choisirLigne(c);
-  // Sa ligne, tracée par lui sur la route qu'il a en tête (UF 3b.3) ; la médiane est l'axe.
   const ici_m = c.resteAParcourir.position_m;
-  const surLaLigne = tracerLigne(c.routeConnue, ligne);
+  const surLaLigne = tracerLigne(c.routeConnue, ligne); // la médiane est l'axe
   const frein = planifierFreinage(c, (devant_m) => surLaLigne(ici_m + devant_m));
-  const freine = frein.decelerationVisee_m_s2 > 0;
-  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
-  const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
-  const plafonne = demandee_w > visee_w;
+  const devant_m = Math.max(LIGNE.anticipationLateraleMini_m, LIGNE.anticipationLaterale_s * c.soi.vitesse_m_s);
+  return { raisonLigne, frein, positionVisee_m: ligne === 'mediane' ? flanerie(c, penchant) : surLaLigne(ici_m + devant_m) };
+}
 
+/** Pourquoi il pédale (ou non) ainsi : la cause de la réévaluation, le freinage ou la puissance, la ligne, le cadre qui le borne. */
+function raisonsDeLaManoeuvre(cause: string, conduite: Conduite, plan: PlanEffort | null, visee_w: number, plafonne: boolean): Raison[] {
+  const { frein } = conduite;
   const raisons: Raison[] = [raisonDeCause(cause)];
-  if (freine && frein.contrainte) {
+  if (frein.decelerationVisee_m_s2 > 0 && frein.contrainte) {
     raisons.push({
       code: 'freinage_virage',
       explication: `Je freine à ${frein.decelerationVisee_m_s2.toFixed(1)} m/s² sans pédaler : je ne dois pas dépasser ${(frein.vitessePermise_m_s * 3.6).toFixed(0)} km/h `
@@ -153,34 +155,47 @@ export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string
       ? { code: 'puissance_du_plan', explication: `Je donne la puissance de mon plan : ${visee_w.toFixed(0)} W.` }
       : { code: 'roue_libre', explication: 'Je n’ai plus d’effort à faire : je laisse rouler.' });
   }
-  raisons.push(raisonLigne);
+  raisons.push(conduite.raisonLigne);
   if (plafonne) raisons.push({ code: 'plafond_du_cadre', explication: 'Ma puissance est bornée par le cadre de mon intention.' });
+  return raisons;
+}
 
-  const devant_m = Math.max(LIGNE.anticipationLateraleMini_m, LIGNE.anticipationLaterale_s * v);
-  const visees: Visee[] = [
-    { grandeur: 'puissanceVisee_w', valeur: visee_w },
-    { grandeur: 'positionLateraleVisee_m', valeur: borner(ligne === 'mediane' ? flanerie(c, penchant) : surLaLigne(ici_m + devant_m), 'positionLateraleVisee_m', intention.cadre) },
-    { grandeur: 'decelerationVisee_m_s2', valeur: frein.decelerationVisee_m_s2 },
-  ];
-  // Impossibilité réelle : son plan veut sortir du seuil, son cadre le lui permet, mais il croit son explosion vide (à son plancher) : il ne peut pas tenir ce qu'il veut.
-  // (Être simplement plafonné par le cadre n'est pas une impossibilité, ni freiner volontairement.)
+/**
+ * Impossibilité réelle : son plan veut sortir du seuil, son cadre le lui permet, mais il croit son explosion vide (à son plancher) : il ne peut pas tenir
+ * ce qu'il veut. Être simplement plafonné par le cadre n'est pas une impossibilité, ni freiner volontairement.
+ */
+function impossibiliteDeLaManoeuvre(c: Croyances, intention: Volonte, demandee_w: number, freine: boolean, plan: PlanEffort | null): Raison | null {
   const seuil_w = c.soi.seuilCru_w;
   const plafond_w = borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
   const impossible = !freine && plan !== null && demandee_w > seuil_w && plafond_w > seuil_w && c.soi.explosionEstimee_ratio <= EFFORT.plancherExplosion_ratio;
+  return impossible
+    ? { code: 'explosion_vide', explication: `Mon plan demande ${demandee_w.toFixed(0)} W, au-dessus de mon seuil (${seuil_w.toFixed(0)} W), et mon explosion est vide.` }
+    : null;
+}
+
+/**
+ * Niveau 3 : manœuvre (secondes). Donne la puissance de son plan à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
+ * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
+ */
+export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null): Volonte {
+  const conduite = conduire(c, penchant);
+  const freine = conduite.frein.decelerationVisee_m_s2 > 0;
+  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
+  const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
+  const visees: Visee[] = [
+    { grandeur: 'puissanceVisee_w', valeur: visee_w },
+    { grandeur: 'positionLateraleVisee_m', valeur: borner(conduite.positionVisee_m, 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
+  ];
   return {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
     but: freine ? 'freiner_avant_le_virage' : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons,
+    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w),
     visees,
     cadre: [],
     echeance_s: c.instant_s, // réévaluée à chaque pas
     declencheurs: [],
-    impossibilite: impossible
-      ? {
-          code: 'explosion_vide',
-          explication: `Mon plan demande ${demandee_w.toFixed(0)} W, au-dessus de mon seuil (${seuil_w.toFixed(0)} W), et mon explosion est vide.`,
-        }
-      : null,
+    impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
 }
