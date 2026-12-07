@@ -1,5 +1,5 @@
 // Paramètres chiffrés du monde. Chaque valeur : nom avec unité, source ou justification.
-// Valeurs de départ pour le coureur témoin (chantier 1) ; le chantier 3 les affinera.
+// Valeurs du coureur de référence ; les profils de coureurs (chantier 6) les feront varier.
 
 export const PHYSIQUE = {
   gravite_m_s2: 9.81, // constante
@@ -13,7 +13,7 @@ export const PHYSIQUE = {
   pasDeTemps_s: 0.25, // pas fixe de la simulation
 } as const;
 
-export const COUREUR_TEMOIN = {
+export const COUREUR_REFERENCE = {
   masseAvecVelo_kg: 78, // 70 kg + 8 kg de vélo
   puissanceMax_w: 1_000, // sprint de 10 à 15 s d'un coureur fort ; la physique ne délivre jamais plus
   fond_j: 7_000_000, // fond : 6 h à 70 % du seuil en usent un peu plus de la moitié (voir FOND)
@@ -43,8 +43,8 @@ export const EXPLOSION = {
   rendementRecharge_ratio: 0.2, // part de l'écart au seuil qui se convertit en recharge ; 0,2 donne une constante de temps au repos d'environ 320 s
 } as const;
 
-/** Étape par défaut du coureur témoin (UF 3.1) : une vraie route, assez longue pour ne jamais finir en test. */
-export const ETAPE_TEMOIN = {
+/** Étape par défaut (UF 3.1) : une vraie route, assez longue pour ne jamais finir en test. */
+export const ETAPE_PAR_DEFAUT = {
   type: 'plaine',
   longueur_m: 100_000,
 } as const;

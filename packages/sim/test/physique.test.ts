@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Commandes } from '../src/contrats/index.ts';
-import { PHYSIQUE, VENT_CALME, appliquerPhysique, creerMondeTemoin, observer, type EtatMonde, type VentReel } from '../src/monde/index.ts';
+import { PHYSIQUE, VENT_CALME, appliquerPhysique, creerMonde, observer, type EtatMonde, type VentReel } from '../src/monde/index.ts';
 import { creerEtape } from '../src/moteur/index.ts';
 
 // UF 3.2 — Physique longitudinale : puissance vers vitesse (pente, résistances, vent, plafond en descente).
@@ -8,7 +8,7 @@ import { creerEtape } from '../src/moteur/index.ts';
 const KMH = 3.6;
 const L = 100_000;
 const MASSE_COUREUR_KG = 70; // les W/kg se comptent sur le coureur seul
-const MASSE_TOTALE_KG = 78; // coureur + vélo (COUREUR_TEMOIN)
+const MASSE_TOTALE_KG = 78; // coureur + vélo (COUREUR_REFERENCE)
 
 /** Route fictive à pente et cap constants, ligne droite, chaussée de 6 m : isole la physique de la génération des routes. */
 function routeFictive(pente_ratio: number, cap_rad = 0) {
@@ -17,7 +17,7 @@ function routeFictive(pente_ratio: number, cap_rad = 0) {
 }
 
 const monde = (pente_ratio: number, vent: VentReel = VENT_CALME, cap_rad = 0, masse_kg = MASSE_TOTALE_KG): EtatMonde => {
-  const m = creerMondeTemoin(routeFictive(pente_ratio, cap_rad), vent);
+  const m = creerMonde(routeFictive(pente_ratio, cap_rad), vent);
   return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, masse_kg, puissanceMax_w: 2_000, seuil_w: 5_000, fond_j: 1e12, fondMax_j: 1e12 })) };
 };
 const cmd = (puissance_w: number, freinage_ratio = 0): Commandes =>
@@ -26,7 +26,7 @@ const cmd = (puissance_w: number, freinage_ratio = 0): Commandes =>
 /** Fait rouler à puissance constante jusqu'à l'équilibre (20 minutes simulées) et rend la vitesse atteinte. */
 function vitesseAtteinte(m0: EtatMonde, puissance_w: number, dt_s = 0.25, duree_s = 1_200): number {
   let m = m0;
-  const commandes = new Map([['temoin', cmd(puissance_w)]]);
+  const commandes = new Map([['coureur', cmd(puissance_w)]]);
   for (let t = 0; t < duree_s; t += dt_s) m = appliquerPhysique(m, commandes, dt_s);
   return m.coureurs[0]?.vitesse_m_s ?? NaN;
 }
@@ -179,10 +179,10 @@ describe('UF 3.2 — descente et plafond', () => {
   it('le freinage ralentit et amène à l’arrêt ; la vitesse ne devient jamais négative, même à l’arrêt en côte sans pédaler', () => {
     let m = monde(0);
     m = { ...m, coureurs: m.coureurs.map((c) => ({ ...c, vitesse_m_s: 12 })) };
-    for (let i = 0; i < 100; i++) m = appliquerPhysique(m, new Map([['temoin', cmd(0, 1)]]), 0.25);
+    for (let i = 0; i < 100; i++) m = appliquerPhysique(m, new Map([['coureur', cmd(0, 1)]]), 0.25);
     expect(m.coureurs[0]?.vitesse_m_s).toBe(0);
     let c = monde(0.1);
-    for (let i = 0; i < 100; i++) c = appliquerPhysique(c, new Map([['temoin', cmd(0)]]), 0.25);
+    for (let i = 0; i < 100; i++) c = appliquerPhysique(c, new Map([['coureur', cmd(0)]]), 0.25);
     expect(c.coureurs[0]?.vitesse_m_s).toBe(0);
     expect(c.coureurs[0]?.position.s_m).toBe(0);
   });
@@ -192,27 +192,27 @@ describe('UF 3.2 — le vent ressenti (Observation) est l’air apparent', () =>
   const avecVitesse = (m: EtatMonde, v: number): EtatMonde => ({ ...m, coureurs: m.coureurs.map((c) => ({ ...c, vitesse_m_s: v })) });
 
   it('air immobile : le vent ressenti a la vitesse du coureur et vient de face', () => {
-    const o = observer(avecVitesse(monde(0), 10), 'temoin');
+    const o = observer(avecVitesse(monde(0), 10), 'coureur');
     expect(o.vent.vitesse_m_s).toBeCloseTo(10, 9);
     expect(o.vent.provenance_rad).toBeCloseTo(0, 9);
   });
 
   it('vent de face, de dos et de côté : vitesse apparente et provenance dans le bon sens', () => {
-    const face = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: 0 }), 10), 'temoin').vent;
+    const face = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: 0 }), 10), 'coureur').vent;
     expect(face.vitesse_m_s).toBeCloseTo(15, 9);
     expect(face.provenance_rad).toBeCloseTo(0, 9);
-    const dos = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: Math.PI }), 10), 'temoin').vent;
+    const dos = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: Math.PI }), 10), 'coureur').vent;
     expect(dos.vitesse_m_s).toBeCloseTo(5, 9);
     expect(dos.provenance_rad).toBeCloseTo(0, 9);
-    const gauche = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: Math.PI / 2 }), 10), 'temoin').vent;
+    const gauche = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: Math.PI / 2 }), 10), 'coureur').vent;
     expect(gauche.vitesse_m_s).toBeCloseTo(Math.hypot(10, 5), 9);
     expect(gauche.provenance_rad).toBeCloseTo(Math.atan2(5, 10), 9);
-    const droite = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: -Math.PI / 2 }), 10), 'temoin').vent;
+    const droite = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: -Math.PI / 2 }), 10), 'coureur').vent;
     expect(droite.provenance_rad).toBeCloseTo(-Math.atan2(5, 10), 9);
   });
 
   it('le vent réel lui-même n’est pas exposé : l’Observation n’a que la vitesse et la direction ressenties', () => {
-    const o = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: 1 }), 10), 'temoin');
+    const o = observer(avecVitesse(monde(0, { vitesse_m_s: 5, provenance_rad: 1 }), 10), 'coureur');
     expect(Object.keys(o.vent).sort()).toEqual(['provenance_rad', 'vitesse_m_s']);
   });
 });
@@ -220,10 +220,10 @@ describe('UF 3.2 — le vent ressenti (Observation) est l’air apparent', () =>
 describe('UF 3.2 — sur la vraie route', () => {
   it('sur une étape de montagne, la vitesse suit la pente de la route lue : plus lente dans les pentes fortes, plus rapide en descente, à puissance constante', () => {
     const etape = creerEtape(21, 'montagne', 60_000);
-    let m: EtatMonde = { ...creerMondeTemoin(etape), coureurs: creerMondeTemoin(etape).coureurs.map((c) => ({ ...c, puissanceMax_w: 2_000, seuil_w: 5_000, fond_j: 1e12, fondMax_j: 1e12 })) };
+    let m: EtatMonde = { ...creerMonde(etape), coureurs: creerMonde(etape).coureurs.map((c) => ({ ...c, puissanceMax_w: 2_000, seuil_w: 5_000, fond_j: 1e12, fondMax_j: 1e12 })) };
     const vitesses: { pente: number; v: number }[] = [];
     while ((m.coureurs[0]?.position.s_m ?? 0) < 59_000) {
-      m = appliquerPhysique(m, new Map([['temoin', cmd(250)]]), 0.25);
+      m = appliquerPhysique(m, new Map([['coureur', cmd(250)]]), 0.25);
       const c = m.coureurs[0];
       if (c) vitesses.push({ pente: etape.lire(c.position.s_m).pente_ratio, v: c.vitesse_m_s });
     }

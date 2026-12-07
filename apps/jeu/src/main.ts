@@ -6,7 +6,7 @@ import { monterVueEtape } from './etape.ts';
 import { rendrePanneau } from './panneau.ts';
 import './style.css';
 
-const COUREUR = 'temoin';
+const COUREUR = 'coureur';
 const sim = creerSimulation(1, { capaciteJournal_n: 2000 });
 
 let enPause = false;
@@ -40,7 +40,7 @@ const titre = document.createElement('h1');
 titre.textContent = `Pédale (sim ${VERSION_SIM})`;
 const nav = document.createElement('nav');
 nav.className = 'vues';
-const bVueCoureur = bouton('Coureur témoin', 'Les décisions du coureur', () => afficherVue('coureur'));
+const bVueCoureur = bouton('Coureur', 'Les décisions du coureur', () => afficherVue('coureur'));
 const bVueEtape = bouton('Étape', 'La route : tracé, profil, largeur', () => afficherVue('etape'));
 const bVueDefilement = bouton('Défilement', 'La route qui défile sous le coureur', () => afficherVue('defilement'));
 const bVueBanc = bouton('Banc d\'essai', 'Régler la puissance du coureur et lire ses courbes', () => afficherVue('banc'));
@@ -112,7 +112,7 @@ let precedent = performance.now();
 function image(maintenant: number): void {
   const dt_s = Math.min((maintenant - precedent) / 1000, 0.1);
   precedent = maintenant;
-  // La simulation du coureur témoin et son panneau ne tournent que dans leur vue : ailleurs, ce serait du travail
+  // La simulation du coureur et son panneau ne tournent que dans leur vue : ailleurs, ce serait du travail
   // (et de la mémoire) pris sur le défilement de la route.
   if (vue !== 'coureur') { requestAnimationFrame(image); return; }
   if (!enPause) {

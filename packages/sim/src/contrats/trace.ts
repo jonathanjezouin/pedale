@@ -26,8 +26,8 @@ export interface EcartPercuReel {
   readonly reel: number;
 }
 
-/** Qui a décidé : l'IA (éventuellement avec la puissance imposée de l'extérieur), ou une source externe (qui a fourni des Volontés ou directement des Commandes). */
-export type SourceDecision = 'ia' | 'ia_puissance_imposee' | 'pilote_volontes' | 'pilote_commandes';
+/** Qui a décidé : l'IA du coureur, ou une source externe (le joueur, chantier 7), qui fournit des Volontés ou directement des Commandes. */
+export type SourceDecision = 'ia' | 'pilote_volontes' | 'pilote_commandes';
 
 /** Trace d'une décision complète d'un coureur à un instant. */
 export interface TraceDecision {

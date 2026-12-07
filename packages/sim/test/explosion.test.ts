@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Commandes } from '../src/contrats/index.ts';
-import { EXPLOSION, PHYSIQUE, appliquerPhysique, creerMondeTemoin, observer, type CoureurReel, type EtatMonde } from '../src/monde/index.ts';
-import { COUREUR_TEMOIN } from '../src/monde/parametres.ts';
+import { EXPLOSION, PHYSIQUE, appliquerPhysique, creerMonde, observer, type CoureurReel, type EtatMonde } from '../src/monde/index.ts';
+import { COUREUR_REFERENCE } from '../src/monde/parametres.ts';
 import { creerAlea, creerEtape, creerSimulation } from '../src/moteur/index.ts';
 
 // UF 3.3a — Explosion (W′), sprint, compteur de travail mécanique.
 
 const DT = 0.25;
-const SEUIL = COUREUR_TEMOIN.seuil_w; // 280 W
-const W_PRIME = COUREUR_TEMOIN.explosion_j; // 18 kJ
-const P_MAX = COUREUR_TEMOIN.puissanceMax_w; // 1 000 W
+const SEUIL = COUREUR_REFERENCE.seuil_w; // 280 W
+const W_PRIME = COUREUR_REFERENCE.explosion_j; // 18 kJ
+const P_MAX = COUREUR_REFERENCE.puissanceMax_w; // 1 000 W
 
 function routeFictive(pente_ratio: number) {
   const base = creerEtape(1, 'plaine', 100_000);
@@ -17,7 +17,7 @@ function routeFictive(pente_ratio: number) {
 }
 // Le coefficient du fond sur le seuil est mis à zéro : les tests de l'explosion isolent les deux réserves (UF 3.3b).
 const depart = (pente = 0, modifs: Partial<CoureurReel> = {}): EtatMonde => {
-  const m = creerMondeTemoin(routeFictive(pente));
+  const m = creerMonde(routeFictive(pente));
   return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, sensibiliteFond_ratio: 0, ...modifs })) };
 };
 const cmd = (P_w: number): Commandes => ({ etage: 'commandes', instant_s: 0, puissanceVisee_w: P_w, positionLateraleVisee_m: 0, freinage_ratio: 0 });
@@ -25,7 +25,7 @@ const moi = (m: EtatMonde): CoureurReel => { const c = m.coureurs[0]; if (!c) th
 /** Fait rouler `duree_s` à puissance visée constante. */
 function rouler(m0: EtatMonde, P_w: number, duree_s: number, dt_s = DT): EtatMonde {
   let m = m0;
-  const commandes = new Map([['temoin', cmd(P_w)]]);
+  const commandes = new Map([['coureur', cmd(P_w)]]);
   for (let t = 0; t < duree_s - 1e-9; t += dt_s) m = appliquerPhysique(m, commandes, dt_s);
   return m;
 }
@@ -49,7 +49,7 @@ describe('UF 3.3a — explosion (W′) : elle se vide au-dessus du seuil', () =>
 
   it('à zéro, le coureur ne peut plus dépasser son seuil : la puissance délivrée retombe exactement au seuil', () => {
     let m = depart();
-    const commandes = new Map([['temoin', cmd(SEUIL + 300)]]);
+    const commandes = new Map([['coureur', cmd(SEUIL + 300)]]);
     let tVide = -1;
     for (let i = 0; i < 400; i++) {
       m = appliquerPhysique(m, commandes, DT);
@@ -63,7 +63,7 @@ describe('UF 3.3a — explosion (W′) : elle se vide au-dessus du seuil', () =>
 
   it('le pas qui vide l’explosion ne dépense jamais plus que ce qui reste : la réserve tombe pile à zéro, sans créer d’énergie', () => {
     let m = depart(0, { explosion_j: 1_000, puissanceMax_w: 10_000 });
-    m = appliquerPhysique(m, new Map([['temoin', cmd(SEUIL + 5_000)]]), DT);
+    m = appliquerPhysique(m, new Map([['coureur', cmd(SEUIL + 5_000)]]), DT);
     expect(moi(m).explosion_j).toBe(0);
     expect((moi(m).puissanceDelivree_w - SEUIL) * DT).toBeCloseTo(1_000, 9);
   });
@@ -92,7 +92,7 @@ describe('UF 3.3a — explosion (W′) : elle se recharge en dessous du seuil', 
     let m = depart(0, { explosion_j: 500 });
     let avant = 500;
     for (let i = 0; i < 12_000; i++) { // 3 000 s à 150 W
-      m = appliquerPhysique(m, new Map([['temoin', cmd(150)]]), DT);
+      m = appliquerPhysique(m, new Map([['coureur', cmd(150)]]), DT);
       expect(moi(m).explosion_j).toBeGreaterThanOrEqual(avant);
       expect(moi(m).explosion_j).toBeLessThanOrEqual(W_PRIME);
       avant = moi(m).explosion_j;
@@ -137,7 +137,7 @@ describe('UF 3.3a — pas de repas gratuit autour du seuil', () => {
     for (const strategie of strategies) {
       let m = depart();
       const pas = 3 * 3_600 / DT;
-      for (let i = 0; i < pas; i++) m = appliquerPhysique(m, new Map([['temoin', cmd(strategie(i))]]), DT);
+      for (let i = 0; i < pas; i++) m = appliquerPhysique(m, new Map([['coureur', cmd(strategie(i))]]), DT);
       expect(moi(m).travail_j).toBeLessThanOrEqual(SEUIL * pas * DT + W_PRIME + 1e-6);
     }
   });
@@ -165,7 +165,7 @@ describe('UF 3.3a — sprint', () => {
     const apres1 = moi(m).explosion_j;
     expect(apres1).toBeGreaterThan(0); // le premier est complet
     const puissances: number[] = [];
-    const commandes = new Map([['temoin', cmd(P_MAX)]]);
+    const commandes = new Map([['coureur', cmd(P_MAX)]]);
     for (let t = 0; t < 15; t += DT) { m = appliquerPhysique(m, commandes, DT); puissances.push(moi(m).puissanceDelivree_w); }
     expect(puissances[0]).toBe(P_MAX);
     expect(puissances[puissances.length - 1]).toBe(SEUIL);
@@ -177,7 +177,7 @@ describe('UF 3.3a — sprint', () => {
     let m = rouler(depart(), P_MAX, 15);
     m = rouler(m, 100, 900);
     expect(moi(m).explosion_j).toBeGreaterThan(0.8 * W_PRIME);
-    const commandes = new Map([['temoin', cmd(P_MAX)]]);
+    const commandes = new Map([['coureur', cmd(P_MAX)]]);
     for (let t = 0; t < 15; t += DT) {
       m = appliquerPhysique(m, commandes, DT);
       expect(moi(m).puissanceDelivree_w).toBe(P_MAX);
@@ -205,7 +205,7 @@ describe('UF 3.3a — compteur de travail mécanique (conservation)', () => {
       let bloc = 0, P = 0;
       for (let i = 0; i < 4_000; i++) {
         if (bloc-- <= 0) { bloc = 4 + Math.floor(alea.suivant() * 120); P = [0, 100, 250, 280, 400, 1_000][Math.floor(alea.suivant() * 6)] ?? 0; }
-        m = appliquerPhysique(m, new Map([['temoin', cmd(P)]]), DT);
+        m = appliquerPhysique(m, new Map([['coureur', cmd(P)]]), DT);
         somme += moi(m).puissanceDelivree_w * DT;
         expect(moi(m).explosion_j).toBeGreaterThanOrEqual(0);
         expect(moi(m).explosion_j).toBeLessThanOrEqual(W_PRIME);
@@ -219,7 +219,7 @@ describe('UF 3.3a — compteur de travail mécanique (conservation)', () => {
     let m = depart();
     let avant = 0;
     for (let i = 0; i < 600; i++) {
-      m = appliquerPhysique(m, new Map([['temoin', cmd(i < 100 ? P_MAX : 120)]]), DT);
+      m = appliquerPhysique(m, new Map([['coureur', cmd(i < 100 ? P_MAX : 120)]]), DT);
       expect(moi(m).travail_j).toBeGreaterThanOrEqual(avant);
       avant = moi(m).travail_j;
     }
@@ -236,7 +236,7 @@ describe('UF 3.3a — compteur de travail mécanique (conservation)', () => {
     const dt = 0.05;
     for (let t = 0; t < 900; t += dt) {
       const av = moi(m);
-      m = appliquerPhysique(m, new Map([['temoin', cmd(300)]]), dt);
+      m = appliquerPhysique(m, new Map([['coureur', cmd(300)]]), dt);
       const ap = moi(m);
       const ds = ap.position.s_m - av.position.s_m;
       pertes += (PHYSIQUE.resistanceRoulement_ratio * ap.masse_kg * PHYSIQUE.gravite_m_s2 * cosT + 0.5 * PHYSIQUE.densiteAir_kg_m3 * PHYSIQUE.surfaceAeroEfficace_m2 * ap.vitesse_m_s ** 2) * ds;
@@ -262,10 +262,10 @@ describe('UF 3.3a — compteur de travail mécanique (conservation)', () => {
 
 describe('UF 3.3a — ce que le coureur peut en savoir', () => {
   it('l’Observation expose l’explosion en rapport (0 à 1), pas le seuil réel ni le travail', () => {
-    const o = observer(depart(0, { explosion_j: W_PRIME / 4 }), 'temoin');
+    const o = observer(depart(0, { explosion_j: W_PRIME / 4 }), 'coureur');
     expect(o.corps.explosion_ratio).toBeCloseTo(0.25, 12);
     expect(Object.keys(o.corps).sort()).toEqual(['explosion_ratio', 'fond_ratio', 'puissanceDelivree_w', 'vitesse_m_s']);
-    const autre = observer(depart(0, { explosion_j: W_PRIME / 4, seuil_w: 400, travail_j: 5e6 }), 'temoin');
+    const autre = observer(depart(0, { explosion_j: W_PRIME / 4, seuil_w: 400, travail_j: 5e6 }), 'coureur');
     expect(autre).toEqual(o); // le seuil réel et le travail ne se voient pas
   });
 

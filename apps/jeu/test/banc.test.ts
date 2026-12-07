@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
-  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMS_LIGNE, PUISSANCE_MAX_W, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
-import { LIGNES } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 
@@ -99,51 +98,33 @@ describe('banc d’essai : mémoire des courbes (Serie)', () => {
 
 describe('banc d’essai : réglages de l’essai', () => {
   it('valeurs hors bornes ou inconnues : ramenées à des réglages valides', () => {
-    const r = normaliser({ type: 'inconnu' as never, km: 5_000, graine: -4, ventKmh: 900, direction: 'ZZ' as never, puissance_w: 99_999, multiplicateur: 3 });
-    expect(r).toEqual({ ...REGLAGES_DEFAUT, km: KM_MAX, graine: 0, ventKmh: VENT_MAX_KMH, puissance_w: PUISSANCE_MAX_W });
-    expect(normaliser({ km: 1, puissance_w: -50, ventKmh: -3 })).toMatchObject({ km: KM_MIN, puissance_w: 0, ventKmh: 0 });
+    const r = normaliser({ type: 'inconnu' as never, km: 5_000, graine: -4, ventKmh: 900, direction: 'ZZ' as never, multiplicateur: 3 });
+    expect(r).toEqual({ ...REGLAGES_DEFAUT, km: KM_MAX, graine: 0, ventKmh: VENT_MAX_KMH });
+    expect(normaliser({ km: 1, ventKmh: -3 })).toMatchObject({ km: KM_MIN, ventKmh: 0 });
     expect(normaliser({ km: Number.NaN })).toEqual(REGLAGES_DEFAUT);
     expect(normaliser({})).toEqual(REGLAGES_DEFAUT);
   });
 
-  it('adresse : aller-retour exact, pour chaque multiplicateur, chaque direction et chaque ligne', () => {
+  it('adresse : aller-retour exact, pour chaque multiplicateur et chaque direction', () => {
     for (const k of MULTIPLICATEURS) {
       for (const d of DIRECTIONS_VENT) {
-        for (const ligne of LIGNES) {
-          const r = normaliser({ type: 'montagne', km: 120, graine: 77, ventKmh: 25, direction: d.cle, puissance_w: 315, multiplicateur: k, ligne });
-          expect(lireReglages(ecrireReglages(r))).toEqual(r);
-        }
-      }
-    }
-  });
-
-  it('la ligne : « le coureur choisit » par défaut ; une ligne inconnue (dans l’adresse ou ailleurs) redevient ce choix ; les trois lignes ont un nom lisible', () => {
-    expect(REGLAGES_DEFAUT.ligne).toBe('auto');
-    expect(lireReglages('#banc?l=course').ligne).toBe('course');
-    expect(lireReglages('#banc?l=exterieure').ligne).toBe('exterieure');
-    expect(lireReglages('#banc?l=zigzag').ligne).toBe('auto');
-    expect(normaliser({ ligne: 'zigzag' as never }).ligne).toBe('auto');
-    expect(LIGNES.map((l) => NOMS_LIGNE[l])).toEqual(['Extérieure', 'Médiane', 'De course']);
-  });
-
-  it('l’effort (UF 3.8) : « le coureur optimise » par défaut ; « main » seulement s’il est demandé ; une valeur inconnue redevient le défaut ; aller-retour exact dans l’adresse (plus aucun réglage d’erreur : elles sont tirées au sort)', () => {
-    expect(REGLAGES_DEFAUT.effort).toBe('coureur');
-    expect(lireReglages('#banc?g=main').effort).toBe('main');
-    expect(lireReglages('#banc?g=autre').effort).toBe('coureur');
-    expect(lireReglages('#banc?g=coureur&e=30')).toEqual({ ...REGLAGES_DEFAUT, effort: 'coureur' });
-    for (const effort of ['main', 'coureur'] as const) {
-      for (const ligne of ['auto', 'course'] as const) {
-        const r = normaliser({ type: 'montagne', km: 200, graine: 4, ligne, effort });
+        const r = normaliser({ type: 'montagne', km: 120, graine: 77, ventKmh: 25, direction: d.cle, multiplicateur: k });
         expect(lireReglages(ecrireReglages(r))).toEqual(r);
       }
     }
+  });
+
+  it('chantier 3 bis : le coureur est autonome, il n’y a plus de réglage de puissance, de ligne ni d’effort ; les anciennes adresses restent lisibles', () => {
+    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh']);
+    expect(lireReglages('#banc?type=montagne&p=400&l=course&g=main&k=16')).toEqual({ ...REGLAGES_DEFAUT, type: 'montagne', multiplicateur: 16 });
+    expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/[?&](p|l|g)=/);
   });
 
   it('adresse vide, partielle ou abîmée : réglages par défaut, sans erreur', () => {
     expect(lireReglages('')).toEqual(REGLAGES_DEFAUT);
     expect(lireReglages('#banc')).toEqual(REGLAGES_DEFAUT);
     expect(lireReglages('#banc?km=abc&p=&type=nimporte&k=7')).toEqual(REGLAGES_DEFAUT);
-    expect(lireReglages('#banc?p=400')).toEqual({ ...REGLAGES_DEFAUT, puissance_w: 400 });
+    expect(lireReglages('#banc?k=4')).toEqual({ ...REGLAGES_DEFAUT, multiplicateur: 4 });
   });
 
   it('directions du vent : l’est est à 0 rad, le nord à π/2, huit directions distinctes', () => {

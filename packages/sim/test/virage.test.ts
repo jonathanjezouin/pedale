@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PHYSIQUE, VIRAGE, appliquerPhysique, courbureEffective, creerLargeur, creerMondeTemoin, creerRoute, creerRoute2D, vitesseLimiteVirage_m_s, vitesseSecurite_m_s,
+  PHYSIQUE, VIRAGE, appliquerPhysique, courbureEffective, creerLargeur, creerMonde, creerRoute, creerRoute2D, vitesseLimiteVirage_m_s, vitesseSecurite_m_s,
   LIGNES, type Etape, type EtatMonde, type Ligne, type SegmentRoute,
 } from '../src/monde/index.ts';
 import { TYPES_ETAPE, creerEtape, creerSimulation } from '../src/moteur/index.ts';
@@ -27,10 +27,10 @@ const arc = (R_m: number, theta_rad: number, signe = 1): SegmentRoute => ({ long
 const droite = (longueur_m: number): SegmentRoute => ({ longueur_m, courbure_rad_m: 0 });
 
 const coureurLibre = (etape: Etape, modifs: Record<string, number> = {}): EtatMonde => {
-  const m = creerMondeTemoin(etape);
+  const m = creerMonde(etape);
   return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, puissanceMax_w: 2_000, seuil_w: 5_000, sensibiliteFond_ratio: 0, fond_j: 1e12, fondMax_j: 1e12, ...modifs })) };
 };
-const commande = (puissance_w: number, d_m = 0, frein = 0) => new Map([['temoin', { etage: 'commandes' as const, instant_s: 0, puissanceVisee_w: puissance_w, positionLateraleVisee_m: d_m, freinage_ratio: frein }]]);
+const commande = (puissance_w: number, d_m = 0, frein = 0) => new Map([['coureur', { etage: 'commandes' as const, instant_s: 0, puissanceVisee_w: puissance_w, positionLateraleVisee_m: d_m, freinage_ratio: frein }]]);
 const moi = (m: EtatMonde) => { const c = m.coureurs[0]; if (!c) throw new Error('pas de coureur'); return c; };
 
 describe('UF 3.6 — vitesse maximale selon la ligne : la formule', () => {

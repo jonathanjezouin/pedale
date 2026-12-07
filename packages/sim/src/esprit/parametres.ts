@@ -1,34 +1,28 @@
-// Paramètres chiffrés de l'esprit du coureur témoin (chantier 1). Valeurs triviales, à remplacer par
-// les profils de coureurs au chantier 6.
+// Paramètres chiffrés de l'esprit du coureur : SES idées sur lui-même et sur la route, distinctes de la vérité du monde.
+// Valeurs du coureur de référence ; les profils de coureurs (chantier 6) les feront varier.
 
-export const TEMOIN = {
-  vitesseCible_m_s: 10, // 36 km/h
-  toleranceVitesse_m_s: 0.3, // en dessous de (cible - tolérance), il se juge « trop lent »
-  puissanceEntretien_w: 225, // ordre de grandeur de la puissance qui tient 10 m/s sur le plat
-  gainPuissance_w_par_m_s: 60, // watts ajoutés par m/s de retard sur la cible
-  puissanceSoutenableBase_w: 250, // puissance qu'il croit tenir longtemps, réserve pleine (> entretien)
-  partReserveSurSoutenable_ratio: 0.4, // part de la puissance soutenable qui dépend de la réserve
-  margeCadrePuissance_ratio: 1.15, // le cadre autorise jusqu'à +15 % au-dessus du soutenable
-} as const;
-
-/** Cadence et seuils du Vouloir hiérarchique du témoin. */
+/**
+ * Cadence et seuils du Vouloir hiérarchique. Les plafonds du cadre se rapportent au seuil qu'il se croit (`soi.seuilCru_w`, voir `EFFORT`) :
+ * c'est son seul modèle de ce qu'il peut tenir (chantier 3 bis : le modèle « vitesse visée » du chantier 1 a disparu).
+ */
 export const VOULOIR = {
   cadenceIntention_s: 10, // l'intention se réévalue au plus tard toutes les 10 s
   seuilReserveBasse_ratio: 0.3, // événement « reserve_basse » : déclenche l'intention
   seuilReserveVide_ratio: 0.05, // en dessous : l'intention déclare qu'elle ne peut plus rien tenir
   seuilFinProche_m: 500, // événement « fin_de_piste_proche » : déclenche l'objectif
-  plafondObjectifNormal_ratio: 1.3, // cadre de l'objectif : puissance <= soutenable x 1,30
+  plafondObjectifNormal_ratio: 1.4, // cadre de l'objectif : au plus son seuil + 40 % (la surpuissance la plus haute qu'il envisage, `EFFORT.surpuissanceMax_ratio`)
   plafondObjectifEnForce_ratio: 1.5, // en finale
-  plafondObjectifPrudent_ratio: 1.0, // quand la réserve est vide
+  plafondObjectifPrudent_ratio: 0.6, // à bout de fond, il ne force plus : 60 % de son seuil (sous son régime d'étape)
+  plancherCadreIntention_ratio: 1, // le cadre de l’intention lui laisse toujours au moins son seuil (de quoi relancer sur une bosse que son plan, moyenné, ne voit pas)
 } as const;
 
-/** Ce que le témoin pense de la route devant (UF 3.7) : à partir de quelle courbure il y voit un virage. */
+/** Ce que le coureur pense de la route devant (UF 3.7) : à partir de quelle courbure il y voit un virage. */
 export const INTERPRETATION = {
   courbureVirage_par_m: 1 / 400, // un rayon de 400 m ou moins est un virage
 } as const;
 
 /**
- * Prudence, freinage et ligne du témoin (UF 3.7). Ce sont SES croyances sur lui-même, pas la vérité du monde : la route tient 3,0 m/s²
+ * Prudence, freinage et ligne du coureur (UF 3.7). Ce sont SES croyances sur lui-même, pas la vérité du monde : la route tient 3,0 m/s²
  * (`VIRAGE` de `monde/`), il s'en autorise 2,7 ; il freine à 2,5 m/s² quand la route le permet à 3,5. Le filet de sécurité de la physique ne sert donc que s'il s'est trompé.
  */
 export const CONDUITE = {
@@ -43,7 +37,7 @@ export const CONDUITE = {
   vitesseMaxCroyance_m_s: 25, // il ne se croit jamais capable de rouler plus vite
 } as const;
 
-/** Choix de la ligne par le témoin (UF 3.7) : la ligne de course dans un virage marqué, la médiane sinon. */
+/** Choix de la ligne par le coureur (UF 3.7) : la ligne de course dans un virage marqué, la médiane sinon. */
 export const LIGNE = {
   rayonMaxVirageMarque_m: 250, // un virage plus ouvert ne vaut pas la peine de s'écarter de l'axe
   angleMinVirageMarque_rad: 0.5, // et il doit tourner d'au moins 29° sur ce qu'on voit
@@ -90,6 +84,7 @@ export const EFFORT = {
   margePlan_ratio: 1.08, // son cadre laisse 8 % au-dessus de la puissance la plus haute de son plan (de quoi absorber l'irrégularité de son effort, voir `ALEAS`)
   horizonCadre_m: 3_000, // le cadre de son intention couvre ce qu'il prévoit sur les 3 km qui viennent
   vitesseMiniPlan_m_s: 3, // sous 3 m/s (11 km/h) il pédale plus que son plan : il ne reste pas planté sur une bosse parce que son plan, moyenné sur le tronçon, annonce une descente
+  gainRelance_w_par_m_s: 60, // ... de 60 W par m/s qui lui manque
   partVitessePlan_ratio: 0.8, // ... mais seulement s'il roule à moins de 80 % de la vitesse que son plan prévoit ici : dans une côte raide, son plan prévoit lui-même moins de 3 m/s
   anticipationPuissance_s: 3, // il lit son plan 3 s devant lui (le temps que la jambe réponde)
 } as const;

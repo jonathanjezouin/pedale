@@ -88,7 +88,7 @@ function scene(o: Observation | Percu): string[] {
 function croyances(c: Croyances): string[] {
   return [
     `je me crois à ${kmh(c.soi.vitesse_m_s)} avec ${pourcent(c.soi.fondEstime_ratio)} de fond`,
-    `je pense tenir ${watts(c.soi.puissanceSoutenable_w)} longtemps`,
+    `je crois mon seuil à ${watts(c.soi.seuilCru_w)}`,
     `il me reste ${distance(c.resteAParcourir.distance_m)}, soit environ ${duree(c.resteAParcourir.tempsEstime_s)}`,
   ];
 }

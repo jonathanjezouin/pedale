@@ -12,6 +12,8 @@ export interface MemoireInterpreter {
   readonly dernierInstant_s: number | null;
   /** Ce qu'il sait du parcours : connu au départ (reconnaissance), jamais modifié ; null s'il ne connaît rien. */
   readonly parcours: ProfilConnu | null;
+  /** S'il ne connaît pas le parcours : celui qu'il se figure (plat jusqu'à l'arrivée), fixé à sa première lecture ; null s'il connaît le parcours ou avant sa première lecture. */
+  readonly parcoursCru: ProfilConnu | null;
   /** Erreur qu'il commet sur ce qui lui reste à faire : −0,1 = il croit qu'il lui reste 10 % de distance de moins. */
   readonly biaisReste_ratio: number;
   /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, explosion) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */
@@ -31,7 +33,7 @@ export interface Penchant {
 export interface MemoireVouloir {
   /** Sa façon propre de flâner sur la chaussée ; fixée au départ, jamais modifiée. */
   readonly penchant: Penchant;
-  /** Son plan d'effort le plus récent (null : il n'en a pas, il roule à la vitesse visée). */
+  /** Son plan d'effort le plus récent (null : il n'en a pas encore fait, ou il n'a plus rien à parcourir). */
   readonly plan: PlanEffort | null;
   /** Dernières volontés retenues : base de la cadence de réévaluation de chaque niveau. */
   readonly courantes: Volontes | null;

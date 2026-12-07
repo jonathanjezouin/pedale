@@ -1,6 +1,6 @@
 import { agir, interpreter, percevoir, vouloir } from '../esprit/index.ts';
 import { EFFORT } from '../esprit/parametres.ts';
-import { appliquerPhysique, creerMondeTemoin, observer, ETAPE_TEMOIN, PHYSIQUE, type TypeEtape, type VentReel } from '../monde/index.ts';
+import { appliquerPhysique, creerMonde, observer, ETAPE_PAR_DEFAUT, PHYSIQUE, type TypeEtape, type VentReel } from '../monde/index.ts';
 import { creerEtape } from './etape.ts';
 import { creerAlea } from './alea.ts';
 import type { ProfilConnu } from '../contrats/index.ts';
@@ -8,12 +8,12 @@ import { memoireInitiale, type Dependances, type Partie } from './pas.ts';
 import type { Etape } from '../monde/index.ts';
 
 /** Les vrais morceaux, branchés ensemble. */
-export const DEPENDANCES_TEMOIN: Dependances = {
+export const DEPENDANCES: Dependances = {
   observer, percevoir, interpreter, vouloir, agir, physique: appliquerPhysique,
 };
 
 /** Quelle étape courir : la même graine donne la même route et le même hasard de perception. */
-export interface ParcoursTemoin {
+export interface ParcoursEtape {
   readonly type: TypeEtape;
   readonly longueur_m: number;
   /** Vent uniforme sur l'étape (par défaut : air immobile). */
@@ -23,10 +23,9 @@ export interface ParcoursTemoin {
 /** Ce que le coureur sait du parcours et de ce qui lui reste (UF 3.8). */
 export interface ConnaissanceCoureur {
   /**
-   * « complete » : il a reconnu toute l'étape (cas normal). « plat » : il croit l'étape plate (comparaison : un coureur qui ne sait rien du profil mais planifie).
-   * « aucune » : il ne planifie pas et roule à une vitesse visée (le coureur du chantier 1).
+   * « complete » : il a reconnu toute l'étape (cas normal). « inconnu » : il ne la connaît pas, il la croit plate et planifie quand même (comparaison de l'UF 3.8).
    */
-  readonly profil?: 'complete' | 'plat' | 'aucune';
+  readonly profil?: 'complete' | 'inconnu';
   /**
    * Ses erreurs propres, nulles par défaut (coureur parfaitement juste ; les imperfections viendront aux chantiers 6 et 7) : sur ce qui lui reste
    * (−0,1 = il croit qu'il lui reste 10 % de moins), sur sa forme (+0,05 = il se croit 5 % plus fort), et l'irrégularité de son effort autour de son plan.
@@ -37,23 +36,23 @@ export interface ConnaissanceCoureur {
 }
 
 /** La pente moyenne de chaque tronçon de l'étape (ce qu'une reconnaissance donne). */
-export function profilDe(etape: Etape, pas_m: number, plat = false): ProfilConnu {
+export function profilDe(etape: Etape, pas_m: number): ProfilConnu {
   const n = Math.ceil(etape.longueur_m / pas_m);
   const pente = new Array<number>(n);
   for (let k = 0; k < n; k++) {
     const a = k * pas_m, b = Math.min((k + 1) * pas_m, etape.longueur_m);
-    pente[k] = plat || b <= a ? 0 : (etape.lire(b).altitude_m - etape.lire(a).altitude_m) / (b - a);
+    pente[k] = b <= a ? 0 : (etape.lire(b).altitude_m - etape.lire(a).altitude_m) / (b - a);
   }
   return { pas_m, longueur_m: etape.longueur_m, pente_ratio: pente };
 }
 
-function profilSelon(etape: Etape, niveau: 'complete' | 'plat' | 'aucune'): ProfilConnu | null {
-  return niveau === 'aucune' ? null : profilDe(etape, EFFORT.pasTroncon_m, niveau === 'plat');
+function profilSelon(etape: Etape, niveau: 'complete' | 'inconnu'): ProfilConnu | null {
+  return niveau === 'inconnu' ? null : profilDe(etape, EFFORT.pasTroncon_m);
 }
 
-/** Partie de départ du coureur témoin, au départ d'une étape générée avec la même graine (UF 3.1). */
-export function creerPartieTemoin(graine: number, parcours: ParcoursTemoin = ETAPE_TEMOIN, connaissance: ConnaissanceCoureur = {}): Partie {
-  const monde = creerMondeTemoin(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent);
+/** Partie de départ : le coureur, au départ d'une étape générée avec la même graine (UF 3.1). */
+export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}): Partie {
+  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent);
   return {
     monde,
     memoires: Object.fromEntries(monde.coureurs.map((c, i) => [c.id, memoireInitiale(graine * 31 + i, {

@@ -1,4 +1,4 @@
-// Mesures automatiques du banc d'essai (UF 3.4) dans un vrai navigateur (Chromium piloté par Playwright).
+// Mesures automatiques du banc d'essai (UF 3.4 ; chantier 3 bis : le coureur est autonome, on ne règle que l'étape, le vent et le temps) dans un vrai navigateur (Chromium piloté par Playwright).
 // Hors de `npm test` : il faut un navigateur. Mode d'emploi :
 //   1. npm run dev                      (dans un terminal)
 //   2. node tools/mesure-banc.mjs [--url http://localhost:5173] [--rapide] [--captures]
@@ -57,9 +57,9 @@ async function compterCouleurs(page) {
   });
 }
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64&l=mediane&g=main');
+  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64');
   const avant = await compterCouleurs(page);
-  await simuler(page, 600); await regler(page, { puissance_w: 400 }); await simuler(page, 900); await regler(page, { puissance_w: 150 }); await simuler(page, 900);
+  await simuler(page, 2400);
   await page.waitForTimeout(200);
   const apres = await compterCouleurs(page);
   verdict('quatre courbes dessinées', Object.values(apres).every((n) => n > 400), `pixels par série après 40 min simulées : ${JSON.stringify(apres)} (avant : ${JSON.stringify(avant)}; au départ, un seul point par série)`);
@@ -72,8 +72,8 @@ console.log('\n2. Courbes conformes aux données (position de chaque courbe comp
 {
   let pire = 0, n = 0, manques = 0;
   for (const dpr of [1, 2]) {
-    const page = await ouvrir('?type=vallonne&km=80&graine=5&p=250&k=64&l=mediane&g=main', { dpr });
-    await simuler(page, 400); await regler(page, { puissance_w: 520 }); await simuler(page, 500); await regler(page, { puissance_w: 120 }); await simuler(page, 1200);
+    const page = await ouvrir('?type=vallonne&km=80&graine=5&k=64', { dpr });
+    await simuler(page, 2100);
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
       const g = window.__banc.geometrie(); const pts = window.__banc.echantillons(); const pal = window.__banc.couleurs();
@@ -116,10 +116,10 @@ console.log('\n2. Courbes conformes aux données (position de chaque courbe comp
 // ── 3. la lecture à l'écran est celle de la simulation ────────────────────────────────────────────────────────────────
 console.log('\n3. Lecture numérique à l\'écran comparée à l\'état de la simulation');
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&p=300&k=64&l=mediane&g=main');
+  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64');
   let pireVitesse = 0, pireSeuil = 0, ok = true; let essais = 0;
-  for (const [puissance, duree] of [[300, 400], [520, 300], [150, 600], [1000, 20], [250, 1500]]) {
-    await regler(page, { puissance_w: puissance }); await simuler(page, duree); await page.waitForTimeout(150);
+  for (const duree of [400, 300, 600, 20, 1500]) {
+    await simuler(page, duree); await page.waitForTimeout(150);
     const e = await etat(page); const l = await page.evaluate(() => window.__banc.lecture());
     pireVitesse = Math.max(pireVitesse, Math.abs(nombre(l.Vitesse) - e.vitesse_m_s * 3.6));
     pireSeuil = Math.max(pireSeuil, Math.abs(nombre(l['Seuil du moment']) - e.seuil_w));
@@ -130,47 +130,42 @@ console.log('\n3. Lecture numérique à l\'écran comparée à l\'état de la si
   await page.context().close();
 }
 
-// ── 4. le réglage de la puissance agit sur le coureur ─────────────────────────────────────────────────────────────────
-console.log('\n4. Réglage de la puissance : curseur, saisie, clavier, raccourcis');
+// ── 4. le coureur est autonome : rien ne permet de régler sa puissance ou sa ligne ───────────────────────────────────────
+console.log('\n4. Coureur autonome : aucun réglage de puissance ni de ligne');
 {
-  const page = await ouvrir('?type=plaine&km=100&graine=2&p=150&k=64&l=mediane&g=main');
-  await simuler(page, 900); const a = await etat(page);
-  await regler(page, { puissance_w: 300 }); await simuler(page, 900); const b = await etat(page);
-  verdict('plus de puissance, plus de vitesse', b.vitesse_m_s > a.vitesse_m_s * 1.2, `150 W : ${(a.vitesse_m_s * 3.6).toFixed(1)} km/h ; 300 W : ${(b.vitesse_m_s * 3.6).toFixed(1)} km/h`);
-  const lu = async () => nombre(await page.inputValue('input.banc-p'));
-  await page.focus('body'); await page.keyboard.press('ArrowUp'); const p1 = await lu(); await page.keyboard.press('Shift+ArrowUp'); const p2 = await lu(); await page.keyboard.press('ArrowDown'); const p3 = await lu();
-  verdict('clavier : ±10 W, ±50 W avec Maj', p1 === 310 && p2 === 360 && p3 === 350, `300 → ${p1} → ${p2} → ${p3}`);
-  await page.fill('input.banc-p', '420'); await page.dispatchEvent('input.banc-p', 'change');
-  const curseur = await page.inputValue('input.banc-curseur'); const e420 = await etat(page);
-  verdict('saisie numérique et curseur synchronisés', Number(curseur) === 420 && e420.reglages.puissance_w === 420, `saisie 420 → curseur ${curseur}, réglage ${e420.reglages.puissance_w}`);
-  await page.click('button:has-text("Sprint")'); const sp = await lu();
-  await page.click('button:has-text("0 W")'); const z = await lu();
-  await simuler(page, 5); await page.click('button:has-text("Seuil")'); const sj = await lu(); const e = await etat(page);
-  verdict('raccourcis Sprint, 0 W, Seuil', sp === 1000 && z === 0 && Math.abs(sj - e.seuil_w) <= 0.5, `Sprint ${sp} W, 0 W → ${z}, Seuil → ${sj} W (seuil du moment ${e.seuil_w.toFixed(1)} W)`);
-  const lecture = await page.evaluate(() => window.__banc.lecture());
-  await regler(page, { puissance_w: 1000 }); await simuler(page, 120); const l2 = await page.evaluate(() => window.__banc.lecture());
-  verdict('puissance demandée au-dessus du possible : la lecture le dit', l2.Puissance.includes('demandés'), `après 2 min à 1 000 W : « ${l2.Puissance} » (avant : « ${lecture.Puissance} »)`);
+  const page = await ouvrir('?type=vallonne&km=60&graine=2&p=400&k=64&l=course&g=main'); // une adresse d'avant le chantier 3 bis : ses réglages p, l et g sont ignorés
+  const r = await page.evaluate(() => ({
+    curseur: document.querySelectorAll('.banc-curseur, input.banc-p, .banc-raccourcis').length,
+    selects: [...document.querySelectorAll('.banc select')].map((x) => x.title.slice(0, 30)),
+    adresse: location.hash, reglages: window.__banc.etat().reglages,
+  }));
+  verdict('ni curseur de puissance, ni choix de ligne ou d\'effort ; une ancienne adresse est lue sans ses réglages de puissance, de ligne et d\'effort',
+    r.curseur === 0 && r.selects.length === 3 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
+    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, temps), adresse « ${r.adresse} »`);
   await page.context().close();
 }
 
 // ── 5. la fatigue se voit : l'explosion se vide, se recharge ; le fond baisse ; le seuil du moment baisse ─────────────────
-console.log('\n5. Fatigue : explosion, fond, seuil du moment');
+console.log('\n5. Fatigue : explosion, fond, seuil du moment (le coureur gère son effort lui-même)');
 {
-  const page = await ouvrir('?type=plaine&km=250&graine=4&p=400&k=64&l=mediane&g=main');
-  const e0 = await etat(page);
-  await simuler(page, 180); const e1 = await etat(page);
-  await simuler(page, 400); const e2 = await etat(page);
-  await regler(page, { puissance_w: 100 }); await simuler(page, 900); const e3 = await etat(page);
-  await regler(page, { puissance_w: 0.7 * 280 }); await simuler(page, 3 * 3600); const e4 = await etat(page);
-  verdict('l\'explosion se vide au-dessus du seuil, puis se recharge en dessous', e1.explosion_ratio < 1 && e2.explosion_ratio === 0 && e3.explosion_ratio > 0.1, `à 400 W : 100 % → ${(100 * e1.explosion_ratio).toFixed(0)} % (3 min) → ${(100 * e2.explosion_ratio).toFixed(0)} % ; à 100 W pendant 15 min : ${(100 * e3.explosion_ratio).toFixed(0)} %`);
-  verdict('le fond baisse sans jamais remonter, le seuil du moment avec lui', e3.fond_ratio < e2.fond_ratio && e4.fond_ratio < e3.fond_ratio && e4.seuil_w < e0.seuil_w && e4.seuil_w > 0.9 * e0.seuil_w, `fond : ${(100 * e0.fond_ratio).toFixed(0)} % → ${(100 * e2.fond_ratio).toFixed(0)} % → ${(100 * e3.fond_ratio).toFixed(0)} % → ${(100 * e4.fond_ratio).toFixed(0)} % ; seuil du moment ${e0.seuil_w.toFixed(0)} → ${e4.seuil_w.toFixed(1)} W (−${(100 * (1 - e4.seuil_w / e0.seuil_w)).toFixed(1)} %)`);
+  const page = await ouvrir('?type=montagne&km=120&graine=1&k=64');
+  await simuler(page, 3 * 3600); await page.waitForTimeout(150);
+  const r = await page.evaluate(() => {
+    const pts = window.__banc.echantillons();
+    let creux = 1, remonte = 0;
+    for (const p of pts) { creux = Math.min(creux, p.explosion_ratio); if (p.explosion_ratio - creux > remonte) remonte = p.explosion_ratio - creux; }
+    let fondRemonte = 0; for (let k = 1; k < pts.length; k++) fondRemonte = Math.max(fondRemonte, pts[k].fond_ratio - pts[k - 1].fond_ratio);
+    return { creux, remonte, fondRemonte, fond0: pts[0].fond_ratio, fond1: pts[pts.length - 1].fond_ratio, seuil0: pts[0].seuil_w, seuil1: pts[pts.length - 1].seuil_w };
+  });
+  verdict('l\'explosion se vide dans les côtes, puis se recharge', r.creux < 0.5 && r.remonte > 0.2, `creux à ${(100 * r.creux).toFixed(0)} %, remontée de ${(100 * r.remonte).toFixed(0)} points ensuite`);
+  verdict('le fond baisse sans jamais remonter, le seuil du moment avec lui', r.fondRemonte <= 1e-12 && r.fond1 < r.fond0 && r.seuil1 < r.seuil0 && r.seuil1 > 0.9 * r.seuil0, `fond ${(100 * r.fond0).toFixed(0)} % → ${(100 * r.fond1).toFixed(0)} % en 3 h ; seuil du moment ${r.seuil0.toFixed(0)} → ${r.seuil1.toFixed(1)} W (−${(100 * (1 - r.seuil1 / r.seuil0)).toFixed(1)} %)`);
   await page.context().close();
 }
 
 // ── 6. arrivée ────────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n6. Arrivée');
 {
-  const page = await ouvrir('?type=plaine&km=20&graine=2&p=300&k=64&l=mediane&g=main');
+  const page = await ouvrir('?type=plaine&km=20&graine=2&k=64');
   await simuler(page, 3 * 3600); const e = await etat(page);
   const statut = await page.textContent('.banc-statut'); const bouton = await page.textContent('.banc-pilotage button:nth-of-type(7)').catch(() => '');
   const t = e.t_s; await simuler(page, 600); const e2 = await etat(page);
@@ -186,7 +181,7 @@ console.log('\n6. Arrivée');
 console.log('\n7. Déterminisme : le découpage du temps ne change pas l\'essai');
 {
   const lire = async (decoupe) => {
-    const page = await ouvrir('?type=montagne&km=60&graine=9&p=330&k=64&l=mediane&g=main');
+    const page = await ouvrir('?type=montagne&km=60&graine=9&k=64');
     for (let i = 0; i < decoupe; i++) await simuler(page, 1800 / decoupe);
     const e = await etat(page); await page.context().close(); return e;
   };
@@ -198,7 +193,7 @@ console.log('\n7. Déterminisme : le découpage du temps ne change pas l\'essai'
 // ── 8. hors de sa vue, la vue ne travaille pas ───────────────────────────────────────────────────────────────────────
 console.log('\n8. Hors de la vue, rien ne tourne');
 {
-  const page = await ouvrir('?type=plaine&km=100&graine=1&p=250&k=64&l=mediane&g=main');
+  const page = await ouvrir('?type=plaine&km=100&graine=1&k=64');
   await page.evaluate(() => window.__banc.pause(false)); await page.waitForTimeout(1200);
   const avant = await etat(page);
   await page.click('nav.vues button:has-text("Étape")'); await page.waitForTimeout(300);
@@ -214,7 +209,7 @@ console.log('\n9. Fluidité en temps réel (rien n\'est simulé « d\'avance » 
   const duree = rapide ? 5 : 12;
   let pireIntervalle = 0, hors20 = 0, images = 0, pireSerie = 0, capacite = 0;
   for (const k of [1, 64, 1024]) {
-    const page = await ouvrir(`?type=montagne&km=250&graine=7&p=250&k=${k}&l=mediane&g=main`);
+    const page = await ouvrir(`?type=montagne&km=250&graine=7&k=${k}`);
     await page.evaluate(() => { window.__mesure = { t: [], on: true }; const f = (t) => { if (window.__mesure.on) { window.__mesure.t.push(t); requestAnimationFrame(f); } }; requestAnimationFrame(f); window.__banc.pause(false); });
     await page.waitForTimeout(duree * 1000);
     const m = await page.evaluate(() => { window.__mesure.on = false; return window.__mesure.t; });
@@ -236,7 +231,7 @@ console.log('\n9 bis. Fluidité du mouvement du coureur (position réellement de
   const lignes = [];
   let pire = { arrets: 0, ecart: 0 };
   for (const k of [1, 4, 16, 64]) {
-    const page = await ouvrir(`?type=plaine&km=250&graine=2&p=250&k=${k}&l=mediane&g=main`);
+    const page = await ouvrir(`?type=plaine&km=250&graine=2&k=${k}`);
     await page.evaluate(() => { window.__fluide = { s: [], on: true }; const f = () => { if (window.__fluide.on) { window.__fluide.s.push(window.__banc.positionAffichee()); requestAnimationFrame(f); } }; requestAnimationFrame(f); window.__banc.pause(false); });
     await page.waitForTimeout(duree * 1000);
     const s = await page.evaluate(() => { window.__fluide.on = false; return window.__fluide.s; });
@@ -255,14 +250,14 @@ console.log('\n9 bis. Fluidité du mouvement du coureur (position réellement de
 // ── 10. thème sombre et petit écran ──────────────────────────────────────────────────────────────────────────────────────
 console.log('\n10. Thème sombre et écran étroit');
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64&l=mediane&g=main', { theme: 'dark' });
-  await simuler(page, 900); await regler(page, { puissance_w: 450 }); await simuler(page, 600); await page.waitForTimeout(200);
+  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64', { theme: 'dark' });
+  await simuler(page, 1500); await page.waitForTimeout(200);
   const n = await compterCouleurs(page);
   const fond = await page.evaluate(() => { const cv = document.querySelector('canvas.cv-courbes'); const d = cv.getContext('2d').getImageData(3, 3, 1, 1).data; return [d[0], d[1], d[2]]; });
   verdict('courbes visibles en thème sombre, fond sombre', Object.values(n).every((x) => x > 300) && fond[0] < 80, `pixels par série ${JSON.stringify(n)} ; fond du graphique rgb(${fond.join(',')})`);
   if (captures) await page.screenshot({ path: 'docs/captures/uf-3-4-essai-sombre.png', fullPage: true });
   await page.context().close();
-  const etroit = await ouvrir('?type=montagne&km=60&graine=3&p=250&k=64&l=mediane&g=main', { largeur: 390, hauteur: 900 });
+  const etroit = await ouvrir('?type=montagne&km=60&graine=3&k=64', { largeur: 390, hauteur: 900 });
   await simuler(etroit, 900); await etroit.waitForTimeout(200);
   const defilementHoriz = await etroit.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const n2 = await compterCouleurs(etroit);
@@ -271,23 +266,10 @@ console.log('\n10. Thème sombre et écran étroit');
   await etroit.context().close();
 }
 
-// ── 10 bis. la ligne suivie et la vitesse de sécurité (UF 3.6) ──────────────────────────────────────────────────────────
-console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
+// ── 10 bis. la vitesse de sécurité (UF 3.6) ; les trois lignes imposées se comparent désormais hors du banc (tools/verifier-virages.mjs) ──────────
+console.log('\n10 bis. Vitesse de sécurité');
 {
-  const arrivees = {};
-  for (const ligne of ['exterieure', 'mediane', 'course']) {
-    const page = await ouvrir(`?type=vallonne&km=30&graine=4&p=300&k=64&l=${ligne}&g=main`);
-    await simuler(page, 3 * 3600);
-    const e = await etat(page); const statut = await page.textContent('.banc-statut');
-    arrivees[ligne] = { t: e.t_s, arrive: e.arrive, statut, reglage: e.reglages.ligne };
-    await page.context().close();
-  }
-  const t = (l) => arrivees[l].t;
-  verdict('la ligne choisie change le temps d\'arrivée : course < médiane < extérieure', Object.values(arrivees).every((a) => a.arrive) && t('course') < t('mediane') && t('mediane') < t('exterieure'),
-    `30 km vallonnés à 300 W : extérieure ${t('exterieure').toFixed(1)} s, médiane ${t('mediane').toFixed(1)} s, course ${t('course').toFixed(1)} s (course −${(t('mediane') - t('course')).toFixed(1)} s, extérieure +${(t('exterieure') - t('mediane')).toFixed(1)} s)`);
-  verdict('le statut d\'arrivée nomme la ligne', arrivees.course.statut.includes('« de course »') && arrivees.exterieure.statut.includes('« extérieure »') && arrivees.mediane.reglage === 'mediane', `« ${arrivees.course.statut.slice(0, 70)}… »`);
-
-  const page = await ouvrir('?type=montagne&km=40&graine=3&p=450&k=64&l=course&g=main');
+  const page = await ouvrir('?type=montagne&km=40&graine=3&k=64');
   await simuler(page, 1500); await page.waitForTimeout(200);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
@@ -311,7 +293,7 @@ console.log('\n10 bis. Ligne suivie et vitesse de sécurité');
 // ── 10 quater. le coureur choisit sa ligne et optimise son effort (UF 3.7 et 3.8) ─────────────────────────────────────────
 console.log('\n10 quater. Le coureur optimise son effort : plan, courbes planifiée / réalisée, estimation du reste');
 {
-  const page = await ouvrir('?type=montagne&km=120&graine=1&p=250&k=256&l=auto&g=coureur');
+  const page = await ouvrir('?type=montagne&km=120&graine=1&k=256');
   await simuler(page, 9000); await page.waitForTimeout(300);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
@@ -321,11 +303,11 @@ console.log('\n10 quater. Le coureur optimise son effort : plan, courbes planifi
     const moy = (a) => a.reduce((x, y) => x + y, 0) / Math.max(a.length, 1);
     return {
       n: pts.length, avecPlan: pts.filter((p) => p.planifiee_w !== null && p.planifiee_w !== undefined).length, plat: moy(plat), cote: moy(cote), nPlat: plat.length, nCote: cote.length, lecture: l,
-      curseurInactif: document.querySelector('.banc-curseur').disabled, ecartPlan: Math.max(...pts.filter((p) => p.planifiee_w != null && p.vitesse_m_s > 3).map((p) => Math.abs(p.puissance_w - p.planifiee_w))),
+      ecartPlan: Math.max(...pts.filter((p) => p.planifiee_w != null && p.vitesse_m_s > 3).map((p) => Math.abs(p.puissance_w - p.planifiee_w))),
     };
   });
   verdict('le plan est affiché : raison du plan, effort planifié ici, reste estimé', /Je connais le parcours/.test(r.lecture["Plan d'effort"]) && /W/.test(r.lecture['Effort planifié ici']) && /km en/.test(r.lecture['Reste estimé']), `« ${r.lecture["Plan d'effort"].slice(0, 80)}… » ; ${r.lecture['Effort planifié ici']} ; ${r.lecture['Reste estimé']}`);
-  verdict('la puissance est celle du coureur (curseur désactivé) et suit son plan', r.curseurInactif && r.avecPlan > 100, `${r.avecPlan} points avec une puissance planifiée sur ${r.n}, curseur désactivé : ${r.curseurInactif}`);
+  verdict('la puissance est celle de son plan', r.avecPlan > 100, `${r.avecPlan} points avec une puissance planifiée sur ${r.n}`);
   verdict('garder des forces : plus de puissance dans les côtes (> 5 %) que sur le plat', r.nPlat > 100 && r.nCote > 100 && r.cote - r.plat > 15, `${r.nCote} points en côte à ${r.cote.toFixed(0)} W, ${r.nPlat} points sur le plat à ${r.plat.toFixed(0)} W`);
   const px = await page.evaluate(() => {
     const cv = document.querySelector('canvas.cv-courbes'); const g = window.__banc.geometrie(); const pal = window.__banc.couleurs(); const ctx = cv.getContext('2d');
@@ -340,11 +322,6 @@ console.log('\n10 quater. Le coureur optimise son effort : plan, courbes planifi
   if (captures) await page.screenshot({ path: 'docs/captures/uf-3-8-effort-planifie.png', fullPage: true });
   await page.context().close();
 
-  const sans = await ouvrir('?type=vallonne&km=30&graine=2&p=250&k=64&l=auto&g=main');
-  await simuler(sans, 300); await sans.waitForTimeout(200);
-  const l2 = await sans.evaluate(() => ({ l: window.__banc.lecture(), inactif: document.querySelector('.banc-curseur').disabled, pts: window.__banc.echantillons().filter((p) => p.planifiee_w != null).length }));
-  verdict('puissance réglée à la main : pas de plan, curseur actif', /réglée à la main/.test(l2.l["Plan d'effort"]) && !l2.inactif && l2.pts === 0, `« ${l2.l["Plan d'effort"]} », curseur désactivé : ${l2.inactif}`);
-  await sans.context().close();
 }
 
 // ── 10 ter. machine lente et ralentissements : la simulation et les courbes ne monopolisent jamais le navigateur ─────────
@@ -361,11 +338,11 @@ console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par
     const iv = r.t.slice(1).map((x, i) => x - r.t[i]).slice(5);
     return { iv, dessins: r.dessins - d0, e: r.e, diag: r.diag };
   };
-  const lent = await mesurer('?type=montagne&km=250&graine=1&p=250&k=1024&l=course&g=main', 6);
+  const lent = await mesurer('?type=montagne&km=250&graine=1&k=1024', 6);
   const pire = Math.max(...lent.iv);
   verdict('processeur 6 fois plus lent, ×1024 : aucune image au-dessus de 200 ms, et plus de 4 images par seconde', pire <= 200 && lent.iv.length / duree >= 4, `${lent.iv.length} images en ${duree} s, plus longue ${pire.toFixed(0)} ms ; distance ${(lent.e.s_m / 1000).toFixed(1)} km ; diagnostic « ${lent.diag} »`);
   verdict('le diagnostic annonce que la simulation ralentit quand le budget est atteint', /limite de temps atteinte/.test(lent.diag) || lent.e.t_s > 0, `« ${lent.diag} »`);
-  const normal = await mesurer('?type=montagne&km=250&graine=1&p=250&k=64&l=course&g=main', 1);
+  const normal = await mesurer('?type=montagne&km=250&graine=1&k=64', 1);
   verdict('courbes redessinées au plus 20 fois par seconde (plus 2 d\'avance)', normal.dessins <= 20 * duree + 4, `${normal.dessins} dessins en ${duree} s (${(normal.dessins / duree).toFixed(1)} par seconde), pour ${normal.iv.length} images`);
   verdict('le diagnostic donne le temps d\'image et les pas simulés par image', /image \d+ ms · \d+ pas simulés par image/.test(normal.diag), `« ${normal.diag} »`);
 }

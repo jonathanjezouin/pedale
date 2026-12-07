@@ -1,5 +1,5 @@
-// Banc d'essai (UF 3.4) : réglages de l'essai, lus et écrits dans l'adresse (comme les vues Étape et Défilement). Pures et testables.
-import { LIGNES, TYPES_ETAPE, type Ligne, type TypeEtape } from '@pedale/sim';
+// Banc d'essai (UF 3.4 ; chantier 3 bis : le coureur est autonome, on ne règle plus que l'étape, le vent et le temps) : réglages de l'essai, lus et écrits dans l'adresse (comme les vues Étape et Défilement). Pures et testables.
+import { TYPES_ETAPE, type TypeEtape } from '@pedale/sim';
 
 /** Les huit directions d'où peut venir le vent, dans le repère de la carte : l'est est à 0 rad, le nord à π/2 (sens trigonométrique). */
 export const DIRECTIONS_VENT = [
@@ -15,12 +15,7 @@ export const DIRECTIONS_VENT = [
 export type CleDirection = (typeof DIRECTIONS_VENT)[number]['cle'];
 
 export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
-export const PUISSANCE_MAX_W = 1_000;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
-
-/** « auto » : le coureur choisit lui-même sa ligne et son freinage (UF 3.7). C'est le comportement normal ; les autres lignes servent à comparer. */
-export type LigneBanc = Ligne | 'auto';
-export const LIGNES_BANC: readonly LigneBanc[] = ['auto', ...LIGNES];
 
 export interface ReglagesBanc {
   readonly type: TypeEtape;
@@ -29,19 +24,12 @@ export interface ReglagesBanc {
   /** Vitesse du vent en km/h (0 = air immobile). */
   readonly ventKmh: number;
   readonly direction: CleDirection;
-  readonly puissance_w: number;
   readonly multiplicateur: number;
-  /** La ligne que suit le coureur sur la chaussée (UF 3.6). */
-  readonly ligne: LigneBanc;
-  /** Qui règle la puissance : « coureur » (il optimise son effort d'après son plan, UF 3.8 ; seulement avec la ligne « Le coureur choisit ») ou « main » (le curseur, pour comparer). */
-  readonly effort: 'main' | 'coureur';
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', puissance_w: 250, multiplicateur: 64, ligne: 'auto', effort: 'coureur',
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64,
 };
-
-export const NOMS_LIGNE: Readonly<Record<LigneBanc, string>> = { auto: 'Le coureur choisit', exterieure: 'Extérieure', mediane: 'Médiane', course: 'De course' };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
 
@@ -59,24 +47,20 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     graine: Math.max(0, entier(r.graine, d.graine)),
     ventKmh: borner(entier(r.ventKmh, d.ventKmh), 0, VENT_MAX_KMH),
     direction: DIRECTIONS_VENT.some((x) => x.cle === r.direction) ? (r.direction as CleDirection) : d.direction,
-    puissance_w: borner(entier(r.puissance_w, d.puissance_w), 0, PUISSANCE_MAX_W),
     multiplicateur: (MULTIPLICATEURS as readonly number[]).includes(r.multiplicateur ?? 0) ? (r.multiplicateur as number) : d.multiplicateur,
-    ligne: (LIGNES_BANC as readonly string[]).includes(r.ligne ?? '') ? (r.ligne as LigneBanc) : d.ligne,
-    effort: r.effort === 'coureur' || r.effort === 'main' ? r.effort : d.effort,
   };
 }
 
-/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&p=250&k=64. */
+/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64 (les anciens paramètres p, l et g sont ignorés). */
 export function lireReglages(hash: string): ReglagesBanc {
   const p = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
   const nombre = (cle: string): number | undefined => { const v = p.get(cle); return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; };
   return normaliser({
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
-    direction: (p.get('dir') ?? undefined) as CleDirection | undefined, puissance_w: nombre('p'), multiplicateur: nombre('k'),
-    ligne: (p.get('l') ?? undefined) as LigneBanc | undefined, effort: (p.get('g') ?? undefined) as 'main' | 'coureur' | undefined,
+    direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'),
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&p=${r.puissance_w}&k=${r.multiplicateur}&l=${r.ligne}&g=${r.effort}`;
+  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}`;
 }

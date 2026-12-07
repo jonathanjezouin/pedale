@@ -705,7 +705,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 | UF | Contenu |
 |---|---|
-| **3b.1 Coureur autonome** | Retrait de la puissance imposée et de la ligne forcée (moteur, façade, banc d'essai) et du mode du chantier 1 (vitesse visée, `TEMOIN`) ; un coureur qui ne connaît pas le profil le croit plat et planifie quand même ; tests de physique réécrits avec des commandes envoyées directement au monde ; « témoin » renommé |
+| **3b.1 Coureur autonome** *(réalisée, 0.3.13)* | Retrait de la puissance imposée et de la ligne forcée (moteur, façade, banc d'essai) et du mode du chantier 1 (vitesse visée, `TEMOIN`) ; un coureur qui ne connaît pas le profil le croit plat et planifie quand même ; tests de physique réécrits avec des commandes envoyées directement au monde ; « témoin » renommé |
 | **3b.2 Profil par l'Observation** | Le monde expose le profil reconnu de l'étape ; Percevoir le transmet sans le modifier ; Interpréter le garde |
 | **3b.3 Ligne calculée par le coureur** | Interpréter dit ce que fait la route devant (virages, sommet, largeur) ; Vouloir trace sa ligne sur ce qu'il voit ; l'Observation n'expose plus les lignes du monde, qui restent pour l'affichage et comme référence de test |
 | **3b.4 Finitions** | Constante de freinage en paramètre ; flânerie tirée du générateur à graine ; calcul de la puissance de la manœuvre découpé ; `architecture.md` mis à jour |
@@ -721,6 +721,16 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 - [auto] Les critères de physique des UF 3.2 à 3.6 (vitesses d'équilibre, réserves, trois façons de prendre un virage, 1 000 routes) passent avec des commandes envoyées directement au monde (`node tools/verifier-virages.mjs`, 8 critères).
 - [auto] Non-régression : sur les étapes de référence de l'UF 3.8, temps d'arrivée à 0,5 % près de la version 0.3.12, mêmes critères de comportement (lisser, récupérer, finir l'explosion vide).
 - [auto] Banc d'essai : toutes les mesures en navigateur restantes passent ; plus de curseur de puissance ni de choix de ligne.
+
+**Réalisé (UF 3b.1, version 0.3.13).**
+- Retirés : `puissancesImposees`, `imposerPuissance` et `RAISON_PUISSANCE_IMPOSEE` (moteur) ; `TEMOIN` et `puissanceSoutenable_w` (esprit) ; curseur de puissance, choix de ligne et choix d'effort du banc d'essai (adresse `#banc?type=…&km=…&graine=…&vent=…&dir=…&k=…`, les anciens paramètres `p`, `l` et `g` sont ignorés). La source d'une décision vaut `ia`, `pilote_volontes` ou `pilote_commandes`.
+- Renommés : `moteur/temoin.ts` → `moteur/partie.ts`, `monde/temoin.ts` → `monde/depart.ts`, `test/temoin.test.ts` → `test/chaine.test.ts` ; `creerPartieTemoin` → `creerPartie`, `COUREUR_TEMOIN` → `COUREUR_REFERENCE`, `ETAPE_TEMOIN` → `ETAPE_PAR_DEFAUT` ; l'identifiant du coureur est `coureur`.
+- Vouloir ne dépend plus que du modèle du coureur (`seuilCru_w`, plan d'effort) et des paramètres `VOULOIR` : objectif `finir_selon_mon_plan` (cadre 1,4 × seuil ou marge sur le maximum du plan), `finir_sans_forcer`, `finir_en_force` ou `finir` sans plan ; intention `suivre_mon_plan`, `tenir_mon_seuil` ou `laisser_rouler` ; manœuvre `tenir_mon_plan`, `freiner_avant_le_virage` ou `laisser_rouler`. Relance vers la vitesse du plan : `EFFORT.gainRelance_w_par_m_s`.
+- Nouvelle impossibilité remontée par la manœuvre : `explosion_vide` (le plan demande plus que le seuil alors que l'explosion est au plancher) ; l'intention repasse alors à `tenir_mon_seuil`.
+- Profil inconnu : Interpréter croit l'étape plate (raison `parcours_cru_plat`), une seule fois, et garde ce profil cru en mémoire (`parcoursCru`).
+- Test « le moteur ne touche aucune sortie d'étage » : la physique reçoit exactement l'objet Commandes produit par Agir.
+- Non-régression sur les 9 étapes de référence de l'UF 3.8 (200 km et 60 km, profil connu et inconnu) : temps d'arrivée à 0,03 % près au pire (montagne 200 km : 33 343 s contre 33 333 s), aucune sortie de chaussée.
+- Mesures en navigateur : 24 sur 27. Les 3 échecs portent sur la fluidité (images à ×1024, saut de ×1 à ×64) et sont **préexistants** : la version 0.3.12, avec le coureur qui optimise (réglage par défaut), montre le même défaut (83 % d'images au-dessus de 20 ms sur cette machine), qui disparaissait seulement avec la puissance réglée à la main. Cause : le coût du plan d'effort ; reporté à l'UF 3b.5.
 
 *UF 3b.2 — Profil par l'Observation*
 - [auto] Le moteur n'écrit plus rien dans la mémoire d'Interpréter au départ, hors état initial vide.

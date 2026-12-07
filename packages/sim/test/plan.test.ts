@@ -4,9 +4,9 @@ import { interpreter } from '../src/esprit/interpreter/index.ts';
 import { EFFORT } from '../src/esprit/parametres.ts';
 import { planifier, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from '../src/esprit/vouloir/planification.ts';
 import { vouloir } from '../src/esprit/index.ts';
-import { COUREUR_TEMOIN, FOND, PHYSIQUE } from '../src/monde/parametres.ts';
-import { creerEtape, creerPartieTemoin, creerSimulation, memoireInitiale, pas, DEPENDANCES_TEMOIN, profilDe, type ConnaissanceCoureur } from '../src/moteur/index.ts';
-import type { Etape } from '../src/monde/index.ts';
+import { COUREUR_REFERENCE, FOND, PHYSIQUE } from '../src/monde/parametres.ts';
+import { creerEtape, creerPartie, creerSimulation, memoireInitiale, pas, DEPENDANCES, profilDe, type ConnaissanceCoureur } from '../src/moteur/index.ts';
+import { appliquerPhysique, creerMonde, type Etape } from '../src/monde/index.ts';
 
 // Les courses de 200 km sont longues et synchrones : on rend la main au lanceur de tests entre deux tests (sinon son message de suivi expire au bout de 60 s).
 beforeEach(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -25,7 +25,7 @@ function croyances(p: ProfilConnu, opts: { position_m?: number; fin_m?: number; 
   const position_m = opts.position_m ?? 0, fin_m = opts.fin_m ?? p.longueur_m;
   return {
     etage: 'croyances', instant_s: opts.t ?? 0,
-    soi: { vitesse_m_s: opts.v ?? 8, fondEstime_ratio: opts.fond ?? 1, explosionEstimee_ratio: opts.explosion ?? 1, puissanceSoutenable_w: 250, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0 },
+    soi: { vitesse_m_s: opts.v ?? 8, fondEstime_ratio: opts.fond ?? 1, explosionEstimee_ratio: opts.explosion ?? 1, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0 },
     resteAParcourir: { distance_m: fin_m - position_m, tempsEstime_s: 1000, profil: p, position_m, finCrue_m: fin_m },
     routeDevant: [], virages: [], autres: [],
   };
@@ -51,22 +51,17 @@ describe('UF 3.8 — son modèle de lui-même : la vitesse qu’une puissance do
     expect(vitesseEquilibre(270, 0)).toBeLessThan(14);
   });
   it('proche de celui du monde : la vitesse d’équilibre du monde à 250 W sur le plat est à moins de 7 % de celle qu’il croit', () => {
-    const partie = creerPartieTemoin(2, { type: 'plaine', longueur_m: 20_000 }, { profil: 'aucune' });
-    const e = partie.monde.etape;
+    // équilibre du monde : des commandes envoyées directement à la physique (pas de coureur), sur une route rendue plate
+    const e = creerEtape(2, 'plaine', 20_000);
     const plate: Etape = { ...e, lire: (s: number) => ({ ...e.lire(s), pente_ratio: 0 }) } as Etape;
-    // équilibre du monde : on laisse tourner un coureur à puissance imposée sur un plat
-    const sim = creerSimulation(2, { parcours: { type: 'plaine', longueur_m: 20_000 }, connaissance: { profil: 'aucune' } });
-    sim.imposerPuissance('temoin', 250);
-    sim.avancer(2_400);
-    void plate;
-    const vMonde = sim.instantane().coureurs[0]?.vitesse_m_s ?? 0;
-    const pente = sim.etape.lire(sim.instantane().coureurs[0]?.s_m ?? 0).pente_ratio;
-    const cru = vitesseEquilibre(250, pente);
-    expect(Math.abs(cru - vMonde) / vMonde).toBeLessThan(0.25); // la pente locale compte : on veut seulement les mêmes ordres de grandeur ; les constantes sont comparées ci-dessous
+    let m = creerMonde(plate);
+    for (let i = 0; i < 2_400; i++) m = appliquerPhysique(m, new Map([['coureur', { etage: 'commandes', instant_s: m.instant_s, puissanceVisee_w: 250, positionLateraleVisee_m: 0, freinage_ratio: 0 }]]), PHYSIQUE.pasDeTemps_s);
+    const vMonde = m.coureurs[0]?.vitesse_m_s ?? 0;
+    expect(Math.abs(vitesseEquilibre(250, 0) - vMonde) / vMonde).toBeLessThan(0.07);
     expect(EFFORT.masse_kg).toBe(78);
-    expect(Math.abs(EFFORT.seuil_w - COUREUR_TEMOIN.seuil_w) / COUREUR_TEMOIN.seuil_w).toBeLessThan(0.07);
-    expect(EFFORT.fondMax_j).toBe(COUREUR_TEMOIN.fond_j);
-    expect(EFFORT.explosionMax_j).toBe(COUREUR_TEMOIN.explosion_j);
+    expect(Math.abs(EFFORT.seuil_w - COUREUR_REFERENCE.seuil_w) / COUREUR_REFERENCE.seuil_w).toBeLessThan(0.07);
+    expect(EFFORT.fondMax_j).toBe(COUREUR_REFERENCE.fond_j);
+    expect(EFFORT.explosionMax_j).toBe(COUREUR_REFERENCE.explosion_j);
     expect(EFFORT.exposant).toBe(FOND.exposant);
     expect(EFFORT.gravite_m_s2).toBe(PHYSIQUE.gravite_m_s2);
   });
@@ -270,7 +265,7 @@ describe('UF 3.8 — Interpréter : ce qu’il croit de ce qui lui reste', () =>
     etage: 'percu', instant_s: 3, corps: { vitesse_m_s: 8, puissanceDelivree_w: 200, fond_ratio: 0.9, explosion_ratio: 1 },
     position: { s_m: s, d_m: 0, capRelatif_rad: 0 }, distanceArrivee_m: 10_000 - s, routeDevant: [], vent: { vitesse_m_s: 0, provenance_rad: 0 }, coureursVisibles: [],
   });
-  const memoire = (biais: number, parcours: ProfilConnu | null = p) => ({ dernierInstant_s: null, parcours, biaisReste_ratio: biais, appreciationForme_ratio: 0 });
+  const memoire = (biais: number, parcours: ProfilConnu | null = p) => ({ dernierInstant_s: null, parcours, parcoursCru: null, biaisReste_ratio: biais, appreciationForme_ratio: 0 });
 
   it('sans erreur : il croit ce qui reste, et se repère sur le parcours à l’odomètre', () => {
     const c = interpreter(percu(4_000), memoire(0)).sortie;
@@ -286,12 +281,20 @@ describe('UF 3.8 — Interpréter : ce qu’il croit de ce qui lui reste', () =>
     expect(a.tempsEstime_s).toBeCloseTo(5_400 / 8, 9);
     expect(interpreter(percu(4_000), memoire(0.2)).sortie.resteAParcourir.finCrue_m).toBeCloseTo(11_200, 9);
   });
-  it('sans connaissance du parcours : pas de profil, et il le dit ; la mémoire est conservée', () => {
+  it('sans connaissance du parcours (chantier 3 bis) : il le croit plat jusqu’à l’arrivée, il le dit, et il garde ce parcours cru (même objet ensuite) ; la mémoire est conservée', () => {
     const r = interpreter(percu(0), memoire(0, null));
-    expect(r.sortie.resteAParcourir.profil).toBeNull();
-    expect(r.raisons.some((x) => x.code === 'parcours_inconnu')).toBe(true);
+    const cru = r.sortie.resteAParcourir.profil;
+    expect(cru?.pente_ratio.every((x) => x === 0)).toBe(true);
+    expect(cru?.longueur_m).toBe(10_000);
+    expect(cru?.pas_m).toBe(EFFORT.pasTroncon_m);
+    expect(r.raisons.some((x) => x.code === 'parcours_cru_plat')).toBe(true);
+    expect(r.memoire.parcoursCru).toBe(cru);
+    expect(r.memoire.parcours).toBeNull();
+    expect(interpreter(percu(500), r.memoire).sortie.resteAParcourir.profil).toBe(cru);
     expect(r.memoire.biaisReste_ratio).toBe(0);
-    expect(interpreter(percu(0), memoire(-0.1)).memoire.parcours).toBe(p);
+    const connu = interpreter(percu(0), memoire(-0.1));
+    expect(connu.memoire.parcours).toBe(p);
+    expect(connu.memoire.parcoursCru).toBeNull();
   });
 });
 
@@ -352,12 +355,13 @@ describe('UF 3.8 — Vouloir : il suit son plan', () => {
     expect(borne).toBeLessThan(EFFORT.seuil_w);
   });
 
-  it('sans profil connu : pas de plan, il roule comme au chantier 1 (« finir la piste », vitesse visée)', () => {
+  it('sans rien à planifier (pas de parcours : il n’en a encore rien lu, ou il est arrivé) : pas de plan, il laisse rouler, sans pédaler', () => {
     const c = { ...croyances(p, { position_m: 100 }), resteAParcourir: { ...croyances(p).resteAParcourir, profil: null } };
     const r = vouloir(c, memoireInitiale(1).vouloir);
     expect(r.sortie.plan).toBeNull();
-    expect(r.sortie.objectif.but).toBe('finir_la_piste');
-    expect(r.sortie.intention.but).toBe('tenir_la_vitesse_cible');
+    expect(r.sortie.objectif.but).toBe('finir');
+    expect(r.sortie.intention.but).toBe('laisser_rouler');
+    expect(r.sortie.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur).toBe(0);
   });
 
   it('il ne reste pas planté : à moins de 3 m/s il pédale plus que son plan (même un plan à 0 W en « descente » moyenne)', () => {
@@ -379,7 +383,7 @@ describe('UF 3.8 — Vouloir : il suit son plan', () => {
 });
 
 describe('UF 3.8 — le moteur : ce que le coureur sait au départ', () => {
-  it('profil connu : la pente moyenne de chaque tronçon de l’étape ; « plat » : des zéros ; « aucune » : rien', () => {
+  it('profil connu : la pente moyenne de chaque tronçon de l’étape ; « inconnu » : rien (il le croira plat, voir Interpréter)', () => {
     const e = creerEtape(5, 'montagne', 20_000);
     const prof = profilDe(e, PAS);
     expect(prof.pente_ratio.length).toBe(100);
@@ -387,11 +391,9 @@ describe('UF 3.8 — le moteur : ce que le coureur sait au départ', () => {
     const k = 40;
     expect(prof.pente_ratio[k]).toBeCloseTo((e.lire((k + 1) * PAS).altitude_m - e.lire(k * PAS).altitude_m) / PAS, 12);
     expect(Math.max(...prof.pente_ratio.map(Math.abs))).toBeGreaterThan(0.03); // la montagne n'est pas plate
-    expect(profilDe(e, PAS, true).pente_ratio.every((x) => x === 0)).toBe(true);
-    const mem = (c?: ConnaissanceCoureur) => creerPartieTemoin(5, { type: 'montagne', longueur_m: 20_000 }, c).memoires['temoin']?.interpreter;
+    const mem = (c?: ConnaissanceCoureur) => creerPartie(5, { type: 'montagne', longueur_m: 20_000 }, c).memoires['coureur']?.interpreter;
     expect(mem()?.parcours?.pente_ratio.length).toBe(100);
-    expect(mem({ profil: 'plat' })?.parcours?.pente_ratio.every((x) => x === 0)).toBe(true);
-    expect(mem({ profil: 'aucune' })?.parcours).toBeNull();
+    expect(mem({ profil: 'inconnu' })?.parcours).toBeNull();
     expect(mem({ biaisReste_ratio: -0.1 })?.biaisReste_ratio).toBe(-0.1);
     expect(mem(NEUTRE)?.biaisReste_ratio).toBe(0);
   });
@@ -405,29 +407,31 @@ describe('UF 3.8 — le moteur : ce que le coureur sait au départ', () => {
     }
   });
 
-  it('par défaut le coureur planifie ; « aucune » : pas de plan, vitesse visée ; la trace porte le plan', () => {
+  it('il planifie toujours, qu’il connaisse le profil ou non (« inconnu » : sur une étape qu’il croit plate) ; la trace porte le plan', () => {
     const avec = creerSimulation(5, { parcours: { type: 'montagne', longueur_m: 20_000 } });
     avec.avancer(5);
-    const t = avec.journal.derniere('temoin');
+    const t = avec.journal.derniere('coureur');
     const volontes = t?.vouloir.produit;
     expect(volontes?.etage === 'volontes' && volontes.plan !== null).toBe(true);
-    const sans = creerSimulation(5, { parcours: { type: 'montagne', longueur_m: 20_000 }, connaissance: { profil: 'aucune' } });
+    const sans = creerSimulation(5, { parcours: { type: 'montagne', longueur_m: 20_000 }, connaissance: { profil: 'inconnu' } });
     sans.avancer(5);
-    const v2 = sans.journal.derniere('temoin')?.vouloir.produit;
-    expect(v2?.etage === 'volontes' && v2.plan === null).toBe(true);
+    const v2 = sans.journal.derniere('coureur')?.vouloir.produit;
+    expect(v2?.etage === 'volontes' && v2.plan !== null).toBe(true);
+    const cru = sans.journal.derniere('coureur')?.interpreter.produit;
+    expect(cru?.etage === 'croyances' && cru.resteAParcourir.profil?.pente_ratio.every((x) => x === 0)).toBe(true);
   });
 
   it('déterministe : même graine, même plan, mêmes traces ; le plan n’est pas recopié à chaque pas (même objet entre deux recalculs)', () => {
     const jouer = () => {
-      let partie = creerPartieTemoin(9, { type: 'vallonne', longueur_m: 20_000 }, { biaisReste_ratio: -0.1 });
+      let partie = creerPartie(9, { type: 'vallonne', longueur_m: 20_000 }, { biaisReste_ratio: -0.1 });
       const plans = new Set<unknown>();
       for (let i = 0; i < 400; i++) {
-        const r = pas(partie, DEPENDANCES_TEMOIN);
+        const r = pas(partie, DEPENDANCES);
         partie = r.partie;
         const v = r.traces[0]?.vouloir.produit;
         if (v?.etage === 'volontes') plans.add(v.plan);
       }
-      return { plans: plans.size, json: JSON.stringify(partie.memoires['temoin']?.vouloir.plan) };
+      return { plans: plans.size, json: JSON.stringify(partie.memoires['coureur']?.vouloir.plan) };
     };
     const a = jouer(), b = jouer();
     expect(a.json).toBe(b.json);
@@ -455,7 +459,7 @@ describe('UF 3.8 — sur de vraies étapes : connaître le profil rend plus rapi
   for (const g of [1, 2, 3]) {
     it(`étape vallonnée de 200 km, graine ${g} : celui qui connaît le profil termine plus vite que celui qui croit l’étape plate (de 2 % au moins), sans sortir de la chaussée et sans finir à vide`, () => {
       const connu = courir(g, 'vallonne', 200, { profil: 'complete' });
-      const plat = courir(g, 'vallonne', 200, { profil: 'plat' });
+      const plat = courir(g, 'vallonne', 200, { profil: 'inconnu' });
       expect(connu.t_s).toBeLessThan(plat.t_s * 0.98);
       expect(connu.hors + plat.hors).toBe(0);
       expect(connu.fond).toBeGreaterThan(0.05);
@@ -464,7 +468,7 @@ describe('UF 3.8 — sur de vraies étapes : connaître le profil rend plus rapi
 
   it('étape de montagne de 200 km, graine 3 : même ordre', () => {
     const connu = courir(3, 'montagne', 200, { profil: 'complete' });
-    const plat = courir(3, 'montagne', 200, { profil: 'plat' });
+    const plat = courir(3, 'montagne', 200, { profil: 'inconnu' });
     expect(connu.t_s).toBeLessThan(plat.t_s * 0.98);
   }, 300_000);
 

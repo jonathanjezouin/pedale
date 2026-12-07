@@ -5,8 +5,6 @@ export interface CroyancesSoi {
   readonly vitesse_m_s: number;
   readonly fondEstime_ratio: number;
   readonly explosionEstimee_ratio: number;
-  /** Puissance qu'il croit pouvoir tenir longtemps. */
-  readonly puissanceSoutenable_w: number;
   /** Ce qu'il croit de ses capacités pour planifier son effort : son seuil, son fond et son explosion, tels qu'il les estime (il peut se surestimer ou se sous-estimer, UF 3.8). */
   readonly seuilCru_w: number;
   readonly fondMaxCru_j: number;
@@ -21,7 +19,7 @@ export interface CroyancesReste {
   readonly distance_m: number;
   /** Temps qu'il croit y mettre, en gardant sa vitesse du moment. */
   readonly tempsEstime_s: number;
-  /** Ce qu'il sait du parcours (null : il ne le connaît pas, il roule sans plan). */
+  /** Le parcours tel qu'il le croit : celui qu'il a reconnu, ou plat s'il ne le connaît pas (null : il n'en a encore rien lu). */
   readonly profil: ProfilConnu | null;
   /** Où il se croit sur le parcours (distance depuis le départ) et où il croit que l'étape finit ; au-delà du profil connu il suppose du plat. */
   readonly position_m: number;

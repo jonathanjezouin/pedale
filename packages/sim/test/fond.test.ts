@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Commandes } from '../src/contrats/index.ts';
 import {
-  FOND, appliquerPhysique, creerMondeTemoin, observer, poidsIntensite, seuilEffectif_w, usureFond_j,
+  FOND, appliquerPhysique, creerMonde, observer, poidsIntensite, seuilEffectif_w, usureFond_j,
   type CoureurReel, type EtatMonde,
 } from '../src/monde/index.ts';
-import { COUREUR_TEMOIN } from '../src/monde/parametres.ts';
+import { COUREUR_REFERENCE } from '../src/monde/parametres.ts';
 import { creerAlea, creerEtape, creerSimulation } from '../src/moteur/index.ts';
 
 // UF 3.3b — Fond : usure de la journée pondérée par l'intensité, effet progressif sur le seuil soutenable.
 
 const DT = 1; // les grandeurs en jeu varient lentement : un pas d'une seconde suffit pour des heures simulées
-const SEUIL = COUREUR_TEMOIN.seuil_w; // 280 W
-const FOND_MAX = COUREUR_TEMOIN.fond_j; // 7 MJ pondérés
-const K = COUREUR_TEMOIN.sensibiliteFond_ratio; // 0,08
+const SEUIL = COUREUR_REFERENCE.seuil_w; // 280 W
+const FOND_MAX = COUREUR_REFERENCE.fond_j; // 7 MJ pondérés
+const K = COUREUR_REFERENCE.sensibiliteFond_ratio; // 0,08
 const HEURE = 3_600;
 
 function routeFictive() {
@@ -20,7 +20,7 @@ function routeFictive() {
   return { ...base, lire: (s_m: number) => ({ ...base.lire(s_m), pente_ratio: 0, cap_rad: 0, courbure_rad_m: 0 }), demiChaussee: () => 3 };
 }
 const depart = (modifs: Partial<CoureurReel> = {}): EtatMonde => {
-  const m = creerMondeTemoin(routeFictive());
+  const m = creerMonde(routeFictive());
   return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, ...modifs })) };
 };
 const cmd = (P_w: number): Commandes => ({ etage: 'commandes', instant_s: 0, puissanceVisee_w: P_w, positionLateraleVisee_m: 0, freinage_ratio: 0 });
@@ -29,7 +29,7 @@ const moi = (m: EtatMonde): CoureurReel => { const c = m.coureurs[0]; if (!c) th
 function rouler(m0: EtatMonde, profil: readonly (readonly [number, number])[]): EtatMonde {
   let m = m0;
   for (const [P, duree] of profil) {
-    const commandes = new Map([['temoin', cmd(P)]]);
+    const commandes = new Map([['coureur', cmd(P)]]);
     for (let t = 0; t < duree - 1e-9; t += DT) m = appliquerPhysique(m, commandes, DT);
   }
   return m;
@@ -196,13 +196,13 @@ describe('UF 3.3b — le fond abaisse progressivement le seuil soutenable', () =
 
 describe('UF 3.3b — ce que le coureur peut en savoir', () => {
   it('l’Observation expose le fond en rapport, qui ne remonte pas ; ni le coefficient ni le seuil effectif ne se voient', () => {
-    const o = observer(depart({ fond_j: 0.25 * FOND_MAX }), 'temoin');
+    const o = observer(depart({ fond_j: 0.25 * FOND_MAX }), 'coureur');
     expect(o.corps.fond_ratio).toBeCloseTo(0.25, 12);
-    expect(observer(depart({ fond_j: 0.25 * FOND_MAX, sensibiliteFond_ratio: 0.5, seuil_w: 350 }), 'temoin')).toEqual(o);
+    expect(observer(depart({ fond_j: 0.25 * FOND_MAX, sensibiliteFond_ratio: 0.5, seuil_w: 350 }), 'coureur')).toEqual(o);
   });
 
-  it('sur la chaîne complète du témoin (sans plan d’effort : vitesse visée), le fond baisse lentement et ne remonte jamais (4 000 pas)', () => {
-    const sim = creerSimulation(3, { connaissance: { profil: 'aucune' } });
+  it('sur la chaîne complète du coureur (il suit son plan d’effort), le fond baisse lentement et ne remonte jamais (4 000 pas)', () => {
+    const sim = creerSimulation(3);
     let avant = 1;
     for (let i = 0; i < 4_000; i++) {
       sim.avancer(1);
@@ -211,7 +211,7 @@ describe('UF 3.3b — ce que le coureur peut en savoir', () => {
       avant = f;
     }
     expect(avant).toBeLessThan(1);
-    expect(avant).toBeGreaterThan(0.95);
+    expect(avant).toBeGreaterThan(0.85); // 1 000 s près de son seuil, sur une étape de 100 km : 7 % de fond environ
   });
 
   it('l’instantané (pour les diagnostics) donne le seuil du moment : nominal au départ, abaissé par le fond ensuite', () => {

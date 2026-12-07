@@ -2,7 +2,7 @@ import type { CoureurId, Pilote } from '../contrats/index.ts';
 import { seuilEffectif_w, type Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
-import { creerPartieTemoin, DEPENDANCES_TEMOIN, type ConnaissanceCoureur, type ParcoursTemoin } from './temoin.ts';
+import { creerPartie, DEPENDANCES, type ConnaissanceCoureur, type ParcoursEtape } from './partie.ts';
 
 /** Photo immuable de ce qu'une interface a besoin d'afficher. Elle ne permet d'écrire dans rien. */
 export interface Instantane {
@@ -39,14 +39,12 @@ export interface Simulation {
   instantane(): Instantane;
   /** Confie (ou reprend, avec `null`) les décisions d'un coureur à une source externe. */
   definirPilote(coureurId: CoureurId, pilote: Pilote | null): void;
-  /** Impose (ou, avec `null`, rend) la puissance d'un coureur dirigé par l'IA : elle garde sa ligne et son freinage (voir `Dependances.puissancesImposees`). */
-  imposerPuissance(coureurId: CoureurId, puissance_w: number | null): void;
 }
 
 export interface OptionsSimulation {
   readonly capaciteJournal_n?: number;
-  /** Type et longueur de l'étape (par défaut : celle du coureur témoin). */
-  readonly parcours?: ParcoursTemoin;
+  /** Type et longueur de l'étape (par défaut : `ETAPE_PAR_DEFAUT`). */
+  readonly parcours?: ParcoursEtape;
   /** Ce que le coureur sait du parcours et de ce qui lui reste (par défaut : il connaît tout le profil et ne se trompe pas). */
   readonly connaissance?: ConnaissanceCoureur;
   readonly dependances?: Dependances;
@@ -54,25 +52,20 @@ export interface OptionsSimulation {
 }
 
 export function creerSimulation(graine: number, options: OptionsSimulation = {}): Simulation {
-  const dep = options.dependances ?? DEPENDANCES_TEMOIN;
+  const dep = options.dependances ?? DEPENDANCES;
   const journal = creerJournal(options.capaciteJournal_n ?? 2000);
-  let partie = creerPartieTemoin(graine, options.parcours, options.connaissance);
+  let partie = creerPartie(graine, options.parcours, options.connaissance);
   const pilotes = new Map<CoureurId, Pilote>(options.pilotes ?? dep.pilotes ?? []);
-  const puissancesImposees = new Map<CoureurId, number>(dep.puissancesImposees ?? []);
 
   return {
     journal,
     etape: partie.monde.etape,
     avancer(nbPas_n) {
       for (let i = 0; i < nbPas_n; i++) {
-        const r = pas(partie, { ...dep, pilotes, puissancesImposees });
+        const r = pas(partie, { ...dep, pilotes });
         partie = r.partie;
         for (const trace of r.traces) journal.enregistrer(trace);
       }
-    },
-    imposerPuissance(coureurId, puissance_w) {
-      if (puissance_w === null) puissancesImposees.delete(coureurId);
-      else puissancesImposees.set(coureurId, puissance_w);
     },
     definirPilote(coureurId, pilote) {
       if (pilote) pilotes.set(coureurId, pilote);

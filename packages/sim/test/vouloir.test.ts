@@ -1,24 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import type { Croyances, MemoireVouloir, Volonte, Volontes } from '../src/contrats/index.ts';
+import type { Croyances, MemoireVouloir, ProfilConnu, Volonte, Volontes } from '../src/contrats/index.ts';
+import { EFFORT } from '../src/esprit/parametres.ts';
 import { dansLeCadre, vouloir } from '../src/esprit/index.ts';
-import { creerAlea, creerPartieTemoin, DEPENDANCES_TEMOIN, memoireInitiale, pas } from '../src/moteur/index.ts';
+import { creerAlea, creerPartie, DEPENDANCES, memoireInitiale, pas } from '../src/moteur/index.ts';
 
 // ---------- Aides ----------
-interface Cas { t: number; v?: number; reserve?: number; reste?: number }
-const croyances = ({ t, v = 10, reserve = 1, reste = 9_000 }: Cas): Croyances => ({
+// Le coureur est à 1 km du départ d'une montée régulière à 6 % (le profil qu'il connaît) ; par défaut il lui reste 3 km. Son plan le fait sortir de son seuil
+// (son explosion le permet sur une montée de quelques minutes) : c'est ce qui rend possible l'impossibilité de la manœuvre (explosion vide, chantier 3 bis).
+interface Cas { t: number; v?: number; reserve?: number; reste?: number; explosion?: number }
+const DEPART_M = 1_000;
+const MONTEE: ProfilConnu = { pas_m: EFFORT.pasTroncon_m, longueur_m: 20_000, pente_ratio: new Array<number>(100).fill(0.06) };
+const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, explosion = 1 }: Cas): Croyances => ({
   etage: 'croyances',
   instant_s: t,
   soi: {
     vitesse_m_s: v,
     fondEstime_ratio: reserve,
-    explosionEstimee_ratio: 1,
-    puissanceSoutenable_w: 250 * (0.6 + 0.4 * reserve),
+    explosionEstimee_ratio: explosion,
     seuilCru_w: 270,
     fondMaxCru_j: 7_000_000,
     explosionMaxCru_j: 18_000,
     abriEstime_ratio: 0,
   },
-  resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1), profil: null, position_m: 0, finCrue_m: reste },
+  resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1), profil: MONTEE, position_m: DEPART_M, finCrue_m: DEPART_M + reste },
   routeDevant: [],
   virages: [],
   autres: [],
@@ -35,6 +39,7 @@ function derouler(cas: Cas[]): Volontes[] {
 }
 const causes = (v: Volonte): string[] => v.raisons.filter((r) => r.code.startsWith('reevaluation:')).map((r) => r.code);
 const niveaux = (v: Volontes): Volonte[] => [v.objectif, v.intention, v.manoeuvre];
+const puissanceVisee = (v: Volontes): number => v.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? NaN;
 
 // ---------- 1. Le cadre est toujours respecté ----------
 describe('cadre descendant', () => {
@@ -48,6 +53,7 @@ describe('cadre descendant', () => {
         t,
         v: alea.suivant() * 16,
         reserve: alea.suivant(),
+        explosion: alea.suivant() < 0.3 ? 0 : alea.suivant(),
         reste: alea.suivant() < 0.2 ? alea.suivant() * 500 : 500 + alea.suivant() * 9_000,
       });
       const r = vouloir(c, memoire);
@@ -71,26 +77,30 @@ describe('cadre descendant', () => {
 // ---------- 2. Remontée d'impossibilité : un niveau, pas plus haut ----------
 describe('remontée d’impossibilité', () => {
   it('provoque la réévaluation du niveau juste au-dessus, et pas de l’objectif', () => {
-    const [a, b] = derouler([{ t: 0, reserve: 0.4 }, { t: 0.25, v: 0, reserve: 0.4 }]);
+    const [a, b] = derouler([{ t: 0 }, { t: 0.25, explosion: 0 }]);
     if (!a || !b) throw new Error('pas de sortie');
-    // à t = 0 tout a été évalué
+    // à t = 0 tout a été évalué ; son plan le fait sortir de son seuil dans la montée
     expect(niveaux(a).map((n) => n.evalueeA_s)).toEqual([0, 0, 0]);
-    // à t = 0,25 (réserve 40 % : cadre ≈ 218 W) ne tient même pas la vitesse visée (225 W) : l'intention se réévalue, pas l'objectif
+    expect(puissanceVisee(a)).toBeGreaterThan(270);
+    // à t = 0,25 il croit son explosion vide : la manœuvre ne peut plus tenir le plan au-dessus du seuil ; l'intention se réévalue, pas l'objectif
     expect(b.objectif.evalueeA_s).toBe(0);
     expect(b.intention.evalueeA_s).toBe(0.25);
     expect(causes(b.intention)).toContain('reevaluation:impossibilite_remontee');
     expect(b.intention.raisons.map((r) => r.code)).toContain('impossibilite_remontee');
-    expect(b.intention.but).toBe('tenir_la_vitesse_acceptee');
+    expect(b.intention.but).toBe('tenir_mon_seuil');
     expect(b.manoeuvre.evalueeA_s).toBe(0.25);
+    // et la manœuvre, dans son nouveau cadre, s'en tient à son seuil, sans impossibilité
+    expect(puissanceVisee(b)).toBeLessThanOrEqual(270);
+    expect(b.manoeuvre.impossibilite).toBeNull();
   });
 
   it('sans impossibilité, l’intention n’est pas réévaluée', () => {
-    const [, b] = derouler([{ t: 0 }, { t: 0.25, v: 9.9 }]);
+    const [, b] = derouler([{ t: 0 }, { t: 0.25, v: 5.1 }]);
     expect(b?.intention.evalueeA_s).toBe(0);
   });
 
   it('l’impossibilité de l’intention remonte à l’objectif, qui passe en prudence', () => {
-    const [, b] = derouler([{ t: 0, reserve: 0.02 }, { t: 0.25, v: 5, reserve: 0.02 }]);
+    const [, b] = derouler([{ t: 0, reserve: 0.4 }, { t: 0.25, reserve: 0.02 }]);
     if (!b) throw new Error('pas de sortie');
     expect(b.objectif.evalueeA_s).toBe(0.25);
     expect(causes(b.objectif)).toContain('reevaluation:impossibilite_remontee');
@@ -143,17 +153,19 @@ describe('cadence de réévaluation', () => {
     expect(a.manoeuvre.evalueeA_s).toBe(1);
   });
 
-  it('l’objectif n’a pas d’échéance : même après très longtemps il ne se réévalue pas seul', () => {
-    const [, a] = derouler([{ t: 0 }, { t: 100_000 }]);
+  it('l’objectif se réévalue avec son plan d’effort, à son échéance (30 s), pas avant', () => {
+    const [, a, b] = derouler([{ t: 0 }, { t: 29.75 }, { t: 30 }]);
     expect(a?.objectif.evalueeA_s).toBe(0);
-    expect(a?.intention.evalueeA_s).toBe(100_000); // elle, oui (échéance)
+    expect(b?.objectif.evalueeA_s).toBe(30);
+    expect(causes(b?.objectif as Volonte)).toEqual(['reevaluation:echeance']);
+    expect(b?.plan).not.toBe(a?.plan);
   });
 });
 
 // ---------- 4. Les raisons de chaque niveau sont dans la trace ----------
 describe('trace du Vouloir', () => {
   it('chaque niveau écrit ses raisons, y compris pourquoi il s’est réévalué', () => {
-    const { traces } = pas(creerPartieTemoin(1), DEPENDANCES_TEMOIN);
+    const { traces } = pas(creerPartie(1), DEPENDANCES);
     const t = traces[0];
     if (!t) throw new Error('pas de trace');
     const produit = t.vouloir.produit as Volontes;
@@ -166,9 +178,9 @@ describe('trace du Vouloir', () => {
   });
 
   it('sur 1 000 pas du moteur, chaque décision porte les raisons des trois niveaux', () => {
-    let partie = creerPartieTemoin(3);
+    let partie = creerPartie(3);
     for (let i = 0; i < 1000; i++) {
-      const r = pas(partie, DEPENDANCES_TEMOIN);
+      const r = pas(partie, DEPENDANCES);
       partie = r.partie;
       const flat = r.traces[0]?.vouloir.raisons.map((x) => x.code.split(':')[0]) ?? [];
       expect(new Set(flat)).toEqual(new Set(['objectif', 'intention', 'manoeuvre']));

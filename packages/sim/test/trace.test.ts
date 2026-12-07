@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Percevoir, TraceDecision } from '../src/contrats/index.ts';
 import { creerJournal } from '../src/trace/index.ts';
-import { creerSimulation, DEPENDANCES_TEMOIN } from '../src/moteur/index.ts';
+import { creerSimulation, DEPENDANCES } from '../src/moteur/index.ts';
 import type { Dependances } from '../src/moteur/index.ts';
 
 const trace = (instant_s: number, coureurId = 'a'): TraceDecision => ({ coureurId, instant_s } as unknown as TraceDecision);
@@ -32,7 +32,7 @@ describe('journal de traces (mémoire bornée)', () => {
 describe('aucune décision sans trace', () => {
   it('chaque appel d’Agir (= une décision) laisse exactement une trace', () => {
     let decisions = 0;
-    const dep: Dependances = { ...DEPENDANCES_TEMOIN, agir: (...a) => { decisions++; return DEPENDANCES_TEMOIN.agir(...a); } };
+    const dep: Dependances = { ...DEPENDANCES, agir: (...a) => { decisions++; return DEPENDANCES.agir(...a); } };
     const sim = creerSimulation(1, { dependances: dep, capaciteJournal_n: 50 });
     for (const n of [1, 7, 64, 3]) {
       sim.avancer(n);
@@ -44,12 +44,12 @@ describe('aucune décision sans trace', () => {
   it('la trace garde le perçu et le réel côte à côte, même quand ils diffèrent', () => {
     // Un percevoir biaisé : le coureur se croit 1 m/s plus rapide qu'il n'est.
     const biaise: Percevoir = (o, m, a) => {
-      const r = DEPENDANCES_TEMOIN.percevoir(o, m, a);
+      const r = DEPENDANCES.percevoir(o, m, a);
       return { ...r, sortie: { ...r.sortie, corps: { ...r.sortie.corps, vitesse_m_s: r.sortie.corps.vitesse_m_s + 1 } } };
     };
-    const sim = creerSimulation(1, { dependances: { ...DEPENDANCES_TEMOIN, percevoir: biaise } });
+    const sim = creerSimulation(1, { dependances: { ...DEPENDANCES, percevoir: biaise } });
     sim.avancer(40);
-    const t = sim.journal.derniere('temoin');
+    const t = sim.journal.derniere('coureur');
     const ecart = t?.ecartsPercuReel.find((e) => e.grandeur === 'vitesse');
     expect(ecart).toBeDefined();
     expect(ecart!.percu - ecart!.reel).toBeCloseTo(1);
@@ -66,12 +66,12 @@ describe('mémoire de la trace bornée', () => {
     let maxTaille = 0;
     for (let i = 0; i < 1000; i++) {
       sim.avancer(100);
-      maxTaille = Math.max(maxTaille, sim.journal.taille_n('temoin'));
+      maxTaille = Math.max(maxTaille, sim.journal.taille_n('coureur'));
     }
     expect(maxTaille).toBe(500);
     expect(sim.journal.totalEnregistre_n()).toBe(100_000);
-    expect(sim.journal.lire('temoin', 0)?.instant_s).toBeCloseTo((100_000 - 500) * 0.25);
-    expect(sim.journal.derniere('temoin')?.instant_s).toBeCloseTo(99_999 * 0.25);
+    expect(sim.journal.lire('coureur', 0)?.instant_s).toBeCloseTo((100_000 - 500) * 0.25);
+    expect(sim.journal.derniere('coureur')?.instant_s).toBeCloseTo(99_999 * 0.25);
   });
 });
 
@@ -80,8 +80,8 @@ describe('déterminisme', () => {
     const jouer = (parAppel: number): string => {
       const sim = creerSimulation(42, { capaciteJournal_n: 1000 });
       for (let fait = 0; fait < 640; fait += parAppel) sim.avancer(parAppel);
-      const n = sim.journal.taille_n('temoin');
-      return JSON.stringify(Array.from({ length: n }, (_, r) => sim.journal.lire('temoin', r)));
+      const n = sim.journal.taille_n('coureur');
+      return JSON.stringify(Array.from({ length: n }, (_, r) => sim.journal.lire('coureur', r)));
     };
     const ref = jouer(1);
     expect(jouer(64)).toBe(ref);

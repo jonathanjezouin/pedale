@@ -1,10 +1,18 @@
-import type { Interpreter } from '../../contrats/index.ts';
-import { EFFORT, TEMOIN } from '../parametres.ts';
+import type { Interpreter, ProfilConnu } from '../../contrats/index.ts';
+import { EFFORT } from '../parametres.ts';
 import { croireVirages } from './virages.ts';
 
-/** Étage 2. Le témoin en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
+/** Un parcours qu'il ne connaît pas, il le croit plat : de là où il est jusqu'à l'arrivée, par tronçons de son plan. */
+function parcoursCruPlat(depart_m: number, reste_m: number): ProfilConnu {
+  const longueur_m = depart_m + reste_m;
+  return { pas_m: EFFORT.pasTroncon_m, longueur_m, pente_ratio: new Array<number>(Math.ceil(longueur_m / EFFORT.pasTroncon_m)).fill(0) };
+}
+
+/** Étage 2. Le coureur en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
 export const interpreter: Interpreter = (percu, memoire) => {
   const reserve = percu.corps.fond_ratio;
+  // Le parcours : celui qu'il a reconnu, ou, s'il ne le connaît pas, plat (il se le figure une fois, à sa première lecture, et le garde).
+  const parcours = memoire.parcours ?? memoire.parcoursCru ?? parcoursCruPlat(percu.position.s_m, percu.distanceArrivee_m);
   // Ce qui lui reste, tel qu'il le croit : la vraie distance, déformée par son erreur d'estimation. Il se repère sur le parcours à l'odomètre (juste).
   const resteCru_m = percu.distanceArrivee_m * (1 + memoire.biaisReste_ratio);
   return {
@@ -15,9 +23,6 @@ export const interpreter: Interpreter = (percu, memoire) => {
         vitesse_m_s: percu.corps.vitesse_m_s,
         fondEstime_ratio: reserve,
         explosionEstimee_ratio: percu.corps.explosion_ratio,
-        puissanceSoutenable_w:
-          TEMOIN.puissanceSoutenableBase_w *
-          (1 - TEMOIN.partReserveSurSoutenable_ratio + TEMOIN.partReserveSurSoutenable_ratio * reserve),
         seuilCru_w: EFFORT.seuil_w * (1 + memoire.appreciationForme_ratio),
         fondMaxCru_j: EFFORT.fondMax_j * (1 + memoire.appreciationForme_ratio),
         explosionMaxCru_j: EFFORT.explosionMax_j * (1 + memoire.appreciationForme_ratio),
@@ -26,7 +31,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
       resteAParcourir: {
         distance_m: resteCru_m,
         tempsEstime_s: resteCru_m / Math.max(percu.corps.vitesse_m_s, 0.1),
-        profil: memoire.parcours,
+        profil: parcours,
         position_m: percu.position.s_m,
         finCrue_m: percu.position.s_m + resteCru_m,
       },
@@ -40,14 +45,14 @@ export const interpreter: Interpreter = (percu, memoire) => {
         fatigueEstimee_ratio: 0,
       })),
     },
-    memoire: { ...memoire, dernierInstant_s: percu.instant_s },
+    memoire: { ...memoire, dernierInstant_s: percu.instant_s, parcoursCru: memoire.parcours === null ? parcours : null },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [
       { code: 'croyances_directes', explication: 'Mes croyances reprennent simplement ce que je perçois.' },
       { code: 'lecture_de_la_route', explication: 'Je lis les virages dans la courbure de la route devant moi.' },
       memoire.parcours
         ? { code: 'reste_a_parcourir', explication: `Je connais le parcours : je me crois à ${(percu.position.s_m / 1000).toFixed(1)} km et l'arrivée à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` }
-        : { code: 'parcours_inconnu', explication: 'Je ne connais pas le parcours : je ne peux pas planifier mon effort.' },
+        : { code: 'parcours_cru_plat', explication: `Je ne connais pas le parcours : je le crois plat jusqu'à l'arrivée, à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` },
     ],
   };
 };

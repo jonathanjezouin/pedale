@@ -5,11 +5,11 @@ import { croireVirages } from '../src/esprit/interpreter/virages.ts';
 import { choisirLigne, decalageDeLaLigne, flanerie, planifierFreinage } from '../src/esprit/vouloir/conduite.ts';
 import { CONDUITE, INTERPRETATION, LIGNE } from '../src/esprit/parametres.ts';
 import {
-  VIRAGE, creerLargeur, creerMondeTemoin, creerRoute, creerRoute2D, observer, vitesseSecurite_m_s, type Etape, type SegmentRoute,
+  VIRAGE, creerLargeur, creerMonde, creerRoute, creerRoute2D, observer, vitesseSecurite_m_s, type Etape, type SegmentRoute,
 } from '../src/monde/index.ts';
 import { OBSERVATION } from '../src/monde/parametres.ts';
 import {
-  TYPES_ETAPE, creerAlea, creerEtape, creerPartieTemoin, creerSimulation, DEPENDANCES_TEMOIN, memoireInitiale, pas,
+  TYPES_ETAPE, creerAlea, creerEtape, creerPartie, creerSimulation, DEPENDANCES, memoireInitiale, pas,
 } from '../src/moteur/index.ts';
 import { virages as virages_ } from './aide/virages.ts';
 
@@ -30,7 +30,7 @@ const virageA = (debut_m: number, rayon_m: number, signe = 1) => route((x) => (x
 function croyances(v: number, r: EchantillonRoute[], t = 0): Croyances {
   return {
     etage: 'croyances', instant_s: t,
-    soi: { vitesse_m_s: v, fondEstime_ratio: 1, explosionEstimee_ratio: 1, puissanceSoutenable_w: 250, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0 },
+    soi: { vitesse_m_s: v, fondEstime_ratio: 1, explosionEstimee_ratio: 1, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0 },
     resteAParcourir: { distance_m: 9_000, tempsEstime_s: 900, profil: null, position_m: 1_000, finCrue_m: 10_000 },
     routeDevant: r, virages: croireVirages(r), autres: [],
   };
@@ -51,10 +51,10 @@ describe('UF 3.7 — le monde expose la route et les trois lignes devant le cour
   for (const type of TYPES_ETAPE) {
     it(`${type} : le décalage de chaque ligne est celui de la trajectoire de l’étape à s + devant (médiane : 0), en 6 positions`, () => {
       const etape = creerEtape(21, type, 40_000);
-      const monde = creerMondeTemoin(etape);
+      const monde = creerMonde(etape);
       let maxAbs = 0;
       for (const s of [0, 3_333, 14_000, 21_500, 29_999, 38_000]) {
-        const obs = observer({ ...monde, coureurs: monde.coureurs.map((c) => ({ ...c, position: { ...c.position, s_m: s } })) }, 'temoin');
+        const obs = observer({ ...monde, coureurs: monde.coureurs.map((c) => ({ ...c, position: { ...c.position, s_m: s } })) }, 'coureur');
         for (const e of obs.routeDevant) {
           expect(e.lignes.mediane).toBe(0);
           expect(e.lignes.exterieure).toBe(etape.trajectoire('exterieure').decalage(s + e.devant_m));
@@ -113,10 +113,10 @@ describe('UF 3.7 — Interpréter : les virages que le coureur croit voir', () =
     let n = 0;
     for (const type of TYPES_ETAPE) {
       const etape = creerEtape(7, type, 30_000);
-      const monde = creerMondeTemoin(etape);
+      const monde = creerMonde(etape);
       for (let i = 0; i < 7; i++) {
         const s = 1_000 + i * 3_700;
-        const obs = observer({ ...monde, coureurs: monde.coureurs.map((c) => ({ ...c, position: { ...c.position, s_m: s } })) }, 'temoin');
+        const obs = observer({ ...monde, coureurs: monde.coureurs.map((c) => ({ ...c, position: { ...c.position, s_m: s } })) }, 'coureur');
         const vus = croireVirages(obs.routeDevant);
         // vérité : première abscisse devant où la courbure dépasse le seuil, au mètre près
         let vrai = Infinity;
@@ -358,70 +358,6 @@ describe('UF 3.7 — Agir : la décélération voulue devient un freinage', () =
   });
 });
 
-describe('UF 3.7 — le moteur : une puissance imposée de l’extérieur, le reste décidé par l’IA', () => {
-  /** Une partie placée avant la première épingle de la route, lancée à 20 m/s. */
-  function avantUneEpingle() {
-    const partie = creerPartieTemoin(5, { type: 'montagne', longueur_m: 30_000 });
-    const e = partie.monde.etape;
-    const vir = virages_(e).find((v) => v.rayon_m < 40 && v.debut_m > 500);
-    if (!vir) throw new Error('pas d’épingle');
-    const monde = { ...partie.monde, coureurs: partie.monde.coureurs.map((c) => ({ ...c, vitesse_m_s: 20, position: { ...c.position, s_m: vir.debut_m - 70 } })) };
-    return { ...partie, monde };
-  }
-
-  it('il freine malgré la puissance imposée (il ne pédale pas en freinant) ; la source est « ia_puissance_imposee » et la trace le dit', () => {
-    const p = avantUneEpingle();
-    const sans = pas(p, DEPENDANCES_TEMOIN);
-    const avec = pas(p, { ...DEPENDANCES_TEMOIN, puissancesImposees: new Map([['temoin', 300]]) });
-    const cs = sans.traces[0], ca = avec.traces[0];
-    if (!cs || !ca) throw new Error('pas de trace');
-    const commandes = (t: typeof cs) => (t.agir.produit.etage === 'commandes' ? t.agir.produit : null);
-    expect(commandes(cs)?.freinage_ratio).toBeGreaterThan(0.3); // 20 m/s vers une épingle à 70 m : il freine
-    expect(commandes(ca)?.freinage_ratio).toBe(commandes(cs)?.freinage_ratio); // même freinage
-    expect(commandes(ca)?.puissanceVisee_w).toBe(0); // malgré 300 W imposés
-    expect(cs.source).toBe('ia');
-    expect(ca.source).toBe('ia_puissance_imposee');
-    expect(ca.vouloir.raisons.some((r) => r.code === 'manoeuvre:puissance_imposee')).toBe(true);
-    expect(ca.vouloir.resume).toMatch(/suspendue \(je freine\)/);
-  });
-
-  it('quand il ne freine pas, la puissance imposée est appliquée telle quelle ; sa ligne reste la sienne ; en retirant l’imposition il redevient « ia »', () => {
-    const partie = creerPartieTemoin(5, { type: 'plaine', longueur_m: 30_000 });
-    const sans = pas(partie, DEPENDANCES_TEMOIN).traces[0];
-    const avec = pas(partie, { ...DEPENDANCES_TEMOIN, puissancesImposees: new Map([['temoin', 333]]) }).traces[0];
-    if (!sans || !avec || sans.agir.produit.etage !== 'commandes' || avec.agir.produit.etage !== 'commandes') throw new Error('pas de trace');
-    expect(avec.agir.produit.puissanceVisee_w).toBe(333);
-    expect(avec.agir.produit.positionLateraleVisee_m).toBe(sans.agir.produit.positionLateraleVisee_m);
-    expect(avec.agir.produit.freinage_ratio).toBe(sans.agir.produit.freinage_ratio);
-    const sim = creerSimulation(5, { parcours: { type: 'plaine', longueur_m: 30_000 } });
-    sim.imposerPuissance('temoin', 333);
-    sim.avancer(2);
-    expect(sim.journal.derniere('temoin')?.source).toBe('ia_puissance_imposee');
-    sim.imposerPuissance('temoin', null);
-    sim.avancer(2);
-    expect(sim.journal.derniere('temoin')?.source).toBe('ia');
-  });
-
-  it('un pilote externe passe avant : avec un pilote et une puissance imposée, la source est le pilote', () => {
-    const sim = creerSimulation(5, { parcours: { type: 'plaine', longueur_m: 30_000 } });
-    sim.imposerPuissance('temoin', 333);
-    sim.definirPilote('temoin', (e) => ({ etage: 'commandes', instant_s: e.percu.instant_s, puissanceVisee_w: 111, positionLateraleVisee_m: 0, freinage_ratio: 0 }));
-    sim.avancer(2);
-    expect(sim.journal.derniere('temoin')?.source).toBe('pilote_commandes');
-    expect(sim.instantane().coureurs[0]?.puissance_w).toBe(111);
-  });
-
-  it('déterministe : même graine, même puissance imposée, mêmes traces', () => {
-    const jouer = () => {
-      const sim = creerSimulation(9, { capaciteJournal_n: 400, parcours: { type: 'montagne', longueur_m: 20_000 } });
-      sim.imposerPuissance('temoin', 280);
-      sim.avancer(400);
-      return JSON.stringify([sim.instantane(), sim.journal.derniere('temoin')]);
-    };
-    expect(jouer()).toBe(jouer());
-  });
-});
-
 describe('UF 3.7 — le coureur autonome sur de vraies routes (24 routes de 20 km : 8 par type)', () => {
   interface Bilan {
     pas: number; horsChaussee: number; pasSecurite: number; retenueMax_m_s: number; accelerationLaterale_m_s2: number; accelLatDecalage_m_s2: number;
@@ -457,7 +393,7 @@ describe('UF 3.7 — le coureur autonome sur de vraies routes (24 routes de 20 k
       const sg = Math.abs(c.d_m - dPrec) < 0.005 ? 0 : Math.sign(c.d_m - dPrec); dPrec = c.d_m;
       if (sg !== 0 && signePrec !== 0 && sg !== signePrec) b.changementsLateraux++;
       if (sg !== 0) signePrec = sg;
-      const t = sim.journal.derniere('temoin');
+      const t = sim.journal.derniere('coureur');
       if (t && t.vouloir.produit.etage === 'volontes') {
         if (t.vouloir.produit.manoeuvre.raisons.some((r) => r.code === 'ligne_course')) b.pasCourse++;
         if (t.vouloir.produit.manoeuvre.raisons.some((r) => r.code === 'freinage_virage')) b.pasFreins++;

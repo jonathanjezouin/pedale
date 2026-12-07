@@ -1,9 +1,9 @@
 export { creerAlea } from './alea.ts';
 export { pas, memoireInitiale } from './pas.ts';
 export type { Dependances, Partie } from './pas.ts';
-export { DEPENDANCES_TEMOIN, creerPartieTemoin } from './temoin.ts';
-export { profilDe } from './temoin.ts';
-export type { ParcoursTemoin, ConnaissanceCoureur } from './temoin.ts';
+export { DEPENDANCES, creerPartie } from './partie.ts';
+export { profilDe } from './partie.ts';
+export type { ParcoursEtape, ConnaissanceCoureur } from './partie.ts';
 export { creerSimulation } from './simulation.ts';
 export type { Simulation, Instantane, OptionsSimulation } from './simulation.ts';
 export { creerEtape, TYPES_ETAPE, LIGNES } from './etape.ts';

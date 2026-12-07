@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Commandes, EntreePilote, Pilote, Volontes } from '../src/contrats/index.ts';
-import { creerPartieTemoin, creerSimulation, DEPENDANCES_TEMOIN, pas } from '../src/moteur/index.ts';
+import { creerPartie, creerSimulation, DEPENDANCES, pas } from '../src/moteur/index.ts';
 import type { Dependances, Simulation } from '../src/moteur/index.ts';
 
 const N = 400; // 100 s de course
@@ -12,7 +12,7 @@ function trajectoire(sim: Simulation): string[] {
   return out;
 }
 const decisions = (sim: Simulation) =>
-  Array.from({ length: sim.journal.taille_n('temoin') }, (_, r) => sim.journal.lire('temoin', r)!);
+  Array.from({ length: sim.journal.taille_n('coureur') }, (_, r) => sim.journal.lire('coureur', r)!);
 
 /** Référence : l'IA seule. */
 function reference() {
@@ -34,7 +34,7 @@ describe('critère 1 : un pilote qui produit les mêmes Commandes que l’IA don
   it('pilote rejouant des Commandes', () => {
     const ref = reference();
     const script = new Map(ref.traces.map((t) => [t.instant_s, t.agir.produit as Commandes]));
-    const sim = creerSimulation(7, { capaciteJournal_n: 1000, pilotes: new Map([['temoin', rejoue(script)]]) });
+    const sim = creerSimulation(7, { capaciteJournal_n: 1000, pilotes: new Map([['coureur', rejoue(script)]]) });
     expect(trajectoire(sim)).toEqual(ref.traj);
     const traces = decisions(sim);
     expect(traces.every((t) => t.source === 'pilote_commandes')).toBe(true);
@@ -44,7 +44,7 @@ describe('critère 1 : un pilote qui produit les mêmes Commandes que l’IA don
   it('pilote rejouant des Volontés (Agir de l’IA les traduit)', () => {
     const ref = reference();
     const script = new Map(ref.traces.map((t) => [t.instant_s, t.vouloir.produit as Volontes]));
-    const sim = creerSimulation(7, { capaciteJournal_n: 1000, pilotes: new Map([['temoin', rejoue(script)]]) });
+    const sim = creerSimulation(7, { capaciteJournal_n: 1000, pilotes: new Map([['coureur', rejoue(script)]]) });
     expect(trajectoire(sim)).toEqual(ref.traj);
     expect(decisions(sim).every((t) => t.source === 'pilote_volontes')).toBe(true);
   });
@@ -52,15 +52,15 @@ describe('critère 1 : un pilote qui produit les mêmes Commandes que l’IA don
   it('témoin positif : un pilote qui pédale autrement change bien la trajectoire', () => {
     const ref = reference();
     const lent: Pilote = ({ percu }) => ({ etage: 'commandes', instant_s: percu.instant_s, puissanceVisee_w: 100, positionLateraleVisee_m: 0, freinage_ratio: 0 });
-    const sim = creerSimulation(7, { capaciteJournal_n: 1000, pilotes: new Map([['temoin', lent]]) });
+    const sim = creerSimulation(7, { capaciteJournal_n: 1000, pilotes: new Map([['coureur', lent]]) });
     expect(trajectoire(sim)).not.toEqual(ref.traj);
   });
 
   it('chaque décision pilotée garde ses quatre entrées de trace, avec la raison « pilote externe »', () => {
     const lent: Pilote = ({ percu }) => ({ etage: 'commandes', instant_s: percu.instant_s, puissanceVisee_w: 100, positionLateraleVisee_m: 0, freinage_ratio: 0 });
-    const sim = creerSimulation(1, { pilotes: new Map([['temoin', lent]]) });
+    const sim = creerSimulation(1, { pilotes: new Map([['coureur', lent]]) });
     sim.avancer(3);
-    const t = sim.journal.derniere('temoin')!;
+    const t = sim.journal.derniere('coureur')!;
     for (const e of [t.percevoir, t.interpreter, t.vouloir, t.agir]) expect(e.resume.length).toBeGreaterThan(0);
     expect(t.vouloir.raisons.map((r) => r.code)).toEqual(['pilote_externe']);
     expect(t.agir.raisons.map((r) => r.code)).toEqual(['pilote_externe']);
@@ -76,7 +76,7 @@ describe('critère 2 : la source externe ne reçoit que Perçu et Croyances, jam
   const constant: Commandes = { etage: 'commandes', instant_s: 0, puissanceVisee_w: 200, positionLateraleVisee_m: 0, freinage_ratio: 0 };
 
   /** Lance un pas avec un pilote espion et rend ce qu'il a reçu, sous forme de texte. */
-  function entreeVuePar(partieDeDepart = creerPartieTemoin(1)): { vues: string[]; brutes: EntreePilote[] } {
+  function entreeVuePar(partieDeDepart = creerPartie(1)): { vues: string[]; brutes: EntreePilote[] } {
     const vues: string[] = [];
     const brutes: EntreePilote[] = [];
     const espion: Pilote = (entree) => {
@@ -85,7 +85,7 @@ describe('critère 2 : la source externe ne reçoit que Perçu et Croyances, jam
       geler(entree); // si le pilote essayait d'écrire dans ce qu'il reçoit, cela lèverait une erreur
       return constant;
     };
-    const dep: Dependances = { ...DEPENDANCES_TEMOIN, pilotes: new Map([['temoin', espion]]) };
+    const dep: Dependances = { ...DEPENDANCES, pilotes: new Map([['coureur', espion]]) };
     pas(partieDeDepart, dep);
     return { vues, brutes };
   }
@@ -107,14 +107,14 @@ describe('critère 2 : la source externe ne reçoit que Perçu et Croyances, jam
   });
 
   it('changer un état caché du monde ne change rien à ce que reçoit le pilote', () => {
-    const a = creerPartieTemoin(1);
+    const a = creerPartie(1);
     const coureur = a.monde.coureurs[0]!;
     const b = { ...a, monde: { ...a.monde, coureurs: [{ ...coureur, masse_kg: 120, puissanceMax_w: 900 }] } };
     expect(entreeVuePar(b).vues).toEqual(entreeVuePar(a).vues);
   });
 
   it('témoin positif : changer un état exposé (la vitesse) change bien ce que reçoit le pilote', () => {
-    const a = creerPartieTemoin(1);
+    const a = creerPartie(1);
     const coureur = a.monde.coureurs[0]!;
     const b = { ...a, monde: { ...a.monde, coureurs: [{ ...coureur, vitesse_m_s: 6 }] } };
     expect(entreeVuePar(b).vues).not.toEqual(entreeVuePar(a).vues);
@@ -124,7 +124,7 @@ describe('critère 2 : la source externe ne reçoit que Perçu et Croyances, jam
 describe('robustesse du point d’injection', () => {
   it('refuse une réponse qui n’est ni des Volontés ni des Commandes', () => {
     const faux = (() => ({ etage: 'percu' })) as unknown as Pilote;
-    const sim = creerSimulation(1, { pilotes: new Map([['temoin', faux]]) });
+    const sim = creerSimulation(1, { pilotes: new Map([['coureur', faux]]) });
     expect(() => sim.avancer(1)).toThrow(/Réponse de pilote invalide/);
   });
 
@@ -132,9 +132,9 @@ describe('robustesse du point d’injection', () => {
     const sim = creerSimulation(1);
     sim.avancer(10);
     const frein: Pilote = ({ percu }) => ({ etage: 'commandes', instant_s: percu.instant_s, puissanceVisee_w: 0, positionLateraleVisee_m: 0, freinage_ratio: 1 });
-    sim.definirPilote('temoin', frein);
+    sim.definirPilote('coureur', frein);
     sim.avancer(10);
-    sim.definirPilote('temoin', null);
+    sim.definirPilote('coureur', null);
     sim.avancer(10);
     const sources = decisions(sim).map((t) => t.source);
     expect(sources.slice(0, 10).every((s) => s === 'ia')).toBe(true);
