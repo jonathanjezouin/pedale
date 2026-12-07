@@ -40,6 +40,7 @@ Le choix du rendu est volontairement réversible : il n'engage que la couche d'a
 | 1 | Architecture du code | Structure commune (voir `architecture.md`), règles vérifiées automatiquement, coureur témoin avec la chaîne complète |
 | 2 | La route | Tracé réaliste, profil d'étape, défilement graphique robuste |
 | 3 | Coureur seul | Physique et énergie à deux réserves, trajectoire sur la chaussée, estimation du reste à parcourir (3 jalons de validation) |
+| 3 bis | Assainissement du coureur seul | Coureur autonome (plus de surcharge), profil et ligne passés par la chaîne des étages, finitions, performances (1 jalon) |
 | 4 | Deux coureurs : aspiration | Abri, sillage, prise de roue |
 | 5 | Le groupe | Relais, placement, éventails au vent de côté |
 | 6 | La décision | Intentions, raisons nommées, trace « pourquoi ? » |
@@ -690,6 +691,66 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 ---
 
+## 7 bis. Chantier 3 bis — Assainissement du coureur seul
+
+**But** : rendre le coureur du chantier 3 conforme à `architecture.md` sur le fond, sans changer son comportement, et le rendre assez rapide pour plusieurs coureurs. Aucune fonction nouvelle.
+
+**Origine.** État des lieux technique du chantier 3 (2026-12-07). Les règles automatiques passent, mais quatre écarts sur le fond ont été relevés : (A) la ligne de course est calculée par le monde et donnée toute faite dans l'Observation ; (B) le profil de l'étape est placé par le moteur dans la mémoire d'Interpréter, sans passer par l'Observation ; (C) le moteur réécrit la sortie de Vouloir pour imposer une puissance (second point d'injection) ; (D) le modèle du chantier 1 (`TEMOIN` : vitesse visée, 250 W soutenables) borne encore le cadre à côté du modèle de l'UF 3.8. Et un recalcul du plan d'effort coûte 12 à 13 ms sur 200 km (90 ms au plus), trop pour un groupe.
+
+**Décisions de cadrage (propriétaire).** Un coureur est **autonome** : il choisit toujours sa ligne et sa puissance. Les surcharges du banc d'essai (puissance réglée à la main, ligne imposée) et le mode du chantier 1 sont retirés ; seul le joueur (chantier 7) court-circuitera le coureur, par le point d'injection unique de l'UF 1.6. La ligne est calculée par le coureur, à partir de la route qu'il voit. Le profil passe par l'Observation et Percevoir, sans altération. Les performances sont traitées en dernier. Un seul jalon de validation, à la fin.
+
+**Numérotation.** UF 3b.1 à 3b.5 ; versions 0.3.13 à 0.3.17 (les versions 0.3.9 à 0.3.12 sont déjà prises). Le chantier 4 démarrera en 0.4.0.
+
+### Unités fonctionnelles
+
+| UF | Contenu |
+|---|---|
+| **3b.1 Coureur autonome** | Retrait de la puissance imposée et de la ligne forcée (moteur, façade, banc d'essai) et du mode du chantier 1 (vitesse visée, `TEMOIN`) ; un coureur qui ne connaît pas le profil le croit plat et planifie quand même ; tests de physique réécrits avec des commandes envoyées directement au monde ; « témoin » renommé |
+| **3b.2 Profil par l'Observation** | Le monde expose le profil reconnu de l'étape ; Percevoir le transmet sans le modifier ; Interpréter le garde |
+| **3b.3 Ligne calculée par le coureur** | Interpréter dit ce que fait la route devant (virages, sommet, largeur) ; Vouloir trace sa ligne sur ce qu'il voit ; l'Observation n'expose plus les lignes du monde, qui restent pour l'affichage et comme référence de test |
+| **3b.4 Finitions** | Constante de freinage en paramètre ; flânerie tirée du générateur à graine ; calcul de la puissance de la manœuvre découpé ; `architecture.md` mis à jour |
+| **3b.5 Performances** | Plan d'effort plus rapide et recalculs répartis entre coureurs ; coût du calcul de la ligne mesuré ; mesures en navigateur relancées ; marge de temps des tests lourds |
+
+### Critères
+
+*UF 3b.1 — Coureur autonome*
+- [auto] Il n'existe plus de moyen d'imposer une puissance ou une ligne à un coureur IA : `puissancesImposees`, `imposerPuissance` et le réglage de ligne du banc ont disparu ; un test vérifie que les Commandes appliquées sont exactement celles d'Agir (ou du pilote).
+- [auto] Le moteur ne modifie plus aucune sortie d'étage (pas de logique de décision dans `moteur/`).
+- [auto] `TEMOIN` et le mode « vitesse visée » ont disparu de l'esprit ; le cadre de l'objectif et de l'intention ne dépend que du modèle du coureur (`EFFORT`).
+- [auto] Sans profil connu, le coureur croit l'étape plate et planifie : il finit l'étape, sans sortie de chaussée, et plus lentement que celui qui connaît le profil (comparaison de l'UF 3.8, inchangée).
+- [auto] Les critères de physique des UF 3.2 à 3.6 (vitesses d'équilibre, réserves, trois façons de prendre un virage, 1 000 routes) passent avec des commandes envoyées directement au monde (`node tools/verifier-virages.mjs`, 8 critères).
+- [auto] Non-régression : sur les étapes de référence de l'UF 3.8, temps d'arrivée à 0,5 % près de la version 0.3.12, mêmes critères de comportement (lisser, récupérer, finir l'explosion vide).
+- [auto] Banc d'essai : toutes les mesures en navigateur restantes passent ; plus de curseur de puissance ni de choix de ligne.
+
+*UF 3b.2 — Profil par l'Observation*
+- [auto] Le moteur n'écrit plus rien dans la mémoire d'Interpréter au départ, hors état initial vide.
+- [auto] Le profil vient de l'Observation, Percevoir le transmet tel quel (même objet), il n'est pas recopié à chaque pas.
+- [auto] Un profil déformé dans l'Observation (test) change le plan : preuve que le coureur n'a pas d'autre source.
+- [auto] Non-régression : mêmes traces qu'à l'UF 3b.1 sur 3 étapes.
+
+*UF 3b.3 — Ligne calculée par le coureur*
+- [auto] L'Observation n'expose plus de ligne calculée par le monde ; seule la route (courbure, largeur, pente) est visible.
+- [auto] Les bornes de l'UF 3.5 tiennent sur la ligne réellement suivie : pente et courbure latérales bornées, marge au bord, sans zigzag.
+- [auto] Les critères de l'UF 3.6 et de l'UF 3.7 sur 1 000 routes : aucune sortie de chaussée, la physique ne rabote presque jamais, accélération latérale sous l'adhérence, à l'intérieur au sommet dans la majorité des virages serrés.
+- [auto] Le coureur autonome reste au moins aussi rapide qu'en 0.3.12 dans les virages (temps sur 1 000 routes à 0,5 % près, ou mieux).
+- [auto] Le calcul de la ligne coûte moins de 20 µs par pas en moyenne.
+- [visuel] Capture de la trajectoire suivie, superposée à la route (même vue qu'à l'UF 3.7).
+
+*UF 3b.4 — Finitions*
+- [auto] Aucune constante chiffrée de comportement dans la logique de `monde/` et `esprit/` (contrôle par relecture et par recherche des littéraux).
+- [auto] Aucun tirage pseudo-aléatoire hors du générateur seedé.
+- [auto] `architecture.md` décrit le chemin du profil, la ligne du coureur et l'injection unique ; aucune règle écrite n'est contredite par le code.
+
+*UF 3b.5 — Performances*
+- [auto] Un recalcul du plan d'effort sur 200 km : moins de 2 ms en moyenne, moins de 8 ms au plus ; même plan à 1 % de temps prévu près qu'avant optimisation.
+- [auto] Avec 20 coureurs sur la même étape, les recalculs sont répartis (jamais plus de 2 plans dans le même pas) ; coût moyen d'un pas mesuré et noté.
+- [auto] Les tests lourds ont une marge de temps suffisante sur une machine à 4 processeurs (la série complète passe deux fois de suite).
+- [auto] Mesures en navigateur : toutes passent, fluidité à ×1024 maintenue.
+
+**[valid] Jalon (fin du chantier).** Dans le banc d'essai, 60 km de montagne et de vallonné, ×1024 : « le coureur se comporte comme en 0.3.12 : lignes naturelles, effort lissé en montée, récupération en descente, explosion vide à l'arrivée ».
+
+---
+
 ## 8. Chantier 4 — Deux coureurs : aspiration
 
 **Critères (à décliner en UF au démarrage)**
@@ -763,3 +824,4 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | 2026-12-06 | UF 3.8 (second retour) | Montagne : tout donné au pied de la grande côte ; vallonné : pas de récupération en descente ; principe : dépenser où c'est rentable (en côte), pas en descente ; sans bruit, explosion lissée sur la montée, récupérée en descente, à 0 à l'arrivée ; les imperfections viendront plus tard | Plan par programmation dynamique sur le niveau d'explosion (recharge simulée) ; imperfections nulles par défaut (chantiers 6 et 7) ; vitesse plancher rapportée à la vitesse du plan ; 458 tests, 34 critères en navigateur ; version 0.3.12 ; validation du propriétaire en attente |
 | 2026-12-07 | UF 3.8 — chantier 3 | Jalon 3 validé par le propriétaire (« C'est top, bravo. Ça semble assez naturel ! Optimisé du moins. ») ; chantier 3 terminé | Écarts au plan initial assumés : pas de niveaux de connaissance partiel et aucun (décision du propriétaire), critère « 15 km plat + 15 km côte » remplacé par des étapes de 200 km (le fond ne contraint qu'au-delà de 60 à 100 km), imperfections reportées aux chantiers 6 et 7 |
 | 2026-12-07 | Chantier 3 (bilan fonctionnel) | Tous les points fonctionnels validés par le propriétaire ; limites connues jugées naturelles | Version conservée à 0.3.12 (décision du propriétaire) ; gel de l'IDE de l'UF 3.6 abandonné (non reproduit) ; trois chiffres de la note de fin de chantier corrigés ; titres des UF 2.5 à 3.7 mis à jour (validées) |
+| 2026-12-07 | Chantier 3 (bilan technique) | Règles automatiques passées ; quatre écarts sur le fond (ligne donnée par le monde, profil hors Observation, puissance imposée par le moteur, modèle du chantier 1 dans le cadre) ; plan d'effort de 12 à 13 ms sur 200 km | Chantier 3 bis ouvert (décision du propriétaire) : coureur autonome, profil et ligne par la chaîne des étages, finitions, performances ; un jalon à la fin |
