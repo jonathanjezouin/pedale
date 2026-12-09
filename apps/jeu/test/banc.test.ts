@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
-  DIRECTIONS_VENT, ECART_MAX_M, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, ECART_MAX_M, FORMES, NOMBRES_COUREURS, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
+import { groupeLisible, lireGroupe } from '../src/banc/groupe.ts';
+import { formesTirees } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 
@@ -129,6 +131,33 @@ describe('banc d’essai : réglages de l’essai', () => {
     expect(departsDuBanc(normaliser({ coureurs: 2, ecartSecond_m: -40, formeSecond_pourcent: 5 }))).toEqual([{ s_m: 40, d_m: -1 }, { s_m: 0, d_m: 1, forme_ratio: 0.05 }]);
   });
 
+  it('UF 5.1 : 4, 8 ou 20 coureurs partent en paquet, formes identiques ou variées (tirées de la graine) ; aller-retour par l’adresse', () => {
+    expect(NOMBRES_COUREURS).toEqual([1, 2, 4, 8, 20]);
+    expect(REGLAGES_DEFAUT.formes).toBe('identiques');
+    for (const n of [4, 8, 20]) for (const formes of FORMES) {
+      const r = normaliser({ coureurs: n, formes, graine: 7 });
+      expect(lireReglages(ecrireReglages(r))).toEqual(r);
+      expect(ecrireReglages(r)).not.toMatch(/[?&](ecart|forme)=/);
+      expect(departsDuBanc(r)).toEqual({ paquet_n: n, formes: formes === 'variees' ? formesTirees(7, n) : [] });
+    }
+    expect(ecrireReglages(normaliser({ coureurs: 8 }))).not.toMatch(/formes=/);
+    expect(lireReglages('#banc?n=8&formes=v').formes).toBe('variees');
+    expect(lireReglages('#banc?n=8&formes=x').formes).toBe('identiques');
+  });
+
+  it('UF 5.1 : la lecture « Groupe », depuis les positions (un trou d’une seconde fait un nouveau groupe)', () => {
+    const c = (id: string, s_m: number, abri_ratio = 0) => ({ id, s_m, vitesse_m_s: 10, abri_ratio, arrivee_s: null });
+    const cs = [c('coureur-3', 100), c('coureur', 97.75, 0.38), c('coureur-2', 95.5, 0.48), c('coureur-4', 50)];
+    const l = lireGroupe(cs, 'coureur');
+    expect(l.groupes_n).toBe(2);
+    expect(l.principal.map((x) => x.id)).toEqual(['coureur-3', 'coureur', 'coureur-2']);
+    expect(l.longueur_m).toBeCloseTo(4.5 + 1.75, 9);
+    expect(l.abriMoyen_ratio).toBeCloseTo(0.43, 9);
+    expect(groupeLisible(l, 'coureur')).toBe('2 groupes · le principal : 3 coureurs sur 6 m, mené par coureur-3, abri moyen 43 % · coureur : 2e sur 3 du 1er groupe');
+    expect(groupeLisible(lireGroupe(cs, 'coureur-4'), 'coureur-4')).toMatch(/coureur-4 : seul, 2e groupe sur la route$/);
+    expect(lireGroupe([...cs, { ...c('coureur-5', 99), arrivee_s: 10 }], 'coureur').principal).toHaveLength(3); // un arrivé ne compte plus
+  });
+
   it('UF 4.5 : le curseur du sillage (%, par pas de 10, de 0 à 100) ; aller-retour par l’adresse ; à 0 (par défaut), l’adresse ne change pas', () => {
     expect(REGLAGES_DEFAUT.sillage_pourcent).toBe(0);
     expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/sillage=/);
@@ -142,7 +171,7 @@ describe('banc d’essai : réglages de l’essai', () => {
   });
 
   it('chantier 3 bis : le coureur est autonome, il n’y a plus de réglage de puissance, de ligne ni d’effort ; les anciennes adresses restent lisibles', () => {
-    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent'].sort());
+    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent', 'formes'].sort());
     expect(lireReglages('#banc?type=montagne&p=400&l=course&g=main&k=16')).toEqual({ ...REGLAGES_DEFAUT, type: 'montagne', multiplicateur: 16 });
     expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/[?&](p|l|g)=/);
   });

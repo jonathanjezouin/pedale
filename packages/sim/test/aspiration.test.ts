@@ -8,10 +8,10 @@ import { creerEtape, creerPartie, creerSimulation, DEPENDANCES, pas } from '../s
 // UF 4.3 — L'aspiration dans la physique : loi en cloche de l'archive (v0.0.3a), portée, cumul ; le suiveur tient la roue à moindre puissance,
 // le meneur garde la sienne ; le coureur en a une croyance tirée de ce qu'il perçoit.
 
-/** La loi, réécrite ici indépendamment du code (archive, `v0.0.2-aspiration.md`). */
+/** La loi, réécrite ici indépendamment du code (archive, `v0.0.2-aspiration.md` ; élargissement en aval 0,06 m par m depuis l'UF 5.1, v0.1.2a de l'archive). */
 const loi = (x: number, y: number): number => {
   if (x < 0 || x > 14) return 0;
-  const sigma = 0.35 + 0.03 * x;
+  const sigma = 0.35 + 0.06 * x;
   return 0.45 * Math.exp(-x / 3) * Math.exp(-(y * y) / (2 * sigma * sigma));
 };
 const VELO = 1.75;
@@ -51,18 +51,20 @@ describe('UF 4.3 — la loi du sillage', () => {
     expect(reductionSillage(1, 0.2) / centre).toBeGreaterThan(0.85);
     expect(reductionSillage(1, 0.5) / centre).toBeLessThan(0.5);
     expect(reductionSillage(1, 0.5) / centre).toBeGreaterThan(0.35);
-    expect(reductionSillage(1, 0.9) / centre).toBeLessThan(0.07);
+    expect(reductionSillage(1, 0.9) / centre).toBeLessThan(0.1); // UF 5.1 : sillage plus large en aval (0,07 jusqu'à l'UF 4.5)
     expect(reductionSillage(1, 0.3)).toBeCloseTo(reductionSillage(1, -0.3), 12); // symétrique
     // le sillage s'élargit en aval : le même décalage coûte moins loin derrière
     expect(reductionSillage(8, 0.5) / reductionSillage(8, 0)).toBeGreaterThan(reductionSillage(1, 0.5) / reductionSillage(1, 0));
   });
 
-  it('cumul : multiplicatif, limité aux 3 sillages les plus forts, plafonné à 48 %', () => {
+  it('cumul (UF 5.1) : multiplicatif, tous les sillages à portée, plafonné à 85 %', () => {
     expect(cumulSillages([])).toBe(0);
     expect(cumulSillages([0.3])).toBeCloseTo(0.3, 12);
     expect(cumulSillages([0.3, 0.2])).toBeCloseTo(1 - 0.7 * 0.8, 12);
-    expect(cumulSillages([0.1, 0.05, 0.2, 0.15])).toBeCloseTo(1 - 0.8 * 0.85 * 0.9, 12);
-    expect(cumulSillages([0.4, 0.4, 0.4])).toBe(ASPIRATION.plafond_ratio);
+    expect(cumulSillages([0.1, 0.05, 0.2, 0.15])).toBeCloseTo(1 - 0.9 * 0.95 * 0.8 * 0.85, 12);
+    expect(ASPIRATION.plafond_ratio).toBe(0.85);
+    expect(cumulSillages([0.38, 0.18, 0.09, 0.04])).toBeCloseTo(1 - 0.62 * 0.82 * 0.91 * 0.96, 12); // une file : le 5e compte ses quatre sillages
+    expect(cumulSillages(Array(12).fill(0.4))).toBe(ASPIRATION.plafond_ratio);
   });
 
   it('dans le monde : écart entre roues = écart des milieux de vélo − 1,75 m ; seuls ceux de devant abritent ; un coureur arrivé n’abrite plus', () => {

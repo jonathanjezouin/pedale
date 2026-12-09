@@ -1,0 +1,199 @@
+// Mesures d'un groupe de coureurs (UF 5.1), lues depuis les positions seulement, comme le banc de l'archive (`archives/v0.1.2/docs/v0.1.2-groupe.md` §1) :
+// jamais depuis l'esprit des coureurs, pour qu'aucune mesure ne dépende de ce qu'ils croient ou veulent. Utilisées par `tools/mesure-groupe.mjs` et par les tests.
+
+export interface CoureurMesure {
+  readonly id: string;
+  readonly s_m: number;
+  readonly d_m: number;
+  readonly vitesse_m_s: number;
+  readonly abri_ratio: number;
+  readonly travail_j: number;
+  readonly arrivee_s: number | null;
+}
+
+/** Les définitions, en un seul endroit (elles sont reprises dans `chantiers.md`, UF 5.1). */
+export const DEFINITIONS = {
+  longueurVelo_m: 1.75,
+  /** Largeur de l'emprise d'un coureur (épaules, guidon) : deux axes à moins de 0,5 m l'un de l'autre, c'est se toucher. */
+  largeurCoureur_m: 0.5,
+  /** Un nouveau groupe commence derrière un trou d'une seconde ou plus entre les roues (la règle des chronométreurs). */
+  trouGroupe_s: 1,
+  /** Un changement de meneur compte quand le nouveau garde l'avant du groupe 3 s d'affilée. */
+  maintienMeneur_s: 3,
+  /** Être dans une roue : à moins de 2 m entre les roues du coureur devant, 5 s d'affilée. La perdre : l'écart dépasse 6 m. */
+  contactRoue_m: 2, contactTenu_s: 5, perteRoue_m: 6,
+  /** Frôler : les emprises sont à moins de 0,2 m l'une de l'autre sans se chevaucher. */
+  frolement_m: 0.2,
+  /** Abri faible : moins de 10 %. */
+  abriFaible_ratio: 0.1,
+} as const;
+
+/** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
+export function groupes(cs: readonly CoureurMesure[]): CoureurMesure[][] {
+  const D = DEFINITIONS;
+  const tries = cs.filter((c) => c.arrivee_s === null).sort((a, b) => b.s_m - a.s_m);
+  const out: CoureurMesure[][] = [];
+  for (const c of tries) {
+    const g = out[out.length - 1];
+    const devant = g?.[g.length - 1];
+    if (g && devant && (devant.s_m - c.s_m - D.longueurVelo_m) / Math.max(c.vitesse_m_s, 3) < D.trouGroupe_s) g.push(c);
+    else out.push([c]);
+  }
+  return out;
+}
+
+/** Le groupe principal : le plus nombreux (à égalité, le plus en avant). */
+export function groupePrincipal(cs: readonly CoureurMesure[]): CoureurMesure[] {
+  let best: CoureurMesure[] = [];
+  for (const g of groupes(cs)) if (g.length > best.length) best = g;
+  return best;
+}
+
+/** Distance entre les emprises de deux coureurs (m) ; négative : elles se chevauchent. */
+export function distanceEmprises(a: CoureurMesure, b: CoureurMesure): number {
+  const D = DEFINITIONS;
+  const gl = Math.abs(a.s_m - b.s_m) - D.longueurVelo_m, gt = Math.abs(a.d_m - b.d_m) - D.largeurCoureur_m;
+  if (gl < 0 && gt < 0) return Math.max(gl, gt);
+  return gl >= 0 && gt >= 0 ? Math.hypot(gl, gt) : Math.max(gl, gt);
+}
+
+export interface BilanGroupe {
+  readonly duree_s: number;
+  readonly coureurs_n: number;
+  /** Changements de meneur du groupe principal (confirmés), et durée des tours entre deux changements. */
+  readonly changementsDeTete_n: number;
+  readonly toursMedian_s: number;
+  readonly toursP10_s: number;
+  readonly toursP90_s: number;
+  readonly toursCourts_ratio: number; // part des tours de moins de 10 s
+  readonly meneursDistincts_n: number;
+  /** Part du temps en tête du groupe principal : le coureur le plus présent, et le moins présent. */
+  readonly tempsEnTeteMax_ratio: number;
+  readonly tempsEnTeteMin_ratio: number;
+  readonly pertesDeRoue_n: number;
+  /** Chevauchements : épisodes (une paire qui commence à se chevaucher) et pas × paires. */
+  readonly chevauchements_n: number;
+  readonly pasChevauches_n: number;
+  readonly frolements_n: number;
+  /** Abri des coureurs du groupe principal hors meneur : moyenne et part du temps sous 10 %. */
+  readonly abriHorsTete_ratio: number;
+  readonly abriFaible_ratio: number;
+  readonly longueurGroupe_m: number;
+  readonly vitesseMoyenne_kmh: number;
+  /** Partage de l'effort : travail du coureur qui en a fait le plus sur celui qui en a fait le moins, sur la fenêtre de mesure. */
+  readonly travailMaxSurMin_ratio: number;
+  /** À la fin : nombre de groupes et taille du principal. */
+  readonly groupesFin_n: number;
+  readonly principalFin_n: number;
+  /** À la fin : écart du premier au dernier coureur en course (m). */
+  readonly ecartFin_m: number;
+}
+
+const centile = (xs: readonly number[], q: number): number => {
+  if (!xs.length) return NaN;
+  const t = [...xs].sort((a, b) => a - b);
+  return t[Math.min(t.length - 1, Math.max(0, Math.round(q * (t.length - 1))))] as number;
+};
+
+/** Accumule les mesures, pas après pas, à partir de `debut_s` (le départ arrêté n'est pas un groupe). */
+export function creerMesureGroupe(debut_s = 60) {
+  const D = DEFINITIONS;
+  let premier: { t: number; cs: ReadonlyMap<string, CoureurMesure> } | null = null;
+  let dernier: { t: number; cs: readonly CoureurMesure[] } | null = null;
+  let tPrec = NaN;
+  let meneur: string | null = null, candidat: string | null = null, candidatDepuis = 0, debutTour = NaN;
+  const tours: number[] = [];
+  let changements = 0;
+  const meneurs = new Set<string>();
+  const enTete = new Map<string, number>();
+  let tempsMesure = 0;
+  const contact = new Map<string, { depuis: number; tenu: boolean }>();
+  let pertes = 0;
+  const chevauche = new Set<string>(), frole = new Set<string>();
+  let chevauchements = 0, pasChevauches = 0, frolements = 0;
+  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0;
+
+  return {
+    ajouter(t: number, cs: readonly CoureurMesure[]): void {
+      if (t < debut_s) return;
+      const dt = Number.isFinite(tPrec) ? t - tPrec : 0;
+      tPrec = t;
+      if (!premier) premier = { t, cs: new Map(cs.map((c) => [c.id, c])) };
+      dernier = { t, cs };
+      const enCourse = cs.filter((c) => c.arrivee_s === null);
+      const g = groupePrincipal(enCourse);
+      tempsMesure += dt;
+      // meneur du groupe principal
+      const devant = g[0];
+      if (devant) {
+        enTete.set(devant.id, (enTete.get(devant.id) ?? 0) + dt);
+        if (devant.id !== candidat) { candidat = devant.id; candidatDepuis = t; }
+        if (candidat !== meneur && t - candidatDepuis >= D.maintienMeneur_s) {
+          if (meneur !== null) { changements++; if (Number.isFinite(debutTour)) tours.push(candidatDepuis - debutTour); }
+          meneur = candidat; meneurs.add(meneur); debutTour = candidatDepuis;
+        }
+        for (const c of g.slice(1)) {
+          abriSomme += c.abri_ratio; abriN++;
+          if (c.abri_ratio < D.abriFaible_ratio) abriFaibleN++;
+        }
+        const queue = g[g.length - 1] as CoureurMesure;
+        longueurSomme += devant.s_m - queue.s_m + D.longueurVelo_m; longueurN++;
+      }
+      // roues tenues et perdues : la roue est celle du coureur le plus proche devant
+      for (const c of enCourse) {
+        let ecart = Infinity;
+        for (const o of enCourse) if (o !== c && o.s_m > c.s_m) ecart = Math.min(ecart, o.s_m - c.s_m - D.longueurVelo_m);
+        const k = contact.get(c.id);
+        if (ecart < D.contactRoue_m) {
+          if (!k) contact.set(c.id, { depuis: t, tenu: false });
+          else if (!k.tenu && t - k.depuis >= D.contactTenu_s) k.tenu = true;
+        } else if (k && ecart > D.perteRoue_m) {
+          if (k.tenu && Number.isFinite(ecart)) pertes++;
+          contact.delete(c.id);
+        }
+      }
+      // contacts entre coureurs
+      let chev = 0;
+      for (let i = 0; i < enCourse.length; i++) {
+        for (let j = i + 1; j < enCourse.length; j++) {
+          const a = enCourse[i] as CoureurMesure, b = enCourse[j] as CoureurMesure;
+          if (Math.abs(a.s_m - b.s_m) > D.longueurVelo_m + D.frolement_m + 1) continue;
+          const cle = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+          const dist = distanceEmprises(a, b);
+          if (dist < 0) { chev++; if (!chevauche.has(cle)) { chevauche.add(cle); chevauchements++; } } else chevauche.delete(cle);
+          if (dist >= 0 && dist < D.frolement_m) { if (!frole.has(cle)) { frole.add(cle); frolements++; } } else frole.delete(cle);
+        }
+      }
+      pasChevauches += chev;
+    },
+    bilan(): BilanGroupe {
+      if (!premier || !dernier) throw new Error('Aucune mesure');
+      const p = premier as { t: number; cs: ReadonlyMap<string, CoureurMesure> }, d = dernier as { t: number; cs: readonly CoureurMesure[] };
+      const duree = d.t - p.t;
+      const ids = [...p.cs.keys()];
+      const parts = ids.map((id) => (enTete.get(id) ?? 0) / Math.max(tempsMesure, 1e-9));
+      const travaux = d.cs.map((c) => c.travail_j - (p.cs.get(c.id)?.travail_j ?? 0));
+      const distances = d.cs.map((c) => c.s_m - (p.cs.get(c.id)?.s_m ?? c.s_m));
+      const enCourse = d.cs.filter((c) => c.arrivee_s === null);
+      const gs = groupes(enCourse);
+      const s = enCourse.map((c) => c.s_m);
+      return {
+        duree_s: duree,
+        coureurs_n: ids.length,
+        changementsDeTete_n: changements,
+        toursMedian_s: centile(tours, 0.5), toursP10_s: centile(tours, 0.1), toursP90_s: centile(tours, 0.9),
+        toursCourts_ratio: tours.length ? tours.filter((x) => x < 10).length / tours.length : NaN,
+        meneursDistincts_n: meneurs.size,
+        tempsEnTeteMax_ratio: Math.max(...parts), tempsEnTeteMin_ratio: Math.min(...parts),
+        pertesDeRoue_n: pertes,
+        chevauchements_n: chevauchements, pasChevauches_n: pasChevauches, frolements_n: frolements,
+        abriHorsTete_ratio: abriN ? abriSomme / abriN : NaN, abriFaible_ratio: abriN ? abriFaibleN / abriN : NaN,
+        longueurGroupe_m: longueurN ? longueurSomme / longueurN : NaN,
+        vitesseMoyenne_kmh: duree > 0 ? (distances.reduce((a, b) => a + b, 0) / distances.length / duree) * 3.6 : NaN,
+        travailMaxSurMin_ratio: Math.max(...travaux) / Math.max(Math.min(...travaux), 1e-9),
+        groupesFin_n: gs.length, principalFin_n: groupePrincipal(enCourse).length,
+        ecartFin_m: s.length ? Math.max(...s) - Math.min(...s) : 0,
+      };
+    },
+  };
+}

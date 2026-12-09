@@ -140,8 +140,8 @@ console.log('\n4. Coureur autonome : aucun réglage de puissance ni de ligne');
     adresse: location.hash, reglages: window.__banc.etat().reglages,
   }));
   verdict('ni curseur de puissance, ni choix de ligne ou d\'effort ; une ancienne adresse est lue sans ses réglages de puissance, de ligne et d\'effort',
-    r.curseur === 0 && r.selects.length === 5 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
-    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, nombre de coureurs, temps, zoom de l'affichage), adresse « ${r.adresse} »`);
+    r.curseur === 0 && r.selects.length === 6 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
+    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, nombre de coureurs, formes d'un paquet (UF 5.1), temps, zoom de l'affichage), adresse « ${r.adresse} »`);
   await page.context().close();
 }
 
@@ -484,7 +484,7 @@ console.log('\n14. Aspiration (UF 4.3)');
     await simuler(page, 1); e = await etat(page);
     if (e.coureurs[0].abri_ratio > meilleur.abri) meilleur = { abri: e.coureurs[0].abri_ratio, t: e.t_s, ecart: e.coureurs[1].s_m - e.coureurs[0].s_m, lat: e.coureurs[0].d_m - e.coureurs[1].d_m, lu: (await page.evaluate(() => window.__banc.lecture()))['Abri'] };
   }
-  const x = meilleur.ecart - 1.75, sigma = 0.35 + 0.03 * x;
+  const x = meilleur.ecart - 1.75, sigma = 0.35 + 0.06 * x; // élargissement en aval : 0,06 depuis l'UF 5.1
   const attendu = x >= 0 && x <= 14 ? 0.45 * Math.exp(-x / 3) * Math.exp(-(meilleur.lat ** 2) / (2 * sigma * sigma)) : 0;
   verdict('derrière l\'autre, le premier est abrité ; l\'abri lu est celui de la loi (à l\'écart et au décalage du pas d\'avant)', meilleur.abri > 0.2 && Math.abs(meilleur.abri - attendu) < 0.05 && /d'air en moins \(il se croit à/.test(meilleur.lu ?? ''),
     `abri le plus fort ${(meilleur.abri * 100).toFixed(1)} % à ${meilleur.t?.toFixed(0)} s (écart des vélos ${meilleur.ecart?.toFixed(2)} m, décalage ${meilleur.lat?.toFixed(2)} m : loi ${(attendu * 100).toFixed(1)} %) ; lecture « ${meilleur.lu} »`);
@@ -579,6 +579,59 @@ console.log('\n16. Sillage visible et relais (UF 4.5)');
     `écart le plus grand dans l'axe après le premier retour : ${ecartAxe.toFixed(2)} m ; lecture « Roue » : ${rejoint ? '« je me laisse rejoindre… » vue' : 'jamais « je me laisse rejoindre »'}`);
   verdict('la lecture « Relais » dit qui cède et pourquoi (jambes chargées, signe de passer)', signes > 5 && [...textes].some((x) => /fait mon tour/i.test(x)) && [...textes].some((x) => /signe de passer/.test(x)),
     `${signes} s avec un signe ; textes vus : ${[...textes].slice(0, 6).map((x) => `« ${x} »`).join(' ; ')}`);
+  await p2.context().close();
+}
+
+// ── 17. le banc de groupe (UF 5.1) : 8 et 20 coureurs partis en paquet, tous dessinés ; la lecture « Groupe » est celle des positions ; fluide à ×1 et ×64 ──
+console.log('\n17. Banc de groupe (UF 5.1)');
+{
+  const VELO = 1.75;
+  /** Les groupes vus depuis les positions (même règle que le banc : un trou d'une seconde entre les roues). */
+  const groupesDe = (cs) => {
+    const t = cs.filter((c) => c.arrivee_s === null).sort((a, b) => b.s_m - a.s_m), g = [];
+    for (const c of t) { const d = g.at(-1)?.at(-1); if (d && (d.s_m - c.s_m - VELO) / Math.max(c.vitesse_m_s, 3) < 1) g.at(-1).push(c); else g.push([c]); }
+    return g;
+  };
+  const page = await ouvrir('?type=plaine&km=40&graine=2&k=1&z=2&n=8&formes=v&sillage=40', { dpr: 2, largeur: 1000 });
+  const image = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  let e = await etat(page);
+  const depart = e.coureurs.map((c) => ({ s: c.s_m, d: c.d_m }));
+  let touches = 0;
+  for (let i = 0; i < depart.length; i++) for (let j = i + 1; j < depart.length; j++) if (Math.abs(depart[i].s - depart[j].s) < VELO && Math.abs(depart[i].d - depart[j].d) < 0.5) touches++;
+  verdict('8 coureurs au départ, en paquet (rangs côte à côte), sans se toucher', e.coureurs.length === 8 && touches === 0 && new Set(depart.map((x) => x.s)).size === 2,
+    `${e.coureurs.length} coureurs, ${new Set(depart.map((x) => x.s)).size} rangs, ${touches} paires qui se touchent`);
+  let accord = 0, vus = 0, lu = '';
+  for (let t = 0; t < 240; t += 10) {
+    await simuler(page, 10);
+    e = await etat(page);
+    lu = (await page.evaluate(() => window.__banc.lecture()))['Groupe'];
+    const g = groupesDe(e.coureurs), principal = g.reduce((a, b) => (b.length > a.length ? b : a), []);
+    vus++;
+    if (lu.startsWith(`${g.length} groupe`) && lu.includes(`${principal.length} coureurs`) && lu.includes(`mené par ${principal[0].id}`)) accord++;
+  }
+  await image();
+  const sc = await page.evaluate(() => window.__banc.scene());
+  verdict('les 8 sont dessinés ; la lecture « Groupe » est celle des positions (nombre de groupes, taille du principal, qui le mène)', sc.dessines === 8 && accord === vus,
+    `${sc.dessines} dessinés ; lecture d'accord ${accord} fois sur ${vus} ; « ${lu} »`);
+  if (captures) { await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-1-banc-de-groupe.png', fullPage: true }); }
+  await page.context().close();
+
+  // 20 coureurs : la simulation et le dessin tiennent le budget de l'UF 2.6, à ×1 comme à ×64
+  const moy = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const p2 = await ouvrir('?type=plaine&km=60&graine=1&k=1&z=2&n=20&formes=v');
+  await simuler(p2, 120);
+  await p2.evaluate(() => window.__banc.pause(false));
+  for (const k of [1, 64]) {
+    await regler(p2, { multiplicateur: k });
+    await p2.waitForTimeout(400);
+    await p2.evaluate(() => window.__banc.enregistrerImages(true));
+    await p2.waitForTimeout(rapide ? 1500 : 3000);
+    const r = await p2.evaluate(() => { window.__banc.enregistrerImages(false); return window.__banc.images(); });
+    const iv = r.intervalle_ms.slice(1);
+    const sc2 = await p2.evaluate(() => window.__banc.scene());
+    verdict(`20 coureurs à ×${k} : tous dessinés ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms`, iv.length >= 30 && sc2.dessines === 20 && quantile(iv, 0.99) < 20 && Math.max(...iv) <= 50,
+      `${iv.length} images ; ${sc2.dessines} dessinés ; coureurs ${moy(r.coureurs_ms).toFixed(2)} ms en moyenne ; intervalle p99 ${quantile(iv, 0.99).toFixed(1)} ms, max ${Math.max(...iv).toFixed(1)} ms`);
+  }
   await p2.context().close();
 }
 

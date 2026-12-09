@@ -1,0 +1,61 @@
+// Lecture « Groupe » du banc d'essai (UF 5.1), pure : les groupes tels qu'on les voit depuis les positions de l'instantané (la règle des chronométreurs :
+// un trou d'une seconde entre les roues fait un nouveau groupe), le principal (le plus nombreux), qui le mène, sa longueur et l'abri de ceux qui y sont abrités.
+// Mêmes définitions que le banc de groupe sans affichage (`packages/sim/test/aide/groupe.ts`) ; c'est un diagnostic, il ne renvoie rien à la simulation.
+
+export interface CoureurVuDuBanc {
+  readonly id: string;
+  readonly s_m: number;
+  readonly vitesse_m_s: number;
+  readonly abri_ratio: number;
+  readonly arrivee_s: number | null;
+}
+
+const VELO_M = 1.75, TROU_S = 1;
+
+export interface LectureGroupe {
+  readonly groupes_n: number;
+  /** Le groupe principal, de sa tête à sa queue. */
+  readonly principal: readonly CoureurVuDuBanc[];
+  readonly longueur_m: number;
+  /** Abri moyen dans le principal, hors celui qui le mène (null : il est seul). */
+  readonly abriMoyen_ratio: number | null;
+  /** Où est le coureur suivi : son groupe (1 = le premier sur la route) et son rang dans ce groupe (1 = en tête). */
+  readonly suivi: { readonly groupe_n: number; readonly rang_n: number; readonly taille_n: number } | null;
+}
+
+export function lireGroupe(coureurs: readonly CoureurVuDuBanc[], suiviId: string): LectureGroupe {
+  const tries = coureurs.filter((c) => c.arrivee_s === null).sort((a, b) => b.s_m - a.s_m);
+  const groupes: CoureurVuDuBanc[][] = [];
+  for (const c of tries) {
+    const g = groupes[groupes.length - 1], devant = g?.[g.length - 1];
+    if (g && devant && (devant.s_m - c.s_m - VELO_M) / Math.max(c.vitesse_m_s, 3) < TROU_S) g.push(c);
+    else groupes.push([c]);
+  }
+  let principal: CoureurVuDuBanc[] = [];
+  for (const g of groupes) if (g.length > principal.length) principal = g;
+  const abrites = principal.slice(1);
+  const k = groupes.findIndex((g) => g.some((c) => c.id === suiviId));
+  const g = groupes[k];
+  return {
+    groupes_n: groupes.length,
+    principal,
+    longueur_m: principal.length ? (principal[0] as CoureurVuDuBanc).s_m - (principal[principal.length - 1] as CoureurVuDuBanc).s_m + VELO_M : 0,
+    abriMoyen_ratio: abrites.length ? abrites.reduce((a, c) => a + c.abri_ratio, 0) / abrites.length : null,
+    suivi: g ? { groupe_n: k + 1, rang_n: g.findIndex((c) => c.id === suiviId) + 1, taille_n: g.length } : null,
+  };
+}
+
+/** La lecture en une phrase : « 2 groupes · le principal : 17 coureurs sur 26 m, mené par coureur-5, abri moyen 41 % · coureur : 6e sur 17 du 1er groupe ». */
+export function groupeLisible(l: LectureGroupe, suiviId: string): string {
+  const pc = (x: number): string => `${Math.round(100 * x)} %`;
+  const tete = l.principal[0];
+  if (!tete) return '–';
+  const principal = l.principal.length > 1
+    ? `le principal : ${l.principal.length} coureurs sur ${Math.round(l.longueur_m)} m, mené par ${tete.id}, abri moyen ${pc(l.abriMoyen_ratio ?? 0)}`
+    : 'tous seuls';
+  const ordinal = (n: number): string => (n === 1 ? '1er' : `${n}e`);
+  const suivi = !l.suivi ? ''
+    : l.suivi.taille_n === 1 ? ` · ${suiviId} : seul, ${ordinal(l.suivi.groupe_n)} groupe sur la route`
+      : ` · ${suiviId} : ${ordinal(l.suivi.rang_n)} sur ${l.suivi.taille_n} du ${ordinal(l.suivi.groupe_n)} groupe`;
+  return `${l.groupes_n} groupe${l.groupes_n > 1 ? 's' : ''} · ${principal}${suivi}`;
+}

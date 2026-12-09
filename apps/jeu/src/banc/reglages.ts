@@ -1,5 +1,5 @@
 // Banc d'essai (UF 3.4 ; chantier 3 bis : le coureur est autonome, on ne règle plus que l'étape, le vent et le temps) : réglages de l'essai, lus et écrits dans l'adresse (comme les vues Étape et Défilement). Pures et testables.
-import { TYPES_ETAPE, type DepartCoureur, type TypeEtape } from '@pedale/sim';
+import { TYPES_ETAPE, formesTirees, type DepartCoureur, type DepartEnPaquet, type TypeEtape } from '@pedale/sim';
 
 /** Les huit directions d'où peut venir le vent, dans le repère de la carte : l'est est à 0 rad, le nord à π/2 (sens trigonométrique). */
 export const DIRECTIONS_VENT = [
@@ -19,7 +19,11 @@ export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
 export const ZOOMS = [0.5, 1, 2, 4, 8] as const;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 /** Deux coureurs (UF 4.2) : écart du second au départ (m, + devant le premier) et sa forme (%, par rapport au coureur de référence). */
-export const NOMBRES_COUREURS = [1, 2] as const;
+export const NOMBRES_COUREURS = [1, 2, 4, 8, 20] as const;
+/** À partir de 4 coureurs (UF 5.1) : un départ en paquet ; les formes sont identiques, ou tirées de la graine (±10 %). */
+export const PAQUET_DES_N = 4;
+export const FORMES = ['identiques', 'variees'] as const;
+export type Formes = (typeof FORMES)[number];
 export const ECART_MAX_M = 200, FORME_SECOND_MAX_POURCENT = 20;
 /** Le curseur du sillage (UF 4.5) : opacité du dessin, en %, par pas de 10 ; 0 = caché. */
 export const SILLAGE_MAX_POURCENT = 100, PAS_SILLAGE_POURCENT = 10;
@@ -42,10 +46,12 @@ export interface ReglagesBanc {
   readonly formeSecond_pourcent: number;
   /** Opacité du dessin du sillage (UF 4.5, %, 0 = caché) : n'agit que sur l'affichage. */
   readonly sillage_pourcent: number;
+  /** Formes des coureurs d'un paquet (UF 5.1). */
+  readonly formes: Formes;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0,
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0, formes: 'identiques',
 };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
@@ -70,10 +76,11 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     ecartSecond_m: borner(entier(r.ecartSecond_m, d.ecartSecond_m), -ECART_MAX_M, ECART_MAX_M),
     formeSecond_pourcent: borner(entier(r.formeSecond_pourcent, d.formeSecond_pourcent), -FORME_SECOND_MAX_POURCENT, FORME_SECOND_MAX_POURCENT),
     sillage_pourcent: borner(Math.round(entier(r.sillage_pourcent, d.sillage_pourcent) / PAS_SILLAGE_POURCENT) * PAS_SILLAGE_POURCENT, 0, SILLAGE_MAX_POURCENT),
+    formes: (FORMES as readonly string[]).includes(r.formes ?? '') ? (r.formes as Formes) : d.formes,
   };
 }
 
-/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2&sillage=60 (les anciens paramètres p, l et g sont ignorés). */
+/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2&sillage=60&n=8&formes=v (les anciens paramètres p, l et g sont ignorés). */
 export function lireReglages(hash: string): ReglagesBanc {
   const p = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
   const nombre = (cle: string): number | undefined => { const v = p.get(cle); return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; };
@@ -81,18 +88,22 @@ export function lireReglages(hash: string): ReglagesBanc {
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
     direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'), zoom: nombre('z'),
     coureurs: nombre('n'), ecartSecond_m: nombre('ecart'), formeSecond_pourcent: nombre('forme'), sillage_pourcent: nombre('sillage'),
+    formes: p.get('formes') === 'v' ? 'variees' : undefined,
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}${r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : ''}${r.sillage_pourcent > 0 ? `&sillage=${r.sillage_pourcent}` : ''}`;
+  const n = r.coureurs >= PAQUET_DES_N ? `&n=${r.coureurs}${r.formes === 'variees' ? '&formes=v' : ''}` : r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : '';
+  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}${n}${r.sillage_pourcent > 0 ? `&sillage=${r.sillage_pourcent}` : ''}`;
 }
 
 /**
  * Les départs des coureurs de l'essai (UF 4.2). Seul : le coureur de référence sur la ligne. À deux : celui de derrière part de la ligne, l'autre
  * `ecartSecond_m` mètres devant ; le premier à droite de l'axe (−1 m), le second à gauche (+1 m) ; seul le second a une forme réglable.
+ * À partir de 4 (UF 5.1) : un paquet en rangs serrés (le moteur le place), formes identiques ou tirées de la graine.
  */
-export function departsDuBanc(r: ReglagesBanc): DepartCoureur[] {
+export function departsDuBanc(r: ReglagesBanc): DepartCoureur[] | DepartEnPaquet {
+  if (r.coureurs >= PAQUET_DES_N) return { paquet_n: r.coureurs, formes: r.formes === 'variees' ? formesTirees(r.graine, r.coureurs) : [] };
   if (r.coureurs < 2) return [{}];
   const e = r.ecartSecond_m;
   return [

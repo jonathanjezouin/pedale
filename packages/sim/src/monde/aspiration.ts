@@ -13,11 +13,11 @@ export function reductionSillage(x_m: number, y_m: number): number {
   return A.base_ratio * Math.exp(-x_m / A.longueur_m) * Math.exp(-(y_m * y_m) / (2 * sigma * sigma));
 }
 
-/** Cumul de plusieurs sillages : les `sillagesCumules_n` plus forts, multiplicativement, plafonné. */
+/** Cumul de plusieurs sillages : tous, multiplicativement, plafonné (UF 5.1 ; jusqu'à l'UF 4.5, les 3 plus forts et 48 %). */
 export function cumulSillages(reductions: readonly number[]): number {
-  const A = ASPIRATION;
-  const fortes = [...reductions].filter((r) => r > 0).sort((a, b) => b - a).slice(0, A.sillagesCumules_n);
-  return Math.min(A.plafond_ratio, 1 - fortes.reduce((p, r) => p * (1 - r), 1));
+  let reste = 1;
+  for (const r of reductions) if (r > 0) reste *= 1 - r;
+  return Math.min(ASPIRATION.plafond_ratio, 1 - reste);
 }
 
 /**

@@ -71,17 +71,18 @@ export const OBSERVATION = {
  * Aspiration (UF 4.3) : modèle en cloche de l'archive (`archives/v0.1.2/docs/v0.0.2-aspiration.md`, v0.0.3a). Derrière UN coureur, la traînée de l'air est réduite de
  *   r = base · e^(−x / longueur) · e^(−y² / 2σ(x)²),  σ(x) = σ0 + élargissement · x,
  * où x est la distance entre sa roue arrière et ma roue avant (m) et y mon décalage latéral à son axe. Nulle si x < 0 (roues qui se chevauchent, ou il est derrière)
- * ou si x dépasse la portée. Plusieurs coureurs devant : cumul multiplicatif des 3 sillages les plus forts, 1 − Π(1 − rᵢ), plafonné.
- * Au centre du sillage : 0,5 m ≈ 38 %, 1 m ≈ 32 %, 3 m ≈ 16 %, 6 m ≈ 6 %. Le sillage ne dérive pas encore avec le vent de côté (éventails, chantier 5).
+ * ou si x dépasse la portée. Plusieurs coureurs devant : cumul multiplicatif de TOUS les sillages à portée, 1 − Π(1 − rᵢ), plafonné à 85 % (UF 5.1).
+ * Au centre du sillage : 0,5 m ≈ 38 %, 1 m ≈ 32 %, 3 m ≈ 16 %, 6 m ≈ 6 %. Le sillage ne dérive pas encore avec le vent de côté (éventails, UF 5.5).
+ * UF 5.1 (recalage de l'archive v0.1.2a, sans toucher à l'axe) : le sillage s'élargit deux fois plus vite en aval (0,06 m par m au lieu de 0,03) et tous les sillages
+ * comptent : une file abrite à 38 / 49 / 54 / 57 % aux rangs 2, 3, 4 et 8 (littérature : ~50 % aux rangs 3 et 4), un bloc de 8 à 45 % en moyenne (62 % au mieux).
  */
 export const ASPIRATION = {
   base_ratio: 0.45,
   longueur_m: 3,
   sigma0_m: 0.35,
-  elargissement_ratio: 0.03,
+  elargissement_ratio: 0.06,
   portee_m: 14,
-  sillagesCumules_n: 3,
-  plafond_ratio: 0.48,
+  plafond_ratio: 0.85,
   /** Longueur du vélo, du pneu arrière au pneu avant : la position d'un coureur (s, d) est le milieu de son vélo. */
   longueurVelo_m: 1.75,
 } as const;

@@ -1,0 +1,76 @@
+// Banc de groupe sans affichage (UF 5.1) : des groupes de 4, 8 et 20 coureurs partis en paquet, sur le plat, sans vent et avec 20 km/h de vent d'est.
+// Les mesures sont lues depuis les positions (`packages/sim/test/aide/groupe.ts`), comme le banc de l'archive.
+// Hors de `npm test` (une à deux minutes) : `npm test` en court une version réduite (`test/groupe.test.ts`).
+//   node tools/mesure-groupe.mjs [--graines 20] [--rapide] [--duree 1500] [--tailles 4,8,20] [--identiques] [--json fichier.json]
+// Chaque course : 60 km de plaine, graines 1 et suivantes, formes tirées de la graine (±10 %) sauf `--identiques` ; mesures à partir de 60 s.
+import { writeFileSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+const arg = (nom) => (args.includes(nom) ? args[args.indexOf(nom) + 1] : undefined);
+const nbGraines = arg('--graines') ? Number(arg('--graines')) : args.includes('--rapide') ? 5 : 20;
+const duree_s = arg('--duree') ? Number(arg('--duree')) : 1500;
+const tailles = (arg('--tailles') ?? '4,8,20').split(',').map(Number);
+const identiques = args.includes('--identiques');
+const racine = new URL('..', import.meta.url).pathname;
+const { creerPartie, DEPENDANCES, pas, formesTirees } = await import(`${racine}packages/sim/src/moteur/index.ts`);
+const { creerMesureGroupe } = await import(`${racine}packages/sim/test/aide/groupe.ts`);
+
+const VENTS = [
+  { nom: 'sans vent', vent: undefined },
+  { nom: 'vent d’est 20 km/h', vent: { vitesse_m_s: 20 / 3.6, provenance_rad: 0 } },
+];
+
+function courir(graine, n, vent) {
+  const formes = identiques ? [] : formesTirees(graine, n);
+  let partie = creerPartie(graine, { type: 'plaine', longueur_m: 60_000, ...(vent && { vent }) }, {}, { paquet_n: n, formes });
+  const mesure = creerMesureGroupe(60);
+  const t0 = performance.now();
+  let k = 0;
+  while (partie.monde.instant_s < duree_s) {
+    partie = pas(partie, DEPENDANCES).partie; k++;
+    mesure.ajouter(partie.monde.instant_s, partie.monde.coureurs.map((c) => ({
+      id: c.id, s_m: c.position.s_m, d_m: c.position.d_m, vitesse_m_s: c.vitesse_m_s, abri_ratio: c.abri_ratio, travail_j: c.travail_j, arrivee_s: c.arrivee_s,
+    })));
+  }
+  return { ...mesure.bilan(), msParPas: (performance.now() - t0) / k };
+}
+
+const moy = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const med = (xs) => { const t = xs.filter(Number.isFinite).sort((a, b) => a - b); return t.length ? t[Math.floor((t.length - 1) / 2)] : NaN; };
+const f = (x, d = 0) => (Number.isFinite(x) ? x.toFixed(d) : '–');
+const pc = (x) => (Number.isFinite(x) ? `${(100 * x).toFixed(0)} %` : '–');
+
+const resultats = [];
+const lignes = [
+  ['Vitesse moyenne (km/h)', (r) => f(moy(r.map((x) => x.vitesseMoyenne_kmh)), 1)],
+  ['Changements de tête par course', (r) => f(moy(r.map((x) => x.changementsDeTete_n)), 1)],
+  ['Durée médiane d’un tour (10e-90e centile)', (r) => `${f(med(r.map((x) => x.toursMedian_s)))} s (${f(med(r.map((x) => x.toursP10_s)))}-${f(med(r.map((x) => x.toursP90_s)))})`],
+  ['Tours de moins de 10 s', (r) => pc(moy(r.map((x) => x.toursCourts_ratio).filter(Number.isFinite)))],
+  ['Meneurs distincts par course', (r) => f(moy(r.map((x) => x.meneursDistincts_n)), 1)],
+  ['Temps en tête : le plus / le moins présent', (r) => `${pc(moy(r.map((x) => x.tempsEnTeteMax_ratio)))} / ${pc(moy(r.map((x) => x.tempsEnTeteMin_ratio)))}`],
+  ['Travail : le plus / le moins chargé', (r) => f(moy(r.map((x) => x.travailMaxSurMin_ratio)), 2)],
+  ['Pertes de roue par course', (r) => f(moy(r.map((x) => x.pertesDeRoue_n)), 1)],
+  ['Chevauchements par course (pas × paires)', (r) => `${f(moy(r.map((x) => x.chevauchements_n)), 1)} (${f(moy(r.map((x) => x.pasChevauches_n)))})`],
+  ['Frôlements par course', (r) => f(moy(r.map((x) => x.frolements_n)), 1)],
+  ['Abri moyen hors tête', (r) => pc(moy(r.map((x) => x.abriHorsTete_ratio)))],
+  ['Temps à moins de 10 % d’abri (hors tête)', (r) => pc(moy(r.map((x) => x.abriFaible_ratio)))],
+  ['Longueur du groupe principal (m)', (r) => f(moy(r.map((x) => x.longueurGroupe_m)), 1)],
+  ['Groupes à la fin / coureurs dans le principal', (r) => `${f(moy(r.map((x) => x.groupesFin_n)), 1)} / ${f(moy(r.map((x) => x.principalFin_n)), 1)}`],
+  ['Écart du premier au dernier à la fin (m)', (r) => f(med(r.map((x) => x.ecartFin_m)))],
+  ['Coût d’un pas (ms)', (r) => f(moy(r.map((x) => x.msParPas)), 2)],
+];
+
+const colonnes = [];
+for (const n of tailles) for (const v of VENTS) {
+  const r = [];
+  for (let g = 1; g <= nbGraines; g++) r.push(courir(g, n, v.vent));
+  colonnes.push({ titre: `${n}, ${v.nom}`, r });
+  resultats.push({ n, vent: v.nom, courses: r });
+  process.stderr.write(`${n} coureurs, ${v.nom} : fait\n`);
+}
+
+console.log(`Banc de groupe : ${nbGraines} courses de ${duree_s} s par colonne, plaine, ${identiques ? 'formes identiques' : 'formes tirées (±10 %)'}\n`);
+console.log(`| Mesure | ${colonnes.map((c) => c.titre).join(' | ')} |`);
+console.log(`|---|${colonnes.map(() => '---').join('|')}|`);
+for (const [nom, fn] of lignes) console.log(`| ${nom} | ${colonnes.map((c) => fn(c.r)).join(' | ')} |`);
+if (arg('--json')) writeFileSync(arg('--json'), JSON.stringify(resultats, null, 1));

@@ -2,7 +2,7 @@ import type { CoureurId, Pilote } from '../contrats/index.ts';
 import { seuilEffectif_w, type DepartCoureur, type Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
-import { creerPartie, DEPENDANCES, type ConnaissanceCoureur, type ParcoursEtape } from './partie.ts';
+import { creerPartie, DEPENDANCES, type ConnaissanceCoureur, type DepartEnPaquet, type ParcoursEtape } from './partie.ts';
 
 /** Photo immuable de ce qu'une interface a besoin d'afficher. Elle ne permet d'écrire dans rien. */
 export interface Instantane {
@@ -51,8 +51,8 @@ export interface OptionsSimulation {
   readonly parcours?: ParcoursEtape;
   /** Ce que le coureur sait du parcours et de ce qui lui reste (par défaut : il connaît tout le profil et ne se trompe pas). */
   readonly connaissance?: ConnaissanceCoureur;
-  /** Les coureurs : leur nombre, ou le départ de chacun (position, forme ; UF 4.2). Par défaut, le coureur de référence seul. */
-  readonly coureurs?: number | readonly DepartCoureur[];
+  /** Les coureurs : leur nombre, le départ de chacun (position, forme ; UF 4.2) ou un paquet (UF 5.1). Par défaut, le coureur de référence seul. */
+  readonly coureurs?: number | readonly DepartCoureur[] | DepartEnPaquet;
   readonly dependances?: Dependances;
   readonly pilotes?: ReadonlyMap<CoureurId, Pilote>;
 }

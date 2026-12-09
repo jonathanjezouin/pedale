@@ -6,6 +6,7 @@ import { orientationEffective, versEcran } from '../defilement/camera.ts';
 import { Rendu, type InfoImage } from '../defilement/rendu.ts';
 import type { CoureurADessiner } from '../coureurs/dessin.ts';
 import { dessinerSillages, etiquetteAbri } from '../coureurs/sillage.ts';
+import { groupeLisible, lireGroupe } from './groupe.ts';
 import { posture as postureDe } from '../coureurs/posture.ts';
 import { NOMS_POSTURE, apparenceDe, phaseJambes, type Posture } from '../coureurs/silhouette.ts';
 import {
@@ -14,7 +15,7 @@ import {
 import { capDuVelo, positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
-  DIRECTIONS_VENT, ECART_MAX_M, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMBRES_COUREURS, PAS_SILLAGE_POURCENT, SILLAGE_MAX_POURCENT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, ECART_MAX_M, FORMES, FORME_SECOND_MAX_POURCENT, PAQUET_DES_N, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMBRES_COUREURS, PAS_SILLAGE_POURCENT, SILLAGE_MAX_POURCENT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
   type CleDirection, type ReglagesBanc, type ReglagesPartiels,
 } from './reglages.ts';
 import { Serie, type Echantillon } from './serie.ts';
@@ -72,11 +73,16 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   inEcart.title = 'Où part le second par rapport au premier (m) : positif devant, négatif derrière';
   const inForme = el('input'); inForme.type = 'number'; inForme.min = String(-FORME_SECOND_MAX_POURCENT); inForme.max = String(FORME_SECOND_MAX_POURCENT); inForme.step = '1';
   inForme.title = 'Forme du second, par rapport au premier (%) : seuil, explosion, fond et sprint';
-  const majChampsSecond = (): void => { const seul = selCoureurs.value === '1'; inEcart.disabled = seul; inForme.disabled = seul; };
+  const selFormes = el('select'); selFormes.title = 'Formes des coureurs d\'un paquet (à partir de 4) : identiques, ou tirées de la graine (±10 %)';
+  for (const f of FORMES) selFormes.append(new Option(f === 'identiques' ? 'identiques' : 'variées (±10 %)', f));
+  const majChampsSecond = (): void => {
+    const n = Number(selCoureurs.value), aDeux = n === 2;
+    inEcart.disabled = !aDeux; inForme.disabled = !aDeux; selFormes.disabled = n < PAQUET_DES_N;
+  };
   selCoureurs.addEventListener('change', majChampsSecond);
   const bNouvel = el('button', undefined, 'Nouvel essai'); bNouvel.type = 'submit'; bNouvel.title = 'Repart du départ avec ces réglages (Entrée)';
   form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection),
-    champ('Coureurs', selCoureurs), champ('Second : écart (m)', inEcart), champ('Second : forme (%)', inForme), bNouvel);
+    champ('Coureurs', selCoureurs), champ('Second : écart (m)', inEcart), champ('Second : forme (%)', inForme), champ('Formes', selFormes), bNouvel);
 
   // — le temps —
   const pilotage = el('div', 'banc-pilotage');
@@ -96,7 +102,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -168,7 +174,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     reglages = r;
     selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
     selTemps.value = String(r.multiplicateur); selZoom.value = String(r.zoom); inSillage.value = String(r.sillage_pourcent);
-    selCoureurs.value = String(r.coureurs); inEcart.value = String(r.ecartSecond_m); inForme.value = String(r.formeSecond_pourcent); majChampsSecond();
+    selCoureurs.value = String(r.coureurs); inEcart.value = String(r.ecartSecond_m); inForme.value = String(r.formeSecond_pourcent); selFormes.value = r.formes; majChampsSecond();
     postureAffichee = undefined; posturesAffichees = []; phasesAffichees = [];
     sim = creerSimulation(r.graine, {
       capaciteJournal_n: 50,
@@ -226,7 +232,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     return normaliser({
       type: selType.value as ReglagesBanc['type'], km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value),
       direction: selDirection.value as CleDirection, multiplicateur: Number(selTemps.value), zoom: Number(selZoom.value),
-      coureurs: Number(selCoureurs.value), ecartSecond_m: Number(inEcart.value), formeSecond_pourcent: Number(inForme.value),
+      coureurs: Number(selCoureurs.value), ecartSecond_m: Number(inEcart.value), formeSecond_pourcent: Number(inForme.value), formes: selFormes.value as ReglagesBanc['formes'],
     });
   }
 
@@ -399,6 +405,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const cru = t?.interpreter.produit.etage === 'croyances' ? t.interpreter.produit.soi.abriEstime_ratio : null;
     poser('Abri', c.abri_ratio < 0.005 && (cru ?? 0) < 0.005 ? 'au vent' : `${pourcent(c.abri_ratio)} d'air en moins${cru !== null ? ` (il se croit à ${pourcent(cru)})` : ''}`);
     poser('Abri de chacun', i.coureurs.map((x) => `${x.id} : ${x.abri_ratio < 0.005 ? 'au vent' : pourcent(x.abri_ratio)}`).join(' · '));
+    poser('Groupe', i.coureurs.length < 2 ? 'Seul.' : groupeLisible(lireGroupe(i.coureurs, c.id), c.id));
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 

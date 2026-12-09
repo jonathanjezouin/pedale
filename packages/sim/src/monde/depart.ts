@@ -39,6 +39,34 @@ export function departsComplets(etape: Etape, coureurs: number | readonly Depart
 }
 
 /**
+ * Le départ en paquet (UF 5.1) : des rangs de coureurs côte à côte, centrés sur l'axe de la route, du premier rang (devant) au dernier (sur la ligne).
+ * Autant de coureurs par rang que la chaussée en laisse (`demiChaussee_m`, avec une marge au bord), au plus `parRangMax_n`.
+ * `formes` : la forme de chacun, dans l'ordre (par défaut, tous le coureur de référence). Le coureur de rang 0 est à gauche du premier rang.
+ */
+export const PAQUET = {
+  ecartLateral_m: 0.8, // d'axe à axe : épaules et guidons ne se touchent pas (largeur d'un coureur ≈ 0,45 m)
+  ecartLongitudinal_m: 2.5, // de milieu de vélo à milieu de vélo : 0,75 m entre les roues
+  margeBord_m: 0.75,
+  parRangMax_n: 4,
+} as const;
+
+export function departsEnPaquet(n: number, demiChaussee_m: number, formes: readonly number[] = []): DepartCoureur[] {
+  const P = PAQUET;
+  if (!(n >= 1 && Number.isInteger(n))) throw new Error(`Nombre de coureurs invalide : ${n}`);
+  const place = Math.floor((2 * (demiChaussee_m - P.margeBord_m)) / P.ecartLateral_m) + 1;
+  const parRang = Math.max(1, Math.min(P.parRangMax_n, place, n));
+  const rangs = Math.ceil(n / parRang);
+  return Array.from({ length: n }, (_, i) => {
+    const rang = Math.floor(i / parRang), dansLeRang = Math.min(parRang, n - rang * parRang), j = i % parRang;
+    return {
+      s_m: (rangs - 1 - rang) * P.ecartLongitudinal_m,
+      d_m: ((dansLeRang - 1) / 2 - j) * P.ecartLateral_m,
+      forme_ratio: formes[i] ?? 0,
+    };
+  });
+}
+
+/**
  * Monde de départ : les coureurs à l'arrêt, au départ de l'étape donnée ; `reconnue` : ils ont reconnu le profil de l'étape (cas normal).
  * `coureurs` : un nombre de coureurs de référence identiques sur la ligne (« coureur », « coureur-2 »…), ou le départ de chacun (UF 4.2). Le même profil reconnu
  * pour tous (le même objet).

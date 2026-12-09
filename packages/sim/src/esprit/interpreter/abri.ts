@@ -16,7 +16,7 @@ export function abriEstime(autres: readonly CoureurVisible[]): { readonly abri_r
     .map((c) => ({ c, x: c.ecartDevant_m - ABRI.longueurVelo_m, r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, -c.ecartLateral_m) }))
     .filter((v) => v.r > 0)
     .sort((a, b) => b.r - a.r);
-  const abri = Math.min(ABRI.plafond_ratio, 1 - sillages.slice(0, ABRI.sillagesCumules_n).reduce((p, v) => p * (1 - v.r), 1));
+  const abri = Math.min(ABRI.plafond_ratio, 1 - sillages.reduce((p, v) => p * (1 - v.r), 1));
   const m = sillages[0];
   return { abri_ratio: m ? abri : 0, roue: m?.c ?? null, ecartRoues_m: m?.x ?? Infinity };
 }

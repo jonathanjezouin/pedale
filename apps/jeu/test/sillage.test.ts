@@ -14,10 +14,10 @@ describe('UF 4.5 — le sillage dessiné suit la loi de l’aspiration', () => {
     expect(t.at(-1)?.x1_m).toBe(ASPIRATION.portee_m);
     expect(tranchesSillage(0)).toEqual([]);
   });
-  it('sa demi-largeur est 1,55 σ(x) : 0,54 m au ras de la roue, 1,19 m à 14 m ; là, la physique compte 30 % de la réduction de l’axe', () => {
+  it('sa demi-largeur est 1,55 σ(x) : 0,54 m au ras de la roue, 1,84 m à 14 m (1,19 m jusqu’à l’UF 5.1) ; là, la physique compte 30 % de la réduction de l’axe', () => {
     expect(demiLargeurSillage_m(0)).toBeCloseTo(LARGEUR_CONE_SIGMA * ASPIRATION.sigma0_m, 9);
     expect(demiLargeurSillage_m(0)).toBeCloseTo(0.5425, 4);
-    expect(demiLargeurSillage_m(14)).toBeCloseTo(1.55 * (0.35 + 0.42), 9);
+    expect(demiLargeurSillage_m(14)).toBeCloseTo(1.55 * (0.35 + 0.84), 9);
     for (const x of [0.5, 3, 8]) {
       const bord = reductionSillage(x, demiLargeurSillage_m(x)) / reductionSillage(x, 0);
       expect(bord).toBeCloseTo(Math.exp(-(LARGEUR_CONE_SIGMA ** 2) / 2), 9); // 0,30

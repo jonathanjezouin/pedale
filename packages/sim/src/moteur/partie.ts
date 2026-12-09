@@ -1,5 +1,5 @@
 import { agir, interpreter, percevoir, vouloir } from '../esprit/index.ts';
-import { appliquerPhysique, creerMonde, observer, ETAPE_PAR_DEFAUT, PHYSIQUE, type DepartCoureur, type TypeEtape, type VentReel } from '../monde/index.ts';
+import { appliquerPhysique, creerMonde, departsEnPaquet, observer, ETAPE_PAR_DEFAUT, FORME_MAX_RATIO, PHYSIQUE, type DepartCoureur, type TypeEtape, type VentReel } from '../monde/index.ts';
 import { creerEtape } from './etape.ts';
 import { creerAlea } from './alea.ts';
 import { memoireInitiale, type Dependances, type Partie } from './pas.ts';
@@ -32,13 +32,33 @@ export interface ConnaissanceCoureur {
   readonly irregularite_ratio?: number;
 }
 
+/** Un départ en paquet (UF 5.1) : `paquet_n` coureurs en rangs serrés sur la ligne (`departsEnPaquet`), chacun avec sa forme (par défaut identiques). */
+export interface DepartEnPaquet {
+  readonly paquet_n: number;
+  readonly formes?: readonly number[];
+}
+
+/**
+ * Des formes tirées de la graine (UF 5.1), uniformes dans ±`amplitude_ratio` : pour que les jambes diffèrent d'un coureur à l'autre, de façon reproductible.
+ * Un tirage à part de celui de la partie (une autre suite), pour ne rien changer au hasard de la course.
+ */
+export function formesTirees(graine: number, n: number, amplitude_ratio = 0.1): number[] {
+  if (!(Math.abs(amplitude_ratio) <= FORME_MAX_RATIO)) throw new Error(`Amplitude hors bornes : ${amplitude_ratio}`);
+  const alea = creerAlea((Math.imul(graine, 0x9e3779b1) ^ 0x5bd1e995) >>> 0);
+  return Array.from({ length: n }, () => Math.round((2 * alea.suivant() - 1) * amplitude_ratio * 1000) / 1000);
+}
+
 /**
  * Partie de départ, sur une étape générée avec la même graine (UF 3.1) : le coureur seul, `coureurs` coureurs identiques sur la ligne (UF 3b.5),
- * ou le départ de chacun (position, forme ; UF 4.2). Chaque coureur connaît sa forme.
+ * ou le départ de chacun (position, forme ; UF 4.2), ou un paquet (UF 5.1). Chaque coureur connaît sa forme.
  */
-export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}, coureurs: number | readonly DepartCoureur[] = 1): Partie {
+export function creerPartie(
+  graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}, depart: number | readonly DepartCoureur[] | DepartEnPaquet = 1,
+): Partie {
+  const etape = creerEtape(graine, parcours.type, parcours.longueur_m);
+  const coureurs = typeof depart === 'object' && 'paquet_n' in depart ? departsEnPaquet(depart.paquet_n, etape.demiChaussee(0), depart.formes) : depart;
   // La reconnaissance du profil est un fait du monde : il l'expose ensuite au coureur dans l'Observation (UF 3b.2).
-  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent, (connaissance.profil ?? 'complete') === 'complete', coureurs);
+  const monde = creerMonde(etape, parcours.vent, (connaissance.profil ?? 'complete') === 'complete', coureurs);
   const formes = typeof coureurs === 'number' ? [] : coureurs.map((d) => d.forme_ratio ?? 0);
   return {
     monde,

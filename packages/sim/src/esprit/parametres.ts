@@ -125,10 +125,9 @@ export const ABRI = {
   base_ratio: 0.45,
   longueur_m: 3,
   sigma0_m: 0.35,
-  elargissement_ratio: 0.03,
+  elargissement_ratio: 0.06,
   portee_m: 14,
-  sillagesCumules_n: 3,
-  plafond_ratio: 0.48,
+  plafond_ratio: 0.85, // tous les sillages comptent (UF 5.1)
   longueurVelo_m: 1.75, // il voit les autres de milieu de vélo à milieu de vélo : l'écart entre roues est plus court d'une longueur de vélo
 } as const;
 

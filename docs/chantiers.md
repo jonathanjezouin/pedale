@@ -1039,7 +1039,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 ---
 
-## 9. Chantier 5 — Le groupe  *(découpage proposé, en attente de validation du propriétaire)*
+## 9. Chantier 5 — Le groupe  *(en cours ; découpage validé par le propriétaire le 2026-12-09)*
 
 **Critères du chantier entier**
 - [auto] Des rotations de relais apparaissent sans avoir été écrites, avec un partage de l'effort non dégénéré sur de nombreuses courses.
@@ -1050,7 +1050,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 - [auto] Les statistiques de course (écart, vitesse moyenne, nombre de changements de tête) restent dans des fourchettes plausibles, avec un batch sans affichage.
 - [visuel] Capture d'un groupe en file, en éventail et en peloton.
 
-**Découpage proposé.** Versions 0.5.1 à 0.5.6. Même méthode qu'au chantier 4 : chaque comportement de groupe naît de règles individuelles (le coureur ne connaît les autres que par l'Observation), aucune règle ne parle de « rotation », d'« éventail » ou de « peloton ». L'archive (`archives/v0.1.2/docs/v0.1.2-groupe.md`) sert de guide : son constat chiffré (pertes de roue, frôlements, relais inégaux) dit ce qu'il ne faut pas refaire.
+**Découpage (validé par le propriétaire le 2026-12-09).** Versions 0.5.1 à 0.5.6. Même méthode qu'au chantier 4 : chaque comportement de groupe naît de règles individuelles (le coureur ne connaît les autres que par l'Observation), aucune règle ne parle de « rotation », d'« éventail » ou de « peloton ». L'archive (`archives/v0.1.2/docs/v0.1.2-groupe.md`) sert de guide : son constat chiffré (pertes de roue, frôlements, relais inégaux) dit ce qu'il ne faut pas refaire.
 
 | UF | Contenu |
 |---|---|
@@ -1063,10 +1063,15 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 Hors chantier : décider d'accélérer parce qu'on se relaie, attaquer, sortir d'un groupe ou refuser de relayer (décisions, chantier 6) ; équipes ; chutes.
 
-**Questions pour le propriétaire avant de démarrer.**
+**Questions posées au propriétaire avant de démarrer, et réponses.** Pour les deux premières, il m'a laissé choisir le plus réaliste ; il a validé la troisième.
 1. **Cumul des sillages.** La loi validée à l'UF 4.3 cumule les 3 sillages les plus forts avec un plafond de 48 % : dans une file de 8 ou au cœur d'un peloton, on n'est guère mieux abrité qu'en deuxième position, et rien ne pousse à former un bloc ou un éventail. L'archive l'avait recalée en v0.1.2a (tous les sillages, plafond 85 %, sillage un peu plus large et plus long ; file : 38 % au 2e rang, 51 % au 3e, 56 % au 4e). **Proposition** : la reprendre à l'UF 5.1, en gardant inchangé l'abri d'un suiveur seul derrière un coureur (les chiffres du chantier 4 ne bougent pas), ce qui demande de recaler la forme du sillage pour qu'à deux rien ne change.
 2. **Tailles des essais.** Proposition : 4 et 8 coureurs pour la file, les relais et l'éventail ; 20 et 50 pour le peloton.
 3. **Formes des coureurs.** Proposition : identiques par défaut dans les tests de mécanisme ; tirées de la graine (±10 %) dans le batch, pour que le partage inégal de l'effort vienne des jambes et non d'un compteur.
+
+**Décisions.**
+1. Cumul : tous les sillages à portée, plafond 85 %, et le sillage s'élargit deux fois plus vite en aval (élargissement 0,06 m par m, celui de l'archive). La loi dans l'axe d'un coureur seul (base, longueur, portée de 14 m) ne bouge pas : les chiffres du chantier 4 restent vrais. Je n'ai pas repris l'allongement de l'archive (longueur 4 m, portée 20 m), qui aurait changé l'abri à deux. Voir l'UF 5.1.
+2. Tailles : 4, 8 et 20 coureurs dans le banc de groupe dès l'UF 5.1 ; 50 pour le peloton (UF 5.6).
+3. Formes : identiques dans les tests de mécanisme, tirées de la graine (±10 %) dans le banc de groupe (validé).
 
 ## 10. Chantier 6 — La décision
 
