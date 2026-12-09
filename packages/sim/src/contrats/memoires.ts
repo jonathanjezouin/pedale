@@ -25,6 +25,10 @@ export interface MemoireInterpreter {
   readonly forme_ratio: number;
   /** La vitesse des coureurs qu'il voyait à sa lecture précédente (UF 4.4) : d'une lecture à l'autre, il voit s'ils accélèrent. */
   readonly autresVus: readonly { readonly id: string; readonly vitesse_m_s: number }[];
+  /** Ce que ses jambes ont pris de l'effort récent (UF 4.5), d'une lecture à l'autre. */
+  readonly chargeJambes_ratio: number;
+  /** L'instant où il s'est retrouvé à mener (null : il a quelqu'un devant lui, ou ne s'est pas encore lu). */
+  readonly enTeteDepuis_s: number | null;
 }
 
 /** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */

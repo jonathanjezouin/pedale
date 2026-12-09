@@ -96,6 +96,7 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
     travail_j: c.travail_j + puissance_w * dt_s,
     fond_j: Math.max(0, c.fond_j - usureFond_j(puissance_w, c.seuil_w, dt_s)),
     abri_ratio,
+    signeDePasser: cmd?.signeDePasser ?? false,
   };
 }
 
@@ -113,7 +114,7 @@ export function appliquerPhysique(
     instant_s: monde.instant_s + dt_s,
     coureurs: monde.coureurs.map((c) => {
       // Un coureur arrivé ne court plus (UF 4.2) : il reste où il a franchi la ligne, arrêté.
-      if (c.arrivee_s !== null) return c.vitesse_m_s === 0 && c.puissanceDelivree_w === 0 && c.abri_ratio === 0 ? c : { ...c, vitesse_m_s: 0, puissanceDelivree_w: 0, vitesseLaterale_m_s: 0, abri_ratio: 0 };
+      if (c.arrivee_s !== null) return c.vitesse_m_s === 0 && c.puissanceDelivree_w === 0 && c.abri_ratio === 0 ? c : { ...c, vitesse_m_s: 0, puissanceDelivree_w: 0, vitesseLaterale_m_s: 0, abri_ratio: 0, signeDePasser: false };
       const n = avancerCoureur(c, commandes.get(c.id), monde.etape, monde.vent, dt_s, abri?.get(c.id) ?? 0);
       if (n.position.s_m < L) return n;
       // il franchit la ligne pendant ce pas : l'instant d'arrivée est interpolé sur l'avancée du pas

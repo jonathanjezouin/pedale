@@ -89,6 +89,17 @@ export interface RoueTenue {
   readonly puissanceMax_w: number;
 }
 
+/**
+ * Le relais qu'il cède (UF 4.5) : il a fait son tour, il fait signe à celui qui est dans sa roue, s'écarte et lève le pied jusqu'à ce que l'autre l'ait passé.
+ * Agir en tire le signe ; Vouloir s'en souvient d'un pas à l'autre (le côté où il s'est écarté ne change pas en cours de route).
+ */
+export interface RelaisCede {
+  /** Celui à qui il cède le relais. */
+  readonly id: CoureurId;
+  /** Le décalage (à l'axe de la route) où il s'est mis pour le laisser passer. */
+  readonly decalage_m: number;
+}
+
 /** Sortie de VOULOIR : la pile des trois niveaux. */
 export interface Volontes {
   readonly etage: 'volontes';
@@ -100,4 +111,6 @@ export interface Volontes {
   readonly plan: PlanEffort | null;
   /** La roue qu'il tient (null : il roule seul, à son plan). */
   readonly roue: RoueTenue | null;
+  /** Le relais qu'il cède (null : il ne cède rien). */
+  readonly relais: RelaisCede | null;
 }

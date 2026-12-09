@@ -5,6 +5,7 @@ import { biomeEffectif } from '../defilement/biomes.ts';
 import { orientationEffective, versEcran } from '../defilement/camera.ts';
 import { Rendu, type InfoImage } from '../defilement/rendu.ts';
 import type { CoureurADessiner } from '../coureurs/dessin.ts';
+import { dessinerSillages, etiquetteAbri } from '../coureurs/sillage.ts';
 import { posture as postureDe } from '../coureurs/posture.ts';
 import { NOMS_POSTURE, apparenceDe, phaseJambes, type Posture } from '../coureurs/silhouette.ts';
 import {
@@ -13,7 +14,7 @@ import {
 import { capDuVelo, positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
-  DIRECTIONS_VENT, ECART_MAX_M, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMBRES_COUREURS, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, ECART_MAX_M, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMBRES_COUREURS, PAS_SILLAGE_POURCENT, SILLAGE_MAX_POURCENT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
   type CleDirection, type ReglagesBanc, type ReglagesPartiels,
 } from './reglages.ts';
 import { Serie, type Echantillon } from './serie.ts';
@@ -85,13 +86,17 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const bRecommencer = el('button', undefined, 'Recommencer'); bRecommencer.type = 'button'; bRecommencer.title = 'Repart du départ, mêmes réglages';
   const selZoom = el('select'); selZoom.title = 'Zoom de la scène (n\'agit que sur l\'affichage)';
   for (const z of ZOOMS) selZoom.append(new Option(z === 1 ? 'Zoom normal' : z < 1 ? 'Vue éloignée' : `Zoom ×${z}`, String(z)));
-  pilotage.append(selTemps, selZoom, bPause, bRecommencer);
+  // le curseur du sillage (UF 4.5) : l'opacité du cône d'air réduit derrière chaque coureur, et l'abri de chacun ; 0 : rien n'est dessiné
+  const inSillage = el('input', 'banc-curseur-sillage'); inSillage.type = 'range'; inSillage.min = '0'; inSillage.max = String(SILLAGE_MAX_POURCENT); inSillage.step = String(PAS_SILLAGE_POURCENT);
+  inSillage.title = 'Opacité du sillage dessiné derrière chaque coureur (n\'agit que sur l\'affichage) ; à 0, il est caché';
+  const lSillage = el('label', 'champ banc-sillage'); lSillage.append('Sillage', inSillage);
+  pilotage.append(selTemps, selZoom, lSillage, bPause, bRecommencer);
 
   // — scène et lecture —
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -126,6 +131,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let enregistre = false;
   let enregistrement: { intervalle_ms: number[]; dessin_ms: number[]; coureurs_ms: number[] } = { intervalle_ms: [], dessin_ms: [], coureurs_ms: [] };
   let dernierDessine: CoureurADessiner | null = null;
+  /** Où chaque coureur est dessiné à cette image (position interpolée sur la route) et l'abri que la physique lui compte : pour son sillage et son étiquette (UF 4.5). */
+  let placesAffichees: { s_m: number; d_m: number; abri_ratio: number }[] = [];
   let dernierPercu: Percu | null = null;
   /** Le plan d'effort affiché devant le coureur (le dernier reçu). */
   let planAffiche: PlanEffort | null = null;
@@ -160,7 +167,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function demarrer(r: ReglagesBanc): void {
     reglages = r;
     selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
-    selTemps.value = String(r.multiplicateur); selZoom.value = String(r.zoom);
+    selTemps.value = String(r.multiplicateur); selZoom.value = String(r.zoom); inSillage.value = String(r.sillage_pourcent);
     selCoureurs.value = String(r.coureurs); inEcart.value = String(r.ecartSecond_m); inForme.value = String(r.formeSecond_pourcent); majChampsSecond();
     postureAffichee = undefined; posturesAffichees = []; phasesAffichees = [];
     sim = creerSimulation(r.graine, {
@@ -183,12 +190,31 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     rendu = new Rendu(cvScene, etape, {
       orientation: orientationEffective('auto', r.multiplicateur), zoom_px_m: ZOOM_SCENE_PX_M * r.zoom, controle: false, biome: biomeEffectif('auto', r.type),
       surcouche: (ctx, cam) => {
-        if (chemin.length < 2) return;
+        if (chemin.length >= 2) {
+          ctx.save();
+          ctx.beginPath();
+          chemin.forEach((p, k) => { const e = versEcran(cam, p.x, p.y); if (k === 0) ctx.moveTo(e.x_px, e.y_px); else ctx.lineTo(e.x_px, e.y_px); });
+          ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffd400'; ctx.stroke();
+          ctx.lineWidth = 1; ctx.strokeStyle = '#1a1a1a'; ctx.stroke();
+          ctx.restore();
+        }
+        // le sillage de chacun (UF 4.5), par-dessus le chemin, sous les coureurs
+        dessinerSillages(ctx, placesAffichees, reglages.sillage_pourcent / 100, (s, d) => { const q = etape.versMonde(s, d); return versEcran(cam, q.x_m, q.y_m); });
+      },
+      surcoucheCoureurs: (ctx, cam) => {
+        if (reglages.sillage_pourcent <= 0) return;
+        // l'abri de chacun, à côté de lui (UF 4.5) : l'air en moins que la physique lui compte
         ctx.save();
-        ctx.beginPath();
-        chemin.forEach((p, k) => { const e = versEcran(cam, p.x, p.y); if (k === 0) ctx.moveTo(e.x_px, e.y_px); else ctx.lineTo(e.x_px, e.y_px); });
-        ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffd400'; ctx.stroke();
-        ctx.lineWidth = 1; ctx.strokeStyle = '#1a1a1a'; ctx.stroke();
+        ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        for (const p of placesAffichees) {
+          const texte = etiquetteAbri(p.abri_ratio);
+          if (!texte) continue;
+          const q = etape.versMonde(p.s_m, p.d_m);
+          const e = versEcran(cam, q.x_m, q.y_m);
+          const x = e.x_px + Math.max(10, 0.8 * cam.zoom_px_m);
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ctx.strokeText(texte, x, e.y_px);
+          ctx.fillStyle = '#0b4f7c'; ctx.fillText(texte, x, e.y_px);
+        }
         ctx.restore();
       },
     });
@@ -209,6 +235,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   selTemps.addEventListener('change', () => {
     reglages = { ...reglages, multiplicateur: Number(selTemps.value) };
     if (rendu) rendu.options = { ...rendu.options, orientation: orientationEffective('auto', reglages.multiplicateur) };
+    history.replaceState(null, '', ecrireReglages(reglages));
+  });
+  inSillage.addEventListener('input', () => {
+    reglages = normaliser({ ...reglages, sillage_pourcent: Number(inSillage.value) });
     history.replaceState(null, '', ecrireReglages(reglages));
   });
   selZoom.addEventListener('change', () => {
@@ -290,8 +320,20 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function roueLisible(v: Volontes, agir: string): string {
     const m = v.manoeuvre;
     if (v.roue && (m.but === 'prendre_la_roue' || m.but === 'tenir_la_roue')) return agir;
-    const r = m.raisons.find((x) => ['depasser', 'attendre_pour_passer', 'trop_lent', 'lacher_la_roue'].includes(x.code));
+    const r = m.raisons.find((x) => ['depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais', 'trop_lent', 'lacher_la_roue'].includes(x.code));
     return r?.explication ?? 'Il ne tient aucune roue : il suit son plan.';
+  }
+
+  /** Le relais (UF 4.5) : ce qu'il en fait (il cède, il prend, ou on lui fait signe), la charge de ses jambes et depuis quand il mène. */
+  function relaisLisible(i: Instantane, v: Volontes, croyances: unknown): string {
+    const c = croyances as { etage?: string; soi?: { chargeJambes_ratio: number; enTeteDepuis_s: number }; autres?: readonly { id: string; signeDePasser: boolean }[] } | undefined;
+    if (c?.etage !== 'croyances' || !c.soi) return '–';
+    const jambes = `jambes chargées à ${pourcent(c.soi.chargeJambes_ratio)}${c.soi.enTeteDepuis_s > 0 ? `, il mène depuis ${duree(c.soi.enTeteDepuis_s)}` : ''}`;
+    if (i.coureurs.length < 2) return `Seul : personne avec qui se relayer (${jambes}).`;
+    const r = v.manoeuvre.raisons.find((x) => ['ceder_le_relais', 'prendre_le_relais', 'attendre_pour_relayer', 'relais_passe', 'relais_abandonne'].includes(x.code));
+    const signe = c.autres?.find((x) => x.signeDePasser);
+    const texte = r?.explication ?? (signe ? `${signe.id} lui fait signe de passer.` : v.roue ? 'Il est dans la roue : il récupère.' : 'Il mène.');
+    return `${texte} (${jambes})`;
   }
 
   function autreLisible(i: Instantane, croyances: unknown): string {
@@ -328,8 +370,9 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const t = sim.journal.derniere(COUREUR);
     if (t?.vouloir.produit.etage === 'volontes') {
       const m = t.vouloir.produit.manoeuvre;
-      poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer'].includes(r.code))?.explication) ?? '–');
+      poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais'].includes(r.code))?.explication) ?? '–');
       poser('Roue', roueLisible(t.vouloir.produit, t.agir.resume));
+      poser('Relais', relaisLisible(i, t.vouloir.produit, t.interpreter.produit));
       const decel = m.visees.find((x) => x.grandeur === 'decelerationVisee_m_s2')?.valeur ?? 0;
       poser('Freinage décidé', decel > 0 ? (m.raisons.find((r) => r.code === 'freinage_virage')?.explication ?? `Je freine à ${decel.toFixed(1)} m/s².`) : 'Je ne freine pas.');
       if (t.percevoir.produit.etage === 'percu') dernierPercu = t.percevoir.produit;
@@ -353,6 +396,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     poser('L\'autre coureur', autreLisible(i, t?.interpreter.produit));
     const cru = t?.interpreter.produit.etage === 'croyances' ? t.interpreter.produit.soi.abriEstime_ratio : null;
     poser('Abri', c.abri_ratio < 0.005 && (cru ?? 0) < 0.005 ? 'au vent' : `${pourcent(c.abri_ratio)} d'air en moins${cru !== null ? ` (il se croit à ${pourcent(cru)})` : ''}`);
+    poser('Abri de chacun', i.coureurs.map((x) => `${x.id} : ${x.abri_ratio < 0.005 ? 'au vent' : pourcent(x.abri_ratio)}`).join(' · '));
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 
@@ -369,6 +413,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const sA = positionAffichee(sP, c.s_m, accumule_s, dernierInst.pas_s, fige);
     const dA = positionAffichee(dP, c.d_m, accumule_s, dernierInst.pas_s, fige);
     if (k === 0) sAffichee = sA;
+    placesAffichees.push({ s_m: sA, d_m: dA, abri_ratio: c.abri_ratio });
     const sLu = Math.min(Math.max(0, sA), sim.etape.longueur_m);
     const lieu = sim.etape.lire(sLu);
     const q = sim.etape.versMonde(sLu, dA);
@@ -385,6 +430,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function dessinerScene(): void {
     if (!rendu || !dernierInst || !sim) return;
     const coureurs: CoureurADessiner[] = [];
+    placesAffichees = [];
     // les autres d'abord, le coureur suivi par-dessus
     for (let k = dernierInst.coureurs.length - 1; k >= 0; k--) { const d = coureurAffiche(k); if (d) coureurs.push(d); }
     const c = coureurs[coureurs.length - 1] ?? null;
@@ -439,10 +485,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s, abri_ratio: x.abri_ratio })),
       };
     },
-    /** Modifie le multiplicateur de temps, le zoom de la scène, et/ou relance un essai avec d'autres réglages. */
+    /** Modifie le multiplicateur de temps, le zoom de la scène, le curseur du sillage, et/ou relance un essai avec d'autres réglages. */
     regler(r: ReglagesPartiels, relancer = false): void {
       if (r.multiplicateur !== undefined) { selTemps.value = String(r.multiplicateur); selTemps.dispatchEvent(new Event('change')); }
       if (r.zoom !== undefined) { selZoom.value = String(r.zoom); selZoom.dispatchEvent(new Event('change')); }
+      if (r.sillage_pourcent !== undefined) { inSillage.value = String(r.sillage_pourcent); inSillage.dispatchEvent(new Event('input')); }
       if (relancer) demarrer(normaliser({ ...reglages, ...r }));
     },
     pause(valeur: boolean): void { if (enPause !== valeur) basculerPause(); },

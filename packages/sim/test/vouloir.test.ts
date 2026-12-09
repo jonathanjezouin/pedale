@@ -22,6 +22,8 @@ const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, explosion = 1 }: Cas)
     explosionMaxCru_j: 18_000,
     abriEstime_ratio: 0,
     decalage_m: 0,
+    chargeJambes_ratio: 0,
+    enTeteDepuis_s: 0,
   },
   resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1), profil: MONTEE, position_m: DEPART_M, finCrue_m: DEPART_M + reste },
   routeDevant: [],

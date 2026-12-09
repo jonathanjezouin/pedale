@@ -61,7 +61,7 @@ describe('UF 4.2 — ils se voient par l’Observation', () => {
     for (let k = 0; k < 400; k++) p = pas(p, DEPENDANCES).partie;
     const a = reel(p, 'coureur'), b = reel(p, 'coureur-2');
     const oa = observer(p.monde, 'coureur'), ob = observer(p.monde, 'coureur-2');
-    expect(vu(oa, 'coureur-2')).toEqual({ id: 'coureur-2', ecartDevant_m: b.position.s_m - a.position.s_m, ecartLateral_m: b.position.d_m - a.position.d_m, vitesse_m_s: b.vitesse_m_s });
+    expect(vu(oa, 'coureur-2')).toEqual({ id: 'coureur-2', ecartDevant_m: b.position.s_m - a.position.s_m, ecartLateral_m: b.position.d_m - a.position.d_m, vitesse_m_s: b.vitesse_m_s, signeDePasser: false });
     expect(vu(ob, 'coureur')?.ecartDevant_m).toBe(-(vu(oa, 'coureur-2')?.ecartDevant_m ?? NaN));
     expect(vu(ob, 'coureur')?.ecartLateral_m).toBe(-(vu(oa, 'coureur-2')?.ecartLateral_m ?? NaN));
     expect(oa.coureursVisibles.some((c) => c.id === 'coureur')).toBe(false); // il ne se voit pas lui-même
@@ -82,7 +82,7 @@ describe('UF 4.2 — ils se voient par l’Observation', () => {
     const r = pas(p0, { ...DEPENDANCES, observer: menteur });
     const croyances = r.traces.find((t) => t.coureurId === 'coureur')?.interpreter.produit;
     if (croyances?.etage !== 'croyances') throw new Error('pas de croyances');
-    expect(croyances.autres).toEqual([{ id: 'coureur-2', ecartDevant_m: 47, ecartLateral_m: 0, vitesse_m_s: 99, acceleration_m_s2: 0, fatigueEstimee_ratio: 0 }]);
+    expect(croyances.autres).toEqual([{ id: 'coureur-2', ecartDevant_m: 47, ecartLateral_m: 0, vitesse_m_s: 99, acceleration_m_s2: 0, signeDePasser: false, fatigueEstimee_ratio: 0 }]);
     expect(r.traces.find((t) => t.coureurId === 'coureur')?.interpreter.raisons.find((x) => x.code === 'autres_en_vue')?.explication).toMatch(/47 m devant moi/);
   });
 

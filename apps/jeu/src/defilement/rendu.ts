@@ -26,6 +26,8 @@ export interface OptionsRendu {
    * pas de coureur).
    */
   coureurs?: readonly CoureurADessiner[];
+  /** Dessin ajouté par-dessus les coureurs (le banc y pose l'abri de chacun, UF 4.5). Coordonnées écran, comme `surcouche`. */
+  surcoucheCoureurs?: (ctx: CanvasRenderingContext2D, camera: Camera) => void;
 }
 
 export interface InfoImage {
@@ -160,8 +162,11 @@ export class Rendu {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.options.surcouche?.(ctx, cam);
     const t1 = performance.now();
-    if (this.options.coureurs) dessinerCoureurs(ctx, cam, this.options.coureurs, dpr);
-    else {
+    if (this.options.coureurs) {
+      dessinerCoureurs(ctx, cam, this.options.coureurs, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.options.surcoucheCoureurs?.(ctx, cam);
+    } else {
       // pas de coureur : un triangle au point suivi, dans le sens de la marche
       const cap = this.etape.lire(s_m).cap_rad;
       const ang = this.options.orientation === 'cap' ? -Math.PI / 2 : -cap;

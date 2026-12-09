@@ -10,4 +10,6 @@ export interface Commandes {
   readonly positionLateraleVisee_m: number;
   /** 0 = pas de frein, 1 = freinage maximal. */
   readonly freinage_ratio: number;
+  /** Il fait signe à celui qui est dans sa roue de passer (UF 4.5 : le coup de coude du relais) ; un geste que les autres voient. Absent : pas de signe. */
+  readonly signeDePasser?: boolean;
 }

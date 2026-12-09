@@ -76,6 +76,8 @@ export interface CoureurVisible {
   /** Écart latéral : positif = à ma gauche. */
   readonly ecartLateral_m: number;
   readonly vitesse_m_s: number;
+  /** Il fait signe de passer (UF 4.5 : il cède le relais). Absent : pas de signe vu. */
+  readonly signeDePasser?: boolean;
 }
 
 /** Ce qui est vu de la route, du vent et des autres : même forme avant et après le bruit de perception. */

@@ -48,6 +48,7 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
       ecartDevant_m: c.position.s_m - moi.position.s_m,
       ecartLateral_m: c.position.d_m - moi.position.d_m,
       vitesse_m_s: c.vitesse_m_s,
+      signeDePasser: c.signeDePasser,
     }));
 
   return {

@@ -70,6 +70,7 @@ export const agir: Agir = (volontes, memoire) => {
   const resume = r
     ? `Je tiens la roue de ${r.id} (${m(r.ecartRoues_m)} m, je vise ${m(r.ecartVise_m)} m) : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
     : freinage_ratio > 0 ? `Je freine à ${(freinage_ratio * 100).toFixed(0)} %.` : `Je pédale à ${puissanceVisee_w.toFixed(0)} W.`;
+  const resumeComplet = volontes.relais ? `${resume} Je fais signe à ${volontes.relais.id} de passer.` : resume;
   return {
     sortie: {
       etage: 'commandes',
@@ -77,9 +78,11 @@ export const agir: Agir = (volontes, memoire) => {
       puissanceVisee_w,
       positionLateraleVisee_m: viseeDe(volontes, 'positionLateraleVisee_m', 0),
       freinage_ratio,
+      // il cède le relais (UF 4.5) : il fait signe à celui qui est dans sa roue de passer
+      ...(volontes.relais ? { signeDePasser: true } : {}),
     },
     memoire: memoireSuivante,
-    resume,
+    resume: resumeComplet,
     raisons: [
       r
         ? { code: 'tenir_la_roue', explication: `Je règle mon effort pour rester à ${m(r.ecartVise_m)} m de sa roue, sans dépasser ${r.puissanceMax_w.toFixed(0)} W.` }

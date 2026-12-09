@@ -25,7 +25,7 @@ function croyances(p: ProfilConnu, opts: { position_m?: number; fin_m?: number; 
   const position_m = opts.position_m ?? 0, fin_m = opts.fin_m ?? p.longueur_m;
   return {
     etage: 'croyances', instant_s: opts.t ?? 0,
-    soi: { vitesse_m_s: opts.v ?? 8, fondEstime_ratio: opts.fond ?? 1, explosionEstimee_ratio: opts.explosion ?? 1, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0, decalage_m: 0 },
+    soi: { vitesse_m_s: opts.v ?? 8, fondEstime_ratio: opts.fond ?? 1, explosionEstimee_ratio: opts.explosion ?? 1, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0, decalage_m: 0, chargeJambes_ratio: 0, enTeteDepuis_s: 0 },
     resteAParcourir: { distance_m: fin_m - position_m, tempsEstime_s: 1000, profil: p, position_m, finCrue_m: fin_m },
     routeDevant: [], routeConnue: { pas_m: 5, debut_m: 0, courbure_rad_m: [], demiChaussee_m: [], ecartLecture_m: [] }, virages: [], autres: [],
   };
@@ -280,7 +280,7 @@ describe('UF 3.8 — Interpréter : ce qu’il croit de ce qui lui reste', () =>
     etage: 'percu', instant_s: 3, corps: { vitesse_m_s: 8, puissanceDelivree_w: 200, fond_ratio: 0.9, explosion_ratio: 1 },
     position: { s_m: s, d_m: 0, capRelatif_rad: 0 }, distanceArrivee_m: 10_000 - s, routeDevant: [], vent: { vitesse_m_s: 0, provenance_rad: 0 }, coureursVisibles: [], parcoursReconnu: reconnu,
   });
-  const memoire = (biais: number) => ({ dernierInstant_s: null, parcours: null, parcoursCru: null, routeConnue: null, biaisReste_ratio: biais, appreciationForme_ratio: 0, forme_ratio: 0, autresVus: [] });
+  const memoire = (biais: number) => ({ dernierInstant_s: null, parcours: null, parcoursCru: null, routeConnue: null, biaisReste_ratio: biais, appreciationForme_ratio: 0, forme_ratio: 0, autresVus: [], chargeJambes_ratio: 0, enTeteDepuis_s: null });
 
   it('sans erreur : il croit ce qui reste, et se repère sur le parcours à l’odomètre', () => {
     const c = interpreter(percu(4_000), memoire(0)).sortie;

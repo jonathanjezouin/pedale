@@ -1,10 +1,10 @@
-import type { Cadre, CoureurId, Croyances, Penchant, PlanEffort, Raison, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { CONDUITE, EFFORT, LIGNE, ROUE, VOULOIR } from '../parametres.ts';
+import type { Cadre, CoureurId, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import { CONDUITE, EFFORT, LIGNE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
-import { aPasser, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
+import { aPasser, cederLeRelais, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -180,6 +180,7 @@ function impossibiliteDeLaManoeuvre(c: Croyances, intention: Volonte, demandee_w
 export interface Manoeuvre {
   readonly volonte: Volonte;
   readonly roue: RoueTenue | null;
+  readonly relais: RelaisCede | null;
 }
 
 /**
@@ -190,20 +191,24 @@ export interface Manoeuvre {
  */
 export function evaluerManoeuvre(
   c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null, tenue: CoureurId | null = null,
+  relaisPrecedent: RelaisCede | null = null,
 ): Manoeuvre {
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
-  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
+  const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
+  // il a fait son tour et quelqu'un est dans sa roue : il cède le relais (UF 4.5), lève le pied et s'écarte ; il ne cherche alors ni roue ni passage
+  const cede = cederLeRelais(c, relaisPrecedent, bornerD);
+  const relais = cede.relais;
+  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant) * (relais ? RELAIS.puissanceCedee_ratio : 1);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, et pas plus vite que ce qu'il
   // se permet pour les virages qu'il voit (un coureur qui freine devant un virage ne roule pas trop lentement)
   const allureSeul_m_s = plan
     ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0), conduite.frein.vitessePermise_m_s)
     : null;
-  const choix = choisirRoue(c, allureSeul_m_s, tenue);
+  const choix: ChoixRoue = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
-  const passage = choix.roue ? null : aPasser(c);
-  const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
+  const passage = choix.roue || relais ? null : aPasser(c);
   const decalagePassage_m = passage ? cotePassage(passage, bornerD) : 0;
   const attend = passage !== null && Math.abs(passage.autre.ecartLateral_m) < ROUE.ecartLateralLibre_m && ecartRoues_m(passage.autre) < ROUE.attentePassage_m;
   const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
@@ -211,7 +216,7 @@ export function evaluerManoeuvre(
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
   const positionVisee_m = choix.roue
     ? c.soi.decalage_m + (ecartRoues_m(choix.roue) >= 0 ? choix.roue.ecartLateral_m : 0)
-    : passage ? decalagePassage_m : conduite.positionVisee_m;
+    : relais ? relais.decalage_m : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
     // il laisse de la place avant un virage où il devra freiner
@@ -233,13 +238,13 @@ export function evaluerManoeuvre(
   const volonte: Volonte = {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
-    but: freine ? 'freiner_avant_le_virage' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse),
+    but: freine ? 'freiner_avant_le_virage' : relais ? 'ceder_le_relais' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
+    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse ?? cede.raison),
     visees,
     cadre: [],
     echeance_s: c.instant_s, // réévaluée à chaque pas
     declencheurs: [],
     impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
-  return { volonte, roue };
+  return { volonte, roue, relais };
 }

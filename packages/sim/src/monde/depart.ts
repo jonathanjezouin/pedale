@@ -68,6 +68,7 @@ export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME, reconnue =
         parcoursReconnu: profil,
         arrivee_s: null,
         abri_ratio: 0,
+        signeDePasser: false,
         masse_kg: R.masseAvecVelo_kg,
         puissanceMax_w: R.puissanceMax_w * k,
         seuil_w: R.seuil_w * k,

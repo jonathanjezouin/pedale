@@ -168,7 +168,8 @@ describe('UF 4.3 — ce que le coureur en croit', () => {
   it('dans une vraie course : celui qui part dans la roue y reste, abrité, à moindre puissance (UF 4.4 ; avant, à puissance de plan égale, il passait) ; l’instantané donne l’abri', () => {
     const sim = creerSimulation(4, { parcours: { type: 'plaine', longueur_m: 20_000 }, coureurs: [{ s_m: 0, d_m: 0 }, { s_m: VELO + 0.6, d_m: 0 }], capaciteJournal_n: 4 });
     let abriMax = 0;
-    for (let k = 0; k < 400; k++) { sim.avancer(1); abriMax = Math.max(abriMax, sim.instantane().coureurs[0]?.abri_ratio ?? 0); }
+    // (100 s : avant que le meneur, ses jambes chargées, ne lui cède le relais, UF 4.5)
+    for (let k = 0; k < 100; k++) { sim.avancer(1); abriMax = Math.max(abriMax, sim.instantane().coureurs[0]?.abri_ratio ?? 0); }
     const [suiveur, meneur] = sim.instantane().coureurs;
     expect(abriMax).toBeGreaterThan(0.3);
     const roues_m = (meneur?.s_m ?? 0) - (suiveur?.s_m ?? 0) - VELO;

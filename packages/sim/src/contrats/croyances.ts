@@ -13,6 +13,10 @@ export interface CroyancesSoi {
   readonly abriEstime_ratio: number;
   /** Où il se croit sur la chaussée : son décalage à l'axe de la route (UF 4.4 : pour se mettre dans l'axe d'une roue, vue par rapport à lui). */
   readonly decalage_m: number;
+  /** Ce que ses jambes ont pris de l'effort récent (UF 4.5) : monte quand il roule fort au-dessus d'une part de son seuil, redescend quand il souffle ; à 1, il a « fait son tour ». */
+  readonly chargeJambes_ratio: number;
+  /** Depuis combien de temps il mène (UF 4.5) : personne devant lui à portée ; 0 s'il a quelqu'un devant. */
+  readonly enTeteDepuis_s: number;
 }
 
 /** Estimation du reste à parcourir (chantier 3, UF 3.8). */
@@ -36,6 +40,8 @@ export interface CroyanceAutre {
   readonly vitesse_m_s: number;
   /** Comment il le voit accélérer (ou ralentir) : d'après sa vitesse d'une lecture à l'autre ; 0 la première fois qu'il le voit (UF 4.4). */
   readonly acceleration_m_s2: number;
+  /** Il lui fait signe de passer (UF 4.5 : il cède le relais). */
+  readonly signeDePasser: boolean;
   /** Fatigue qu'il lui prête (déduite de signes visibles, jamais lue directement). */
   readonly fatigueEstimee_ratio: number;
 }

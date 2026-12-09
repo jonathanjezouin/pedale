@@ -21,6 +21,8 @@ export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 /** Deux coureurs (UF 4.2) : écart du second au départ (m, + devant le premier) et sa forme (%, par rapport au coureur de référence). */
 export const NOMBRES_COUREURS = [1, 2] as const;
 export const ECART_MAX_M = 200, FORME_SECOND_MAX_POURCENT = 20;
+/** Le curseur du sillage (UF 4.5) : opacité du dessin, en %, par pas de 10 ; 0 = caché. */
+export const SILLAGE_MAX_POURCENT = 100, PAS_SILLAGE_POURCENT = 10;
 
 export interface ReglagesBanc {
   readonly type: TypeEtape;
@@ -38,10 +40,12 @@ export interface ReglagesBanc {
   readonly ecartSecond_m: number;
   /** Forme du second (%, +5 = 5 % plus fort que le coureur de référence ; le premier est le coureur de référence). */
   readonly formeSecond_pourcent: number;
+  /** Opacité du dessin du sillage (UF 4.5, %, 0 = caché) : n'agit que sur l'affichage. */
+  readonly sillage_pourcent: number;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0,
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0,
 };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
@@ -65,22 +69,23 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     coureurs: (NOMBRES_COUREURS as readonly number[]).includes(r.coureurs ?? 0) ? (r.coureurs as number) : d.coureurs,
     ecartSecond_m: borner(entier(r.ecartSecond_m, d.ecartSecond_m), -ECART_MAX_M, ECART_MAX_M),
     formeSecond_pourcent: borner(entier(r.formeSecond_pourcent, d.formeSecond_pourcent), -FORME_SECOND_MAX_POURCENT, FORME_SECOND_MAX_POURCENT),
+    sillage_pourcent: borner(Math.round(entier(r.sillage_pourcent, d.sillage_pourcent) / PAS_SILLAGE_POURCENT) * PAS_SILLAGE_POURCENT, 0, SILLAGE_MAX_POURCENT),
   };
 }
 
-/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2 (les anciens paramètres p, l et g sont ignorés). */
+/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2&sillage=60 (les anciens paramètres p, l et g sont ignorés). */
 export function lireReglages(hash: string): ReglagesBanc {
   const p = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
   const nombre = (cle: string): number | undefined => { const v = p.get(cle); return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; };
   return normaliser({
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
     direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'), zoom: nombre('z'),
-    coureurs: nombre('n'), ecartSecond_m: nombre('ecart'), formeSecond_pourcent: nombre('forme'),
+    coureurs: nombre('n'), ecartSecond_m: nombre('ecart'), formeSecond_pourcent: nombre('forme'), sillage_pourcent: nombre('sillage'),
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}${r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : ''}`;
+  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}${r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : ''}${r.sillage_pourcent > 0 ? `&sillage=${r.sillage_pourcent}` : ''}`;
 }
 
 /**

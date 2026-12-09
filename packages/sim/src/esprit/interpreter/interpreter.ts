@@ -1,5 +1,5 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
-import { EFFORT } from '../parametres.ts';
+import { EFFORT, RELAIS } from '../parametres.ts';
 import { abriEstime } from './abri.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
@@ -24,6 +24,13 @@ function autresVus(autres: readonly CoureurVisible[]): Raison {
   };
 }
 
+/** La charge de ses jambes après `dt_s` à l'intensité `intensite_ratio` (puissance sur son seuil cru) : jamais sous 0 ni au-dessus de 1,5. */
+export function chargerJambes(charge_ratio: number, intensite_ratio: number, dt_s: number): number {
+  const exces = intensite_ratio - RELAIS.seuilCharge_ratio;
+  const variation = exces > 0 ? exces / (1 - RELAIS.seuilCharge_ratio) / RELAIS.tempsCharge_s : -1 / RELAIS.tempsRecuperation_s;
+  return Math.min(1.5, Math.max(0, charge_ratio + variation * dt_s));
+}
+
 /** Étage 2. Le coureur en conclut sa vitesse, sa forme, ce qu'il peut tenir et ce qui reste à faire. */
 export const interpreter: Interpreter = (percu, memoire) => {
   const reserve = percu.corps.fond_ratio;
@@ -36,6 +43,13 @@ export const interpreter: Interpreter = (percu, memoire) => {
   // Ce qu'il croit de son corps : son modèle de lui, à sa forme (qu'il connaît), déformé par son appréciation (UF 3.8, 4.2).
   const forme = (1 + memoire.forme_ratio) * (1 + memoire.appreciationForme_ratio);
   const abri = abriEstime(percu.coureursVisibles);
+  // La charge de ses jambes (UF 4.5) : elle monte quand il pédale fort au-dessus d'une part de son seuil, redescend sinon.
+  const seuilCru_w = EFFORT.seuil_w * forme;
+  const dtLecture_s = memoire.dernierInstant_s === null ? 0 : percu.instant_s - memoire.dernierInstant_s;
+  // il mène quand il ne voit personne devant lui à portée (UF 4.5) : depuis quand ?
+  const quelqunDevant = percu.coureursVisibles.some((c) => c.ecartDevant_m > 0 && c.ecartDevant_m <= RELAIS.porteeEnTete_m);
+  const enTeteDepuis_s = quelqunDevant ? null : memoire.enTeteDepuis_s ?? percu.instant_s;
+  const chargeJambes_ratio = chargerJambes(memoire.chargeJambes_ratio, percu.corps.puissanceDelivree_w / seuilCru_w, dtLecture_s);
   return {
     sortie: {
       etage: 'croyances',
@@ -44,11 +58,13 @@ export const interpreter: Interpreter = (percu, memoire) => {
         vitesse_m_s: percu.corps.vitesse_m_s,
         fondEstime_ratio: reserve,
         explosionEstimee_ratio: percu.corps.explosion_ratio,
-        seuilCru_w: EFFORT.seuil_w * forme,
+        seuilCru_w,
         fondMaxCru_j: EFFORT.fondMax_j * forme,
         explosionMaxCru_j: EFFORT.explosionMax_j * forme,
         abriEstime_ratio: abri.abri_ratio,
         decalage_m: percu.position.d_m,
+        chargeJambes_ratio,
+        enTeteDepuis_s: enTeteDepuis_s === null ? 0 : percu.instant_s - enTeteDepuis_s,
       },
       resteAParcourir: {
         distance_m: resteCru_m,
@@ -62,13 +78,13 @@ export const interpreter: Interpreter = (percu, memoire) => {
       virages: croireVirages(percu.routeDevant),
       autres: percu.coureursVisibles.map((c) => {
         const avant = memoire.autresVus.find((x) => x.id === c.id);
-        const dt_s = memoire.dernierInstant_s === null ? 0 : percu.instant_s - memoire.dernierInstant_s;
         return {
           id: c.id,
           ecartDevant_m: c.ecartDevant_m,
           ecartLateral_m: c.ecartLateral_m,
           vitesse_m_s: c.vitesse_m_s,
-          acceleration_m_s2: avant && dt_s > 0 ? (c.vitesse_m_s - avant.vitesse_m_s) / dt_s : 0,
+          acceleration_m_s2: avant && dtLecture_s > 0 ? (c.vitesse_m_s - avant.vitesse_m_s) / dtLecture_s : 0,
+          signeDePasser: c.signeDePasser ?? false,
           fatigueEstimee_ratio: 0,
         };
       }),
@@ -76,6 +92,8 @@ export const interpreter: Interpreter = (percu, memoire) => {
     memoire: {
       ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue,
       autresVus: percu.coureursVisibles.map((c) => ({ id: c.id, vitesse_m_s: c.vitesse_m_s })),
+      chargeJambes_ratio,
+      enTeteDepuis_s,
     },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [

@@ -174,3 +174,22 @@ export const ROUE = {
   ecartLateralLibre_m: 0.8, // tant qu'il n'est pas à 0,8 m de côté...
   attentePassage_m: 3, // ... et qu'il arrive à 3 m de sa roue, il reste derrière lui (à l'écart voulu) le temps de se décaler
 } as const;
+
+/**
+ * Le relais (UF 4.5) : quand celui qui mène sent ses jambes charger, il fait signe à celui qui est dans sa roue, s'écarte et se laisse glisser ;
+ * l'autre passe et mène à son tour. Ce sont SES réglages (ce que ses jambes lui disent, et comment il cède sa place).
+ */
+export const RELAIS = {
+  seuilCharge_ratio: 0.75, // ses jambes chargent quand il pédale au-dessus de 75 % de son seuil (tel qu'il le croit)...
+  tempsCharge_s: 60, // ... d'autant plus vite qu'il est au-dessus : à son seuil, elles sont pleines en 60 s (à 85 %, en 150 s)...
+  tempsRecuperation_s: 20, // ... et se vident en 20 s quand il souffle en dessous (dans une roue) : plus vite qu'elles ne chargent, sinon la durée des tours dépendrait de la façon dont la course a commencé
+  chargeTour_ratio: 1, // à ce niveau, il a fait son tour : il cède le relais s'il a quelqu'un dans sa roue...
+  tourMini_s: 30, // ... et s'il a mené au moins 30 s (quand la roue ne repose pas, sur une bosse, ses jambes restent chargées : il ne cède pas pour autant à chaque instant)
+  vitesseMinRelais_m_s: 7, // sous 25 km/h (en montée), l'abri ne vaut presque rien : il ne cède pas le relais, chacun monte à son train
+  porteeEnTete_m: 30, // il mène quand il ne voit personne devant lui à moins de 30 m (de milieu de vélo à milieu de vélo)
+  porteeRoueSuivie_m: 3, // quelqu'un est dans sa roue s'il est derrière lui à moins de 3 m (entre les roues)...
+  ecartLateralRoueSuivie_m: 0.6, // ... et à moins de 0,6 m de son axe
+  ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer
+  puissanceCedee_ratio: 0.7, // et lève le pied à 70 % de la puissance de son plan, le temps que l'autre passe
+  porteeRelais_m: 10, // il attend que l'autre l'ait passé ; s'il n'est plus à 10 m derrière lui, il reprend sa route
+} as const;

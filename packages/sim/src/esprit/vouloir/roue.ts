@@ -1,6 +1,6 @@
 // La roue qu'il choisit de tenir (UF 4.4). Tout vient de ce qu'il CROIT des autres (`croyances.autres`), jamais du monde.
-import type { CoureurId, CroyanceAutre, Croyances, Raison } from '../../contrats/index.ts';
-import { ABRI, ROUE } from '../parametres.ts';
+import type { CoureurId, CroyanceAutre, Croyances, Raison, RelaisCede } from '../../contrats/index.ts';
+import { ABRI, RELAIS, ROUE } from '../parametres.ts';
 
 const kmh = (m_s: number): string => (m_s * 3.6).toFixed(1).replace('.', ',');
 const m = (x: number): string => x.toFixed(1).replace('.', ',');
@@ -25,6 +25,8 @@ export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: 
   for (const a of devant) {
     const deja = a.id === tenue;
     if (ecartRoues_m(a) > (deja ? ROUE.porteeLacher_m : ROUE.porteePrise_m)) break;
+    // il me fait signe de passer (UF 4.5) : je ne reste pas dans sa roue, je vais prendre le relais
+    if (a.signeDePasser) continue;
     // trop lent : sous son allure, sans se lancer (un coureur qui accélère, au départ ou en relançant, n'est jamais trop lent), et, pour une roue
     // qu'il ne tient pas encore, il le rattrape (on ne passe pas quelqu'un qui va plus vite que soi)
     const sousAllure = a.vitesse_m_s < (deja ? ROUE.vitesseMinLacher_ratio : ROUE.vitesseMinPrise_ratio) * allureSeul_m_s;
@@ -60,8 +62,8 @@ export function aPasser(c: Croyances): Passage | null {
     .filter((a) => a.ecartDevant_m > -ABRI.longueurVelo_m && ecartRoues_m(a) <= ROUE.porteeDepassement_m)
     .sort((a, b) => Math.abs(a.ecartDevant_m) - Math.abs(b.ecartDevant_m))[0];
   if (!proche) return null;
-  // on ne cherche pas à passer quelqu'un qui va plus vite que soi, tant qu'il n'est pas déjà à sa hauteur
-  if (proche.ecartDevant_m >= ABRI.longueurVelo_m && proche.vitesse_m_s >= c.soi.vitesse_m_s) return null;
+  // on ne cherche pas à passer quelqu'un qui va plus vite que soi, tant qu'il n'est pas déjà à sa hauteur, sauf s'il fait signe de passer (UF 4.5)
+  if (proche.ecartDevant_m >= ABRI.longueurVelo_m && proche.vitesse_m_s >= c.soi.vitesse_m_s && !proche.signeDePasser) return null;
   const sonDecalage_m = c.soi.decalage_m + proche.ecartLateral_m;
   // de son côté à lui s'il est déjà décalé ; sinon du côté du centre de la chaussée
   const cote = proche.ecartLateral_m > 0 ? -1 : proche.ecartLateral_m < 0 ? 1 : sonDecalage_m > 0 ? -1 : 1;
@@ -79,7 +81,53 @@ export function cotePassage(p: Passage, borner: (d_m: number) => number): number
 /** Pourquoi il se décale : « je passe X par la gauche » (ou il attend derrière lui d'avoir la place). */
 export function raisonPassage(p: Passage, decalage_m: number, soi_m: number, attend: boolean): Raison {
   const cote = decalage_m > soi_m + p.autre.ecartLateral_m ? 'gauche' : 'droite';
+  if (p.autre.signeDePasser) {
+    return attend
+      ? { code: 'attendre_pour_relayer', explication: `${p.autre.id} me fait signe de passer : je reste derrière lui le temps qu'il s'écarte.` }
+      : { code: 'prendre_le_relais', explication: `${p.autre.id} me fait signe de passer : je le passe par la ${cote} et je prends le relais.` };
+  }
   return attend
     ? { code: 'attendre_pour_passer', explication: `Je veux passer ${p.autre.id} par la ${cote} : je reste derrière lui le temps de me décaler.` }
     : { code: 'depasser', explication: `Je passe ${p.autre.id} par la ${cote}, à ${m(ROUE.ecartDepassement_m)} m de côté.` };
+}
+
+/** Celui qui est dans sa roue (UF 4.5) : derrière lui, à moins de 3 m entre les roues, dans son axe (null : personne). */
+export function suiveurDansLaRoue(c: Croyances): CroyanceAutre | null {
+  return c.autres.find((a) => a.ecartDevant_m < 0 && -a.ecartDevant_m - ABRI.longueurVelo_m <= RELAIS.porteeRoueSuivie_m
+    && Math.abs(a.ecartLateral_m) < RELAIS.ecartLateralRoueSuivie_m) ?? null;
+}
+
+export interface ChoixRelais {
+  readonly relais: RelaisCede | null;
+  readonly raison: Raison | null;
+}
+
+/**
+ * Céder le relais (UF 4.5) : il a fait son tour (ses jambes ont chargé) et quelqu'un est dans sa roue ; il lui fait signe, s'écarte du côté du centre
+ * de la chaussée s'il y a la place (de l'autre sinon) et attend que l'autre l'ait passé d'une longueur de vélo. Si l'autre n'est plus à portée, il
+ * reprend sa route. `precedent` : le relais qu'il cédait au pas d'avant (il garde son côté).
+ */
+export function cederLeRelais(c: Croyances, precedent: RelaisCede | null, borner: (d_m: number) => number): ChoixRelais {
+  if (precedent) {
+    const a = c.autres.find((x) => x.id === precedent.id);
+    if (a && a.ecartDevant_m < ABRI.longueurVelo_m && a.ecartDevant_m > -(ABRI.longueurVelo_m + RELAIS.porteeRelais_m)) {
+      return { relais: precedent, raison: { code: 'ceder_le_relais', explication: `J'ai fait mon tour : je me suis écarté, j'attends que ${a.id} me passe.` } };
+    }
+    return a && a.ecartDevant_m >= ABRI.longueurVelo_m
+      ? { relais: null, raison: { code: 'relais_passe', explication: `${a.id} m'a passé : il mène, je vais dans sa roue.` } }
+      : { relais: null, raison: { code: 'relais_abandonne', explication: `${precedent.id} n'est pas venu prendre le relais : je reprends ma route.` } };
+  }
+  if (c.soi.chargeJambes_ratio < RELAIS.chargeTour_ratio || c.soi.enTeteDepuis_s < RELAIS.tourMini_s
+    || c.soi.vitesse_m_s < RELAIS.vitesseMinRelais_m_s) return { relais: null, raison: null };
+  const suiveur = suiveurDansLaRoue(c);
+  if (!suiveur) return { relais: null, raison: null };
+  const soi_m = c.soi.decalage_m;
+  const cote = soi_m > 0 ? -1 : 1;
+  const premier = borner(soi_m + cote * RELAIS.ecartCote_m);
+  const second = borner(soi_m - cote * RELAIS.ecartCote_m);
+  const decalage_m = Math.abs(premier - soi_m) >= ROUE.ecartLateralLibre_m || Math.abs(premier - soi_m) >= Math.abs(second - soi_m) ? premier : second;
+  return {
+    relais: { id: suiveur.id, decalage_m },
+    raison: { code: 'ceder_le_relais', explication: `Mes jambes chargent : j'ai fait mon tour. Je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.` },
+  };
 }

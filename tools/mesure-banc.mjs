@@ -499,24 +499,82 @@ console.log('\n14. Aspiration (UF 4.3)');
 // ── 15. la prise de roue (UF 4.4) : parti 20 m derrière un coureur de même forme, il revient, se cale à 0,5 m sans passer, et le dit ─────────────────
 console.log('\n15. Prise de roue (UF 4.4)');
 {
+  // depuis l'UF 4.5, le meneur cède le relais quand ses jambes ont chargé : on juge le calage sur les moments où « coureur » est dans la roue (derrière, dans l'axe)
   const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=20&forme=0');
-  let e, cale = null, min = Infinity, ecartMax = 0, lu = '', puissance = '';
+  let e, cale = null, min = Infinity, ecartMax = 0, lu = '', puissance = '', dansLaRoue_s = 0, depuis = null;
   for (let t = 0; t < 300; t += 1) {
     await simuler(page, 1); e = await etat(page);
-    const roues = e.coureurs[1].s_m - e.coureurs[0].s_m - 1.75;
-    if (t > 3) min = Math.min(min, roues);
+    const ds = e.coureurs[1].s_m - e.coureurs[0].s_m, dd = Math.abs(e.coureurs[1].d_m - e.coureurs[0].d_m);
+    const roues = ds - 1.75;
+    if (t > 3 && dd < 0.6) min = Math.min(min, Math.abs(ds) - 1.75); // jamais dans la roue de l'autre à moins de 0,4 m (ni l'un ni l'autre)
     if (cale === null && Math.abs(roues - 0.5) < 0.05) cale = e.t_s;
-    if (cale !== null && e.t_s > cale + 5) ecartMax = Math.max(ecartMax, Math.abs(roues - 0.5));
-    if (cale !== null && e.t_s > cale + 30 && !lu) {
+    const derriere = ds > 0 && dd < 0.1 && roues < 1; // dans sa roue : derrière lui, dans son axe, à moins d'un mètre
+    depuis = derriere ? depuis ?? e.t_s : null;
+    if (depuis !== null && e.t_s > depuis + 10) { ecartMax = Math.max(ecartMax, Math.abs(roues - 0.5)); dansLaRoue_s++; }
+    if (depuis !== null && e.t_s > depuis + 25 && !lu) {
       const l = await page.evaluate(() => window.__banc.lecture());
       lu = l['Roue']; puissance = l['Effort planifié ici'];
       if (captures) await page.screenshot({ path: 'docs/captures/uf-4-4-dans-la-roue.png', fullPage: true });
     }
   }
-  verdict('il revient sur la roue sans la passer et s\'y cale à 0,5 m (± 10 cm ensuite)', cale !== null && cale < 150 && min > 0.4 && ecartMax < 0.1,
-    `calé à ${cale?.toFixed(0)} s ; écart entre roues le plus court ${min.toFixed(2)} m ; ensuite à ${ecartMax.toFixed(2)} m au plus de 0,5 m`);
+  verdict('il revient sur la roue sans la passer et s\'y cale à 0,5 m (± 10 cm ensuite)', cale !== null && cale < 150 && min > 0.4 && ecartMax < 0.1 && dansLaRoue_s > 30,
+    `calé à ${cale?.toFixed(0)} s ; écart entre roues le plus court (dans l'axe) ${min.toFixed(2)} m ; dans la roue (10 s après s'y être mis, ${dansLaRoue_s} s) à ${ecartMax.toFixed(2)} m au plus de 0,5 m`);
   verdict('la lecture dit la roue qu\'il tient et l\'effort qu\'il y met', /^Je tiens la roue de coureur-2/.test(lu), `« ${lu} » ; effort : « ${puissance} »`);
   await page.context().close();
+}
+
+console.log('\n16. Sillage visible et relais (UF 4.5)');
+{
+  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=20&forme=0&sillage=60');
+  // dans la roue (de 120 à 150 s, « coureur » est derrière l'autre, dans son axe)
+  await simuler(page, 140);
+  await page.waitForTimeout(150);
+  const pixels = () => page.evaluate(() => { const cv = document.querySelector('canvas.cv-banc-scene'); return Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data); });
+  const avec = await pixels();
+  const l = await page.evaluate(() => window.__banc.lecture());
+  const e = await etat(page);
+  if (captures) await page.screenshot({ path: 'docs/captures/uf-4-5-sillage.png', fullPage: true });
+  await regler(page, { sillage_pourcent: 0 });
+  await page.waitForTimeout(150);
+  const sans = await pixels();
+  await regler(page, { sillage_pourcent: 100 });
+  await page.waitForTimeout(150);
+  const plein = await pixels();
+  // un pixel du sillage : plus bleu qu'à curseur nul (le bleu monte plus que le rouge)
+  const bleuis = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if ((a[i + 2] - a[i]) - (b[i + 2] - b[i]) > 12) n++; return n; };
+  const n60 = bleuis(avec, sans), n100 = bleuis(plein, sans);
+  verdict('curseur à 60 % : le sillage est dessiné derrière les coureurs ; à 0, plus rien ; à 100 %, plus marqué', n60 > 2000 && n100 > n60,
+    `${n60} pixels bleuis à 60 %, ${n100} à 100 % (par rapport au curseur à 0)`);
+  const abriSuiveur = e.coureurs[0].abri_ratio;
+  const chacun = l['Abri de chacun'];
+  verdict('l\'abri de chacun est lu tel que la physique le compte', chacun.includes(`coureur : ${Math.round(abriSuiveur * 100)} %`) && /coureur-2 : au vent/.test(chacun) && abriSuiveur > 0.3,
+    `« ${chacun} » (physique : ${(abriSuiveur * 100).toFixed(1)} %)`);
+  await page.context().close();
+
+  // le relais : 10 min sur le plat, à deux
+  const p2 = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=20&forme=0&sillage=60');
+  let meneur = null, changements = 0, chevauche = 0, signes = 0, capture = false, ecarte = null;
+  const textes = new Set();
+  for (let t = 0; t < (rapide ? 300 : 600); t += 1) {
+    await simuler(p2, 1);
+    const x = await etat(p2);
+    const [a, b] = x.coureurs;
+    const m = a.s_m > b.s_m ? a.id : b.id;
+    if (meneur !== null && m !== meneur && t > 10) changements++;
+    meneur = m;
+    if (t > 2 && Math.abs(a.s_m - b.s_m) < 1.75 && Math.abs(a.d_m - b.d_m) < 0.6) chevauche++;
+    const r = (await p2.evaluate(() => window.__banc.lecture()))['Relais'];
+    if (/fait signe|fait mon tour/.test(r)) signes++;
+    textes.add(r.replace(/ \(jambes.*$/, ''));
+    // la capture : quand le meneur s'est écarté et que l'autre arrive à sa hauteur
+    if (ecarte === null && /fait mon tour/i.test(r)) ecarte = t;
+    if (!capture && ecarte !== null && t >= ecarte + 4 && captures) { await p2.waitForTimeout(150); await p2.screenshot({ path: 'docs/captures/uf-4-5-relais.png', fullPage: true }); capture = true; }
+  }
+  verdict('ils se relaient : le meneur change plusieurs fois, sans qu\'ils se rentrent dedans', changements >= (rapide ? 4 : 8) && chevauche === 0,
+    `${changements} changements de meneur en ${rapide ? 5 : 10} min ; ${chevauche} s à se chevaucher`);
+  verdict('la lecture « Relais » dit qui cède et pourquoi (jambes chargées, signe de passer)', signes > 5 && [...textes].some((x) => /fait mon tour/i.test(x)) && [...textes].some((x) => /signe de passer/.test(x)),
+    `${signes} s avec un signe ; textes vus : ${[...textes].slice(0, 6).map((x) => `« ${x} »`).join(' ; ')}`);
+  await p2.context().close();
 }
 
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
-  DIRECTIONS_VENT, ECART_MAX_M, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, ECART_MAX_M, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
@@ -129,8 +129,20 @@ describe('banc d’essai : réglages de l’essai', () => {
     expect(departsDuBanc(normaliser({ coureurs: 2, ecartSecond_m: -40, formeSecond_pourcent: 5 }))).toEqual([{ s_m: 40, d_m: -1 }, { s_m: 0, d_m: 1, forme_ratio: 0.05 }]);
   });
 
+  it('UF 4.5 : le curseur du sillage (%, par pas de 10, de 0 à 100) ; aller-retour par l’adresse ; à 0 (par défaut), l’adresse ne change pas', () => {
+    expect(REGLAGES_DEFAUT.sillage_pourcent).toBe(0);
+    expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/sillage=/);
+    const r = normaliser({ coureurs: 2, sillage_pourcent: 60 });
+    expect(ecrireReglages(r)).toMatch(/&sillage=60$/);
+    expect(lireReglages(ecrireReglages(r))).toEqual(r);
+    expect(normaliser({ sillage_pourcent: 64 }).sillage_pourcent).toBe(60);
+    expect(normaliser({ sillage_pourcent: 250 }).sillage_pourcent).toBe(SILLAGE_MAX_POURCENT);
+    expect(normaliser({ sillage_pourcent: -5 }).sillage_pourcent).toBe(0);
+    expect(lireReglages('#banc?type=plaine&sillage=30').sillage_pourcent).toBe(30);
+  });
+
   it('chantier 3 bis : le coureur est autonome, il n’y a plus de réglage de puissance, de ligne ni d’effort ; les anciennes adresses restent lisibles', () => {
-    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent'].sort());
+    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent'].sort());
     expect(lireReglages('#banc?type=montagne&p=400&l=course&g=main&k=16')).toEqual({ ...REGLAGES_DEFAUT, type: 'montagne', multiplicateur: 16 });
     expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/[?&](p|l|g)=/);
   });

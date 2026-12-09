@@ -31,6 +31,8 @@ export interface CoureurReel {
   readonly arrivee_s: number | null;
   /** Part de la traînée de l'air évitée au dernier pas grâce au sillage des coureurs devant (UF 4.3) : 0 = plein vent. Pour les diagnostics ; le coureur ne la lit pas. */
   readonly abri_ratio: number;
+  /** Le signe qu'il fait au dernier pas (UF 4.5 : il cède le relais) ; un geste, que les autres voient. */
+  readonly signeDePasser: boolean;
   // — cachés —
   readonly masse_kg: number;
   /** Puissance maximale de sprint : la physique ne délivre jamais plus. */

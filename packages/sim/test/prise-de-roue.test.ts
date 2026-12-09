@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Croyances, CroyanceAutre, Observation, RoueTenue, Volontes } from '../src/contrats/index.ts';
 import { agir, vitesseDeTenue_m_s } from '../src/esprit/agir/agir.ts';
+import { interpreter } from '../src/esprit/interpreter/interpreter.ts';
 import { ROUE } from '../src/esprit/parametres.ts';
 import { aPasser, choisirRoue, cotePassage } from '../src/esprit/vouloir/roue.ts';
 import { observer, type DepartCoureur } from '../src/monde/index.ts';
@@ -21,15 +22,23 @@ const croyancesDeBase = ((): Croyances => {
 })();
 const avecAutres = (autres: CroyanceAutre[]): Croyances => ({ ...croyancesDeBase, autres });
 const autre = (ecartRoues_m: number, vitesse_m_s: number, ecartLateral_m = 0, id = 'x'): CroyanceAutre =>
-  ({ id, ecartDevant_m: ecartRoues_m + VELO, ecartLateral_m, vitesse_m_s, acceleration_m_s2: 0, fatigueEstimee_ratio: 0 });
+  ({ id, ecartDevant_m: ecartRoues_m + VELO, ecartLateral_m, vitesse_m_s, acceleration_m_s2: 0, signeDePasser: false, fatigueEstimee_ratio: 0 });
 
 interface Releve { t: number; roues: number; lateral: number; vSuiveur: number; vMeneur: number; pSuiveur: number; pMeneur: number; roue: RoueTenue | null; commande_w: number; abri: number }
+/** Des coureurs qui ne se relaient pas (UF 4.5) : leurs jambes ne chargent jamais ; le reste de leur esprit est le vrai. Pour voir tenir une roue longtemps. */
+const SANS_RELAIS: typeof DEPENDANCES = {
+  ...DEPENDANCES,
+  interpreter: (percu, memoire) => {
+    const r = interpreter(percu, memoire);
+    return { ...r, sortie: { ...r.sortie, soi: { ...r.sortie.soi, chargeJambes_ratio: 0 } } };
+  },
+};
 /** Fait courir une partie ; relève, pour le premier coureur (le suiveur) et le second (le meneur), l'écart entre roues, les vitesses et les puissances. */
-function courir(graine: number, parcours: { type: 'plaine' | 'vallonne' | 'montagne'; longueur_m: number }, departs: DepartCoureur[], duree_s: number): Releve[] {
+function courir(graine: number, parcours: { type: 'plaine' | 'vallonne' | 'montagne'; longueur_m: number }, departs: DepartCoureur[], duree_s: number, relais = true): Releve[] {
   let p: Partie = creerPartie(graine, parcours, {}, departs);
   const out: Releve[] = [];
   for (let k = 0; k * 0.25 < duree_s; k++) {
-    const r = pas(p, DEPENDANCES); p = r.partie;
+    const r = pas(p, relais ? DEPENDANCES : SANS_RELAIS); p = r.partie;
     const [a, b] = p.monde.coureurs;
     if (!a || !b || a.arrivee_s !== null || b.arrivee_s !== null) break;
     const t = r.traces.find((x) => x.coureurId === a.id);
@@ -129,7 +138,7 @@ describe('UF 4.4 — comment il la tient (Agir)', () => {
   it('effort borné : jamais plus que ce que la manœuvre lui accorde ; trop près dans une descente, il freine', () => {
     const vol = (r: RoueTenue): Volontes => {
       const base = { niveau: 'manoeuvre' as const, evalueeA_s: 0, but: 'tenir_la_roue', raisons: [], visees: [], cadre: [], echeance_s: null, declencheurs: [], impossibilite: null };
-      return { etage: 'volontes', instant_s: 0, objectif: base, intention: base, manoeuvre: { ...base, visees: [{ grandeur: 'puissanceVisee_w', valeur: 123 }] }, plan: null, roue: r };
+      return { etage: 'volontes', instant_s: 0, objectif: base, intention: base, manoeuvre: { ...base, visees: [{ grandeur: 'puissanceVisee_w', valeur: 123 }] }, plan: null, roue: r, relais: null };
     };
     const loin = agir(vol(roue(20, { puissanceMax_w: 250 })), memoireInitiale().agir).sortie;
     expect(loin.puissanceVisee_w).toBe(250);
@@ -146,7 +155,7 @@ describe('UF 4.4 — comment il la tient (Agir)', () => {
 describe('UF 4.4 — il revient sur un autre et reste dans sa roue', () => {
   it('parti 20 m derrière un coureur de même forme, sur le plat : il revient sans le passer, se cale à 0,5 m sans osciller, et y reste à moindre puissance ; le meneur ne change pas', () => {
     const departs: DepartCoureur[] = [{ s_m: 580, d_m: -1 }, { s_m: 600, d_m: 1 }];
-    const r = courir(3, PLAINE, departs, 600);
+    const r = courir(3, PLAINE, departs, 600, false); // sans relais (UF 4.5) : il reste dans la roue
     const arrive = r.findIndex((x) => Math.abs(x.roues - 0.5) < 0.05);
     expect(r[arrive]?.t ?? Infinity).toBeLessThan(120);
     expect(Math.min(...r.map((x) => x.roues))).toBeGreaterThan(0.4); // pas de dépassement de l'écart voulu
@@ -162,12 +171,12 @@ describe('UF 4.4 — il revient sur un autre et reste dans sa roue', () => {
     expect(moyenne(apres.map((x) => x.pSuiveur))).toBeLessThan(0.75 * moyenne(apres.map((x) => x.pMeneur)));
     expect(apres.every((x) => x.roue?.id === 'coureur-2')).toBe(true);
     // le meneur roule exactement comme s'il était seul (l'autre, plus faible, part 600 m derrière : il ne le voit jamais)
-    const seul = courir(3, PLAINE, [{ s_m: 0, d_m: -1, forme_ratio: -0.2 }, { s_m: 600, d_m: 1 }], 600);
+    const seul = courir(3, PLAINE, [{ s_m: 0, d_m: -1, forme_ratio: -0.2 }, { s_m: 600, d_m: 1 }], 600, false);
     expect(seul.map((x) => [x.vMeneur, x.pMeneur])).toEqual(r.map((x) => [x.vMeneur, x.pMeneur]));
   }, 60_000);
 
   it('un plus fort qui revient de loin (80 m) prend la roue à portée et s’y cale sans arriver trop vite ni la passer ; il revient à 1,5 m/s de plus au plus', () => {
-    const r = courir(5, PLAINE, [{ s_m: 0, d_m: -1, forme_ratio: 0.1 }, { s_m: 80, d_m: 1 }], 900);
+    const r = courir(5, PLAINE, [{ s_m: 0, d_m: -1, forme_ratio: 0.1 }, { s_m: 80, d_m: 1 }], 900, false);
     const prise = r.findIndex((x) => x.roue !== null && x.t > 30);
     expect(r[prise]?.roues ?? 0).toBeLessThanOrEqual(30);
     expect(r[prise]?.roues ?? 0).toBeGreaterThan(20);
