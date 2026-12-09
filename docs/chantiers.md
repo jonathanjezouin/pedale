@@ -825,15 +825,15 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 | UF | Contenu |
 |---|---|
-| **4.1 Le coureur dessiné** *(réalisée, 0.4.1)* | Silhouette en mètres, tenues, postures, marqueur en vue éloignée ; avec un seul coureur |
-| **4.2 Deux coureurs dans le monde** | Moteur, banc d'essai et Observation à N coureurs ; chacun perçoit les autres par l'Observation (position, vitesse), jamais par le monde ; pas encore d'aspiration |
+| **4.1 Le coureur dessiné** *(validée, 0.4.1)* | Silhouette en mètres, tenues, postures, marqueur en vue éloignée ; avec un seul coureur |
+| **4.2 Deux coureurs dans le monde** *(réalisée, 0.4.2)* | Moteur, banc d'essai et Observation à N coureurs ; chacun perçoit les autres par l'Observation (position, vitesse), jamais par le monde ; pas encore d'aspiration |
 | **4.3 L'aspiration dans la physique** | Modèle en cloche de l'archive (distance entre roues, décalage latéral, portée de 14 m ; 38 % à 0,5 m ; cumul multiplicatif, plafond 48 %) ; tests de la loi, de la portée, « le meneur seul garde sa puissance » |
 | **4.4 La prise de roue** | Vouloir choisit la roue à suivre, Agir la tient (écart visé 0,5 m, effort borné pour revenir) ; revenir sans oscillation ni dépassement brutal, rester dans la roue à moindre puissance |
 | **4.5 Sillage visible et relais** | Curseur d'aspiration, « abri x % » par coureur ; relais à deux dans une forme minimale (le meneur se décale quand il fatigue) ; jalon de fin de chantier |
 
 Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chantier 5).
 
-### UF 4.1 — Le coureur dessiné  *(réalisée : `apps/jeu/src/coureurs/` (`silhouette.ts`, `posture.ts`, `dessin.ts`), `banc/affichage.ts` (cap du vélo), zoom de la scène dans le banc, `test/coureur-dessine.test.ts` (10 tests), section 12 de `tools/mesure-banc.mjs` ; version 0.4.1 ; validation du propriétaire en attente)*
+### UF 4.1 — Le coureur dessiné  *(réalisée : `apps/jeu/src/coureurs/` (`silhouette.ts`, `posture.ts`, `dessin.ts`), `banc/affichage.ts` (cap du vélo), zoom de la scène dans le banc, `test/coureur-dessine.test.ts` (10 tests), section 12 de `tools/mesure-banc.mjs` ; version 0.4.1 ; validée par le propriétaire)*
 
 **Pourquoi d'abord.** Jusqu'ici le coureur est un triangle de 9 px (`apps/jeu/src/defilement/rendu.ts`), sans rapport avec sa taille réelle. L'aspiration se joue sur la distance entre roues, à quelques dizaines de centimètres près : avec deux triangles, ni le critère [visuel] du sillage ni le critère [valid] « deux coureurs se relaient de façon crédible » ne peuvent être jugés à l'œil, et il faut distinguer les deux coureurs. Au chantier 5, l'absence de chevauchement ne se juge qu'avec les vraies dimensions. Cette UF se fait avec un seul coureur, dans le banc d'essai actuel.
 
@@ -871,6 +871,36 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 **Limites connues.** Le cap tiré de deux pas suffit pour un coureur qui change lentement de ligne, il donne un léger zigzag si la ligne oscille (à revoir à l'UF 4.4, prise de roue). Au zoom normal du banc on voit le marqueur, pas la silhouette : pour juger la taille, passer en ×2 ou plus.
 
 **[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », zoom ×4 (ou ×8), temps ×1 : regarder le coureur rouler en plat, en montée et en descente, puis la fin d'une étape. Critère : « il est crédible, à la bonne taille par rapport à la route et au décor ».
+
+### UF 4.2 — Deux coureurs dans le monde  *(réalisée : `monde/depart.ts` (`DepartCoureur`), arrivée dans `monde/physique.ts`, `moteur/pas.ts`, `monde/observation.ts`, forme connue dans `esprit/interpreter/interpreter.ts`, option `coureurs` de la façade, banc à deux coureurs (`banc/reglages.ts`, `banc/vue.ts`), `test/deux-coureurs.test.ts` (10 tests), section 13 de `tools/mesure-banc.mjs` ; version 0.4.2 ; validation du propriétaire en attente)*
+
+**Contenu.** Le moteur, la façade et le banc d'essai font courir N coureurs ; chacun perçoit les autres par l'Observation (position relative, vitesse), jamais par le monde. Pas encore d'aspiration ni de contact : deux coureurs qui se rejoignent se traversent.
+
+**Critères**
+- [auto] Chaque coureur part à sa place (abscisse, décalage) avec sa forme ; départs invalides refusés.
+- [auto] Chacun voit les autres à leur position relative exacte et à leur vitesse, de façon symétrique, jusqu'à 150 m devant et derrière ; ses croyances sur les autres viennent du Perçu (une Observation faussée est crue telle quelle).
+- [auto] Sans aspiration, un coureur roule exactement comme s'il était seul, que l'autre soit devant ou derrière.
+- [auto] Arrivée : instant interpolé dans le pas ; un coureur arrivé ne court plus, ne décide plus, et n'est plus vu.
+- [auto] Le coureur seul ne change pas (non-régression sur 60 routes).
+- [auto, navigateur] Banc à deux coureurs : les deux dessinés ; la lecture dit ce que le premier croit de l'autre ; un second plus faible est rattrapé, dépassé, puis perdu de vue.
+- [valid] Dans le banc, à deux, je vois deux coureurs rouler ensemble et l'un rattraper l'autre de façon crédible (sans abri pour l'instant).
+
+**Réalisé (version 0.4.2).**
+- **Départs** (`DepartCoureur` : identifiant, abscisse, décalage, forme) : `creerMonde`, `creerPartie` et l'option `coureurs` de `creerSimulation` acceptent un nombre de coureurs identiques (comme en 3b.5) ou le départ de chacun. Identifiants uniques, départ sur l'étape et sur la chaussée (0,5 m du bord au moins), forme bornée à ±20 %.
+- **Forme** : +5 % = seuil, explosion, fond et puissance de sprint multipliés par 1,05, même masse. Le coureur **connaît sa forme** (trait propre posé par le moteur dans sa mémoire, comme ses erreurs d'estimation) : son seuil cru, son fond et son explosion crus s'y rapportent, puis son appréciation les déforme comme avant.
+- **Perception mutuelle** : l'Observation portait déjà les coureurs visibles (écart le long de la route et sur le côté, de milieu de vélo à milieu de vélo, et vitesse, jusqu'à 150 m) ; Percevoir les transmet sans bruit, Interpréter en fait ses croyances sur les autres (`autres`). Nouveau : une raison lisible dans la trace (« Je vois un coureur, 23 m devant moi, à 33 km/h. » ou « Je ne vois aucun autre coureur. »). Il ne s'en sert pas encore pour décider.
+- **Arrivée** : le monde note l'instant où chacun franchit la ligne (`arrivee_s`, interpolé dans le pas). Un coureur arrivé ne court plus : il reste arrêté où il a franchi la ligne, n'observe ni ne décide plus (aucune trace), et les autres ne le voient plus. Avant, le coureur continuait après la ligne ; le banc s'arrêtait de lui-même, ce qui n'est plus possible quand l'un arrive avant l'autre. Trois tests du fond (6 à 12 h de roulage sur une route de 100 km) et celui de la mémoire de la trace (100 000 pas) roulaient au-delà de l'arrivée : la route fictive du premier n'a plus d'arrivée, le second court 250 km avec un pilote à 120 W. Ce qu'ils vérifient est inchangé.
+- **Banc d'essai** : « Coureurs » (seul ou deux), « Second : écart (m) » (−200 à +200 : où il part par rapport au premier ; celui de derrière part de la ligne) et « Second : forme (%) » (−10 à +10) ; adresse `n=2&ecart=30&forme=-10`. Le premier, à droite de l'axe au départ, est celui que l'on suit (caméra, courbes, lecture) ; le second part à gauche. Les deux sont dessinés, interpolés et dans leur posture. Lecture « L'autre coureur » : ce que le premier croit de lui (« 23 m devant, 0,3 m sur sa gauche, à 32,5 km/h »), puis le vrai entre parenthèses ; « hors de vue » au-delà de 150 m. L'essai s'arrête quand le premier arrive ; le statut dit où en est l'autre.
+
+**Chiffres.**
+- [auto] `npm test` : 484 tests (10 nouveaux dans `deux-coureurs.test.ts`, 1 dans `banc.test.ts`). Un coureur avec un autre juste devant lui (plus faible, qu'il traverse) ou un plus fort qui revient de derrière : position, décalage et puissance identiques au coureur seul à chaque pas, sur 2 400 pas. Un coureur à +8 % arrive plus de 1 % plus tôt sur 20 km vallonnés ; même graine, même course.
+- [auto] `tools/verifier-coureur.mjs --rapide` (60 routes) : 7 critères sur 7, temps total identique à la version 0.4.1 (0,000 %).
+- [auto, navigateur] `tools/mesure-banc.mjs` : section 13 (4 critères) ; sur le plat, un second à −10 % pousse 243 W au lieu de 270 et roule 1,4 km/h moins vite : parti 30 m devant, il est rattrapé et dépassé en 150 s environ, puis perdu de vue au-delà de 150 m. Correction en passant : les adresses des sections 12 et 13 demandaient le type « plat » au lieu de « plaine » (lu comme vallonné) ; le critère d'échelle de l'UF 4.1 est mesuré en DPR 2 (au zoom ×2 en DPR 1, le maillot ne fait que 14 pixels et l'anticrénelage fausse le rapport : 5,07 au lieu de 4 ; en DPR 2, 4,5 et 4,2).
+- [visuel] `docs/captures/uf-4-2-depassement.png` (plaine, zoom ×4 : le premier, en rouge, passe le second, plus faible, en violet ; chacun sur sa ligne).
+
+**Limites connues.** Les coureurs se traversent (contacts et placement au chantier 5) ; ils se voient mais ne réagissent pas encore l'un à l'autre (prise de roue à l'UF 4.4) ; les écarts vus sont de milieu de vélo à milieu de vélo, l'écart entre roues s'en déduira à l'UF 4.3 (longueur du vélo : 1,75 m).
+
+**[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », Coureurs : 2, écart 30 m, forme du second −10 %, plaine, zoom ×2, temps ×4 : regarder le premier rattraper le second, le traverser et s'éloigner ; la lecture « L'autre coureur » dit ce qu'il voit. Critère : « deux coureurs roulent ensemble et l'un rattrape l'autre de façon crédible (sans abri pour l'instant) ».
 
 ## 9. Chantier 5 — Le groupe
 
@@ -944,3 +974,5 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 | 2026-12-07 | UF 3b.5 | Plan refait en 0,31 ms en moyenne, 4,7 ms au plus hors premier plan (11,7 et 156 ms avant) ; pas du coureur 9 fois moins cher ; 20 coureurs : un plan par pas au plus après le départ ; 463 tests deux fois de suite ; non-régression à 0,012 % sur 9 étapes | Écarts assumés : premier plan à froid (50 à 80 ms, une fois) ; temps prévu jusqu'à 1,7 % d'écart (autre prix du fond dans la même tolérance) ; navigateur 25 sur 27 (images manquées par le navigateur sans écran, près des seuils) ; version 0.3.17 |
 | 2026-12-09 | Chantier 3 bis | Jalon validé par le propriétaire ; chantier 3 bis terminé | Découpage du chantier 4 validé (UF 4.1 à 4.5, relais minimal au 4.5, vent de côté au chantier 5) ; version 0.4.0 |
 | 2026-12-09 | UF 4.1 | Critères [auto] passés : 473 tests, 36 critères sur 36 en navigateur ; 50 coureurs dessinés en 0,8 ms par image en moyenne ; captures dans `docs/captures/` | Dessin vectoriel direct (chemins en cache), pas d'images pré-dessinées ; silhouette à partir de 8 px/m, marqueur en dessous ; zoom de la scène dans le banc ; jambes purement visuelles ; version 0.4.1 ; validation du propriétaire en attente |
+| 2026-12-09 | UF 4.1 | Validée par le propriétaire | — |
+| 2026-12-09 | UF 4.2 | Critères [auto] passés : 484 tests, non-régression à 0,000 % sur 60 routes, 4 critères à deux coureurs en navigateur ; captures | Forme de chaque coureur (connue de lui) ; un coureur arrivé ne court plus (4 tests qui roulaient au-delà de l'arrivée adaptés) ; ils se traversent (pas de contact avant le chantier 5) ; version 0.4.2 ; validation du propriétaire en attente |

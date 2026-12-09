@@ -1,5 +1,6 @@
 export type { CoureurReel, EtatMonde } from './etat.ts';
-export { creerMonde } from './depart.ts';
+export { creerMonde, departsComplets, idParDefaut, FORME_MAX_RATIO } from './depart.ts';
+export type { DepartCoureur } from './depart.ts';
 export { reconnaitreProfil } from './reconnaissance.ts';
 export { observer } from './observation.ts';
 export { appliquerPhysique } from './physique.ts';

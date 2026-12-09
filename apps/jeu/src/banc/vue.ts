@@ -13,7 +13,7 @@ import {
 import { capDuVelo, positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
-  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, VENT_MAX_KMH, ZOOMS, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, ECART_MAX_M, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, NOMBRES_COUREURS, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
   type CleDirection, type ReglagesBanc, type ReglagesPartiels,
 } from './reglages.ts';
 import { Serie, type Echantillon } from './serie.ts';
@@ -37,7 +37,11 @@ export interface EtatBanc {
   readonly pointsSerie: number; readonly pasSerie_s: number; readonly capaciteSerie: number;
   readonly enPause: boolean; readonly arrive: boolean; readonly visible: boolean;
   readonly reglages: ReglagesBanc;
+  /** Tous les coureurs de l'essai (UF 4.2), le premier étant celui que l'on suit. */
+  readonly coureurs: readonly { readonly id: string; readonly s_m: number; readonly d_m: number; readonly vitesse_m_s: number; readonly arrivee_s: number | null }[];
 }
+
+const ecartLisible = (x_m: number): string => (Math.abs(x_m) < 0.5 ? 'à sa hauteur' : `${Math.round(Math.abs(x_m))} m ${x_m > 0 ? 'devant' : 'derrière'}`);
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, classe?: string, texte?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -61,8 +65,17 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const inVent = el('input'); inVent.type = 'number'; inVent.min = '0'; inVent.max = String(VENT_MAX_KMH); inVent.step = '5';
   const selDirection = el('select'); selDirection.title = 'D\'où vient le vent, sur la carte (nord en haut)';
   for (const d of DIRECTIONS_VENT) selDirection.append(new Option(d.nom, d.cle));
+  const selCoureurs = el('select'); selCoureurs.title = 'Le premier est celui que l\'on suit (caméra, courbes, lecture)';
+  for (const n of NOMBRES_COUREURS) selCoureurs.append(new Option(n === 1 ? 'Seul' : `${n} coureurs`, String(n)));
+  const inEcart = el('input'); inEcart.type = 'number'; inEcart.min = String(-ECART_MAX_M); inEcart.max = String(ECART_MAX_M); inEcart.step = '5';
+  inEcart.title = 'Où part le second par rapport au premier (m) : positif devant, négatif derrière';
+  const inForme = el('input'); inForme.type = 'number'; inForme.min = String(-FORME_SECOND_MAX_POURCENT); inForme.max = String(FORME_SECOND_MAX_POURCENT); inForme.step = '1';
+  inForme.title = 'Forme du second, par rapport au premier (%) : seuil, explosion, fond et sprint';
+  const majChampsSecond = (): void => { const seul = selCoureurs.value === '1'; inEcart.disabled = seul; inForme.disabled = seul; };
+  selCoureurs.addEventListener('change', majChampsSecond);
   const bNouvel = el('button', undefined, 'Nouvel essai'); bNouvel.type = 'submit'; bNouvel.title = 'Repart du départ avec ces réglages (Entrée)';
-  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection), bNouvel);
+  form.append(champ('Type', selType), champ('Longueur (km)', inKm), champ('Graine', inGraine), champ('Vent (km/h)', inVent), champ('Vent venant du', selDirection),
+    champ('Coureurs', selCoureurs), champ('Second : écart (m)', inEcart), champ('Second : forme (%)', inForme), bNouvel);
 
   // — le temps —
   const pilotage = el('div', 'banc-pilotage');
@@ -78,7 +91,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -100,12 +113,13 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let rendu: Rendu | null = null;
   const serie = new Serie();
   let dernierInst: Instantane | null = null;
-  /** Position avant le dernier pas de simulation : sert à interpoler l'affichage (voir `affichage.ts`). */
-  let sPrecedent = 0;
-  let dPrecedent = 0;
-  /** Ce que l'affichage retient d'une image à l'autre : la posture (hystérésis) et l'angle des jambes (figé aux grands multiplicateurs). */
+  /** Position et décalage de chaque coureur avant le dernier pas de simulation (par rang dans l'instantané ; le premier est celui que l'on suit) : servent à interpoler l'affichage (voir `affichage.ts`). */
+  let sPrecedents: number[] = [];
+  let dPrecedents: number[] = [];
+  /** Ce que l'affichage retient d'une image à l'autre, pour chaque coureur : la posture (hystérésis) et l'angle des jambes (figé aux grands multiplicateurs). */
+  let posturesAffichees: (Posture | undefined)[] = [];
+  let phasesAffichees: number[] = [];
   let postureAffichee: Posture | undefined;
-  let phaseAffichee = 0;
   /** Coureurs ajoutés pour mesurer le coût du dessin (aucun hors mesure) : copies du coureur, placées derrière lui en file de trois. */
   let figurants = 0;
   let derniereInfo: InfoImage | null = null;
@@ -147,10 +161,12 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     reglages = r;
     selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
     selTemps.value = String(r.multiplicateur); selZoom.value = String(r.zoom);
-    postureAffichee = undefined; phaseAffichee = 0;
+    selCoureurs.value = String(r.coureurs); inEcart.value = String(r.ecartSecond_m); inForme.value = String(r.formeSecond_pourcent); majChampsSecond();
+    postureAffichee = undefined; posturesAffichees = []; phasesAffichees = [];
     sim = creerSimulation(r.graine, {
       capaciteJournal_n: 50,
       parcours: { type: r.type, longueur_m: r.km * 1000, vent: { vitesse_m_s: r.ventKmh / 3.6, provenance_rad: provenanceRad(r.direction) } },
+      coureurs: departsDuBanc(r),
     });
     const etape = sim.etape;
     chemin = []; dernierS_chemin = -1e9;
@@ -161,8 +177,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     arrive = false; enPause = false; accumule_s = 0; dernierT = null; derniereLecture = 0;
     bPause.textContent = 'Pause'; bPause.disabled = false; statut.textContent = '';
     dernierInst = instantane();
-    sPrecedent = dernierInst.coureurs[0]?.s_m ?? 0;
-    dPrecedent = dernierInst.coureurs[0]?.d_m ?? 0;
+    sPrecedents = dernierInst.coureurs.map((c) => c.s_m); dPrecedents = dernierInst.coureurs.map((c) => c.d_m);
     serie.ajouter(echantillon(dernierInst), true);
     graphiques.definir({ serie, longueur_m: etape.longueur_m, profil: { s_m: ech.s_m, altitude_m: ech.altitude_m } });
     rendu = new Rendu(cvScene, etape, {
@@ -185,6 +200,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     return normaliser({
       type: selType.value as ReglagesBanc['type'], km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value),
       direction: selDirection.value as CleDirection, multiplicateur: Number(selTemps.value), zoom: Number(selZoom.value),
+      coureurs: Number(selCoureurs.value), ecartSecond_m: Number(inEcart.value), formeSecond_pourcent: Number(inForme.value),
     });
   }
 
@@ -226,22 +242,21 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     for (let k = 0; k < n; k++) {
       // Budget de temps : on regarde l'horloge tous les 16 pas ; si on l'a dépassé, on s'arrête là et le temps simulé restant est abandonné.
       if (k % 16 === 15 && performance.now() - debut_ms > budget_ms) { budgetAtteint = true; accumule_s = 0; break; }
-      sPrecedent = dernierInst?.coureurs[0]?.s_m ?? 0;
-      dPrecedent = dernierInst?.coureurs[0]?.d_m ?? 0;
+      if (dernierInst) { sPrecedents = dernierInst.coureurs.map((c) => c.s_m); dPrecedents = dernierInst.coureurs.map((c) => c.d_m); }
       sim.avancer(1);
       pasDerniereImage++;
       const i = instantane();
       dernierInst = i;
       // Garde : une valeur non finie ne doit jamais atteindre le dessin (une position infinie ou indéfinie peut faire boucler le rendu).
       const c0 = i.coureurs[0];
-      if (!c0 || !Number.isFinite(c0.s_m + c0.vitesse_m_s + c0.d_m)) { echecSimulation(i); return; }
+      if (!c0 || !i.coureurs.every((c) => Number.isFinite(c.s_m + c.vitesse_m_s + c.d_m))) { echecSimulation(i); return; }
       if (c0.s_m - dernierS_chemin >= PAS_CHEMIN_M || c0.s_m < dernierS_chemin) {
         const q = sim.etape.versMonde(c0.s_m, c0.d_m);
         chemin.push({ x: q.x_m, y: q.y_m, s: c0.s_m }); dernierS_chemin = c0.s_m;
         while (chemin.length > 0 && c0.s_m - (chemin[0] as { s: number }).s > LONGUEUR_CHEMIN_M) chemin.shift();
       }
       if (i.instant_s - (serie.dernier?.t_s ?? -Infinity) >= serie.pasCourant_s - 1e-9) serie.ajouter(echantillon(i));
-      if ((i.coureurs[0]?.s_m ?? 0) >= longueur) { terminer(); break; }
+      if ((i.coureurs[0]?.arrivee_s ?? null) !== null || (i.coureurs[0]?.s_m ?? 0) >= longueur) { terminer(); break; }
     }
     graphiques.marquerSale();
   }
@@ -259,9 +274,27 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     bPause.textContent = 'Arrivée'; bPause.disabled = true;
     const c = i.coureurs[0];
     statut.textContent = c
-      ? `Arrivée en ${duree(i.instant_s)} (moyenne ${kmh((c.s_m) / Math.max(1, i.instant_s))}), travail ${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ, fond restant ${pourcent(c.fond_ratio)}, explosion ${pourcent(c.explosion_ratio)}.`
+      ? `Arrivée en ${duree(c.arrivee_s ?? i.instant_s)} (moyenne ${kmh(Math.min(c.s_m, sim?.etape.longueur_m ?? c.s_m) / Math.max(1, c.arrivee_s ?? i.instant_s))}), travail ${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ, fond restant ${pourcent(c.fond_ratio)}, explosion ${pourcent(c.explosion_ratio)}.`
       : '';
+    const autre = i.coureurs[1];
+    if (c && autre) {
+      statut.textContent += autre.arrivee_s !== null
+        ? ` L'autre coureur est arrivé ${autre.arrivee_s < (c.arrivee_s ?? i.instant_s) ? 'avant' : 'après'} lui, en ${duree(autre.arrivee_s)}.`
+        : ` L'autre coureur est à ${distance(Math.max(0, (sim?.etape.longueur_m ?? 0) - autre.s_m))} de l'arrivée.`;
+    }
     majLecture(true);
+  }
+
+  /** Ce que le coureur suivi croit de l'autre (ses croyances, donc ce qu'il perçoit), et l'écart vrai entre parenthèses (UF 4.2). */
+  function autreLisible(i: Instantane, croyances: unknown): string {
+    const autre = i.coureurs[1], moi = i.coureurs[0];
+    if (!autre || !moi) return 'aucun (essai en solitaire)';
+    const vrai = autre.arrivee_s !== null ? 'arrivé' : `vrai : ${ecartLisible(autre.s_m - moi.s_m)}`;
+    const c = croyances as { etage?: string; autres?: readonly { id: string; ecartDevant_m: number; ecartLateral_m: number; vitesse_m_s: number }[] } | undefined;
+    const vu = c?.etage === 'croyances' ? c.autres?.find((x) => x.id === autre.id) : undefined;
+    if (!vu) return `hors de vue (${vrai})`;
+    const cote = Math.abs(vu.ecartLateral_m) < 0.2 ? 'dans son axe' : `${Math.abs(vu.ecartLateral_m).toFixed(1).replace('.', ',')} m sur sa ${vu.ecartLateral_m > 0 ? 'gauche' : 'droite'}`;
+    return `${ecartLisible(vu.ecartDevant_m)}, ${cote}, à ${kmh(vu.vitesse_m_s)} (${vrai})`;
   }
 
   function majLecture(force = false): void {
@@ -308,6 +341,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       poser('Plan d\'effort', 'Pas de plan : il ne lui reste rien à parcourir'); poser('Effort planifié ici', '–'); poser('Reste estimé', '–');
     }
     poser('Posture (dessin)', postureAffichee ? NOMS_POSTURE[postureAffichee] : '–');
+    poser('L\'autre coureur', autreLisible(i, t?.interpreter.produit));
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 
@@ -316,35 +350,41 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
    * Le coureur tel qu'on le dessine (UF 4.1) : position interpolée entre les deux derniers pas, cap du vélo, posture et jambes.
    * Tout est déduit de l'instantané et de la route ; rien n'est renvoyé à la simulation.
    */
-  function coureurAffiche(): CoureurADessiner | null {
-    const c = dernierInst?.coureurs[0];
+  function coureurAffiche(k: number): CoureurADessiner | null {
+    const c = dernierInst?.coureurs[k];
     if (!sim || !dernierInst || !c) return null;
-    const fige = enPause || arrive;
-    sAffichee = positionAffichee(sPrecedent, c.s_m, accumule_s, dernierInst.pas_s, fige);
-    const dAffichee = positionAffichee(dPrecedent, c.d_m, accumule_s, dernierInst.pas_s, fige);
-    const sLu = Math.min(Math.max(0, sAffichee), sim.etape.longueur_m);
+    const fige = enPause || arrive || c.arrivee_s !== null;
+    const sP = sPrecedents[k] ?? c.s_m, dP = dPrecedents[k] ?? c.d_m;
+    const sA = positionAffichee(sP, c.s_m, accumule_s, dernierInst.pas_s, fige);
+    const dA = positionAffichee(dP, c.d_m, accumule_s, dernierInst.pas_s, fige);
+    if (k === 0) sAffichee = sA;
+    const sLu = Math.min(Math.max(0, sA), sim.etape.longueur_m);
     const lieu = sim.etape.lire(sLu);
-    const q = sim.etape.versMonde(sLu, dAffichee);
-    postureAffichee = postureDe({ ...c, pente_ratio: lieu.pente_ratio }, postureAffichee);
-    if (reglages.multiplicateur <= MULTIPLICATEUR_MAX_PEDALAGE && !fige) phaseAffichee = phaseJambes(sAffichee);
+    const q = sim.etape.versMonde(sLu, dA);
+    const posture = postureDe({ ...c, pente_ratio: lieu.pente_ratio }, posturesAffichees[k]);
+    posturesAffichees[k] = posture;
+    if (reglages.multiplicateur <= MULTIPLICATEUR_MAX_PEDALAGE && !fige) phasesAffichees[k] = phaseJambes(sA);
     const a = apparenceDe(c.id);
     return {
-      x_m: q.x_m, y_m: q.y_m, cap_rad: capDuVelo(lieu.cap_rad, sPrecedent, c.s_m, dPrecedent, c.d_m),
-      posture: postureAffichee, phase_rad: phaseAffichee, tenue: a.tenue, peau: a.peau,
+      x_m: q.x_m, y_m: q.y_m, cap_rad: capDuVelo(lieu.cap_rad, sP, c.s_m, dP, c.d_m),
+      posture, phase_rad: phasesAffichees[k] ?? 0, tenue: a.tenue, peau: a.peau,
     };
   }
 
   function dessinerScene(): void {
     if (!rendu || !dernierInst || !sim) return;
-    const c = coureurAffiche();
+    const coureurs: CoureurADessiner[] = [];
+    // les autres d'abord, le coureur suivi par-dessus
+    for (let k = dernierInst.coureurs.length - 1; k >= 0; k--) { const d = coureurAffiche(k); if (d) coureurs.push(d); }
+    const c = coureurs[coureurs.length - 1] ?? null;
     dernierDessine = c;
-    const coureurs: CoureurADessiner[] = c ? [c] : [];
+    postureAffichee = posturesAffichees[0];
     if (c && figurants > 1) {
       const etape = sim.etape;
       for (let k = 1; k < figurants; k++) {
-        const s = Math.max(0, sAffichee - 2.2 * Math.ceil(k / 3)), d = c ? ((k % 3) - 1) * 1.2 : 0;
+        const s = Math.max(0, sAffichee - 2.2 * Math.ceil(k / 3)), d = ((k % 3) - 1) * 1.2;
         const q = etape.versMonde(s, d);
-        coureurs.push({ ...c, x_m: q.x_m, y_m: q.y_m, cap_rad: etape.lire(s).cap_rad, tenue: k % 8, peau: k % 4, phase_rad: c.phase_rad + k });
+        coureurs.unshift({ ...c, x_m: q.x_m, y_m: q.y_m, cap_rad: etape.lire(s).cap_rad, tenue: k % 8, peau: k % 4, phase_rad: c.phase_rad + k });
       }
     }
     rendu.options.coureurs = coureurs;
@@ -385,6 +425,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         t_s: i.instant_s, s_m: c?.s_m ?? 0, longueur_m: sim?.etape.longueur_m ?? 0, vitesse_m_s: c?.vitesse_m_s ?? 0, puissance_w: c?.puissance_w ?? 0, seuil_w: c?.seuil_w ?? 0,
         explosion_ratio: c?.explosion_ratio ?? 0, fond_ratio: c?.fond_ratio ?? 0, travail_j: c?.travail_j ?? 0,
         pointsSerie: serie.longueur_n, pasSerie_s: serie.pasCourant_s, capaciteSerie: serie.capacite_n, enPause, arrive, visible, reglages,
+        coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s })),
       };
     },
     /** Modifie le multiplicateur de temps, le zoom de la scène, et/ou relance un essai avec d'autres réglages. */
@@ -404,7 +445,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     dessins: () => graphiques.dessins(),
     diagnostic: () => diag.textContent ?? '',
     /** Le coureur tel qu'il a été dessiné à la dernière image, le zoom et le coût du dessin (UF 4.1). */
-    scene: () => ({ coureur: dernierDessine, zoom_px_m: rendu?.options.zoom_px_m ?? 0, coureurs_ms: derniereInfo?.coureurs_ms ?? 0, dessin_ms: derniereInfo?.dessin_ms ?? 0 }),
+    scene: () => ({ coureur: dernierDessine, dessines: rendu?.options.coureurs?.length ?? 0, zoom_px_m: rendu?.options.zoom_px_m ?? 0, coureurs_ms: derniereInfo?.coureurs_ms ?? 0, dessin_ms: derniereInfo?.dessin_ms ?? 0 }),
     /**
      * Mesure du coût du dessin (UF 4.1) dans la vraie boucle d'images : `n` coureurs (le coureur et n − 1 copies derrière lui, en file de trois),
      * et enregistrement, image par image, de l'intervalle entre images, de la durée du dessin et de la part des coureurs (ms). `n` = 1 : rien n'est ajouté.

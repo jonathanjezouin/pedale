@@ -10,4 +10,5 @@ export { creerEtape, TYPES_ETAPE, LIGNES } from './etape.ts';
 export type {
   Etape, LectureEtape, BordsEtape, ProjectionEtape, EchantillonsEtape, BilanEtape, TronconEtape, ZoneEtape, Point2D, ClassePente, TypeEtape, TypeTroncon, Ligne, Trajectoire,
 } from './etape.ts';
-export type { VentReel } from '../monde/index.ts';
+export type { VentReel, DepartCoureur } from '../monde/index.ts';
+export { FORME_MAX_RATIO } from '../monde/index.ts';

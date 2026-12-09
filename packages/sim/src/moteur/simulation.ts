@@ -1,5 +1,5 @@
 import type { CoureurId, Pilote } from '../contrats/index.ts';
-import { seuilEffectif_w, type Etape } from '../monde/index.ts';
+import { seuilEffectif_w, type DepartCoureur, type Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
 import { creerPartie, DEPENDANCES, type ConnaissanceCoureur, type ParcoursEtape } from './partie.ts';
@@ -23,6 +23,8 @@ export interface Instantane {
     readonly limite_m_s: number;
     /** Vitesse retirée par le filet de sécurité de la physique au dernier pas (m/s) : 0 si le coureur a freiné de lui-même. */
     readonly ralentiParSecurite_m_s: number;
+    /** Instant où il a franchi la ligne (null : il court encore) ; arrivé, il ne court plus (UF 4.2). */
+    readonly arrivee_s: number | null;
   }[];
 }
 
@@ -47,6 +49,8 @@ export interface OptionsSimulation {
   readonly parcours?: ParcoursEtape;
   /** Ce que le coureur sait du parcours et de ce qui lui reste (par défaut : il connaît tout le profil et ne se trompe pas). */
   readonly connaissance?: ConnaissanceCoureur;
+  /** Les coureurs : leur nombre, ou le départ de chacun (position, forme ; UF 4.2). Par défaut, le coureur de référence seul. */
+  readonly coureurs?: number | readonly DepartCoureur[];
   readonly dependances?: Dependances;
   readonly pilotes?: ReadonlyMap<CoureurId, Pilote>;
 }
@@ -54,7 +58,7 @@ export interface OptionsSimulation {
 export function creerSimulation(graine: number, options: OptionsSimulation = {}): Simulation {
   const dep = options.dependances ?? DEPENDANCES;
   const journal = creerJournal(options.capaciteJournal_n ?? 2000);
-  let partie = creerPartie(graine, options.parcours, options.connaissance);
+  let partie = creerPartie(graine, options.parcours, options.connaissance, options.coureurs);
   const pilotes = new Map<CoureurId, Pilote>(options.pilotes ?? dep.pilotes ?? []);
 
   return {
@@ -86,6 +90,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         seuil_w: seuilEffectif_w(c),
         limite_m_s: c.limiteVirage_m_s,
         ralentiParSecurite_m_s: c.ralentiParSecurite_m_s,
+        arrivee_s: c.arrivee_s,
       })),
     }),
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Percevoir, TraceDecision } from '../src/contrats/index.ts';
+import type { Percevoir, Pilote, TraceDecision } from '../src/contrats/index.ts';
 import { creerJournal } from '../src/trace/index.ts';
 import { creerSimulation, DEPENDANCES } from '../src/moteur/index.ts';
 import type { Dependances } from '../src/moteur/index.ts';
@@ -62,7 +62,9 @@ describe('aucune décision sans trace', () => {
 
 describe('mémoire de la trace bornée', () => {
   it('sur 100 000 pas, le journal ne dépasse jamais sa capacité et garde les plus récents', () => {
-    const sim = creerSimulation(1, { capaciteJournal_n: 500 });
+    // 100 000 pas font 7 h : sur 250 km, un pilote tient 120 W (27 km/h) pour qu'il n'arrive pas avant (un coureur arrivé ne décide plus, UF 4.2)
+    const pilote: Pilote = ({ croyances }) => ({ etage: 'commandes', instant_s: croyances.instant_s, puissanceVisee_w: 120, positionLateraleVisee_m: 0, freinage_ratio: 0 });
+    const sim = creerSimulation(1, { capaciteJournal_n: 500, parcours: { type: 'plaine', longueur_m: 250_000 }, pilotes: new Map([['coureur', pilote]]) });
     let maxTaille = 0;
     for (let i = 0; i < 1000; i++) {
       sim.avancer(100);
@@ -72,7 +74,7 @@ describe('mémoire de la trace bornée', () => {
     expect(sim.journal.totalEnregistre_n()).toBe(100_000);
     expect(sim.journal.lire('coureur', 0)?.instant_s).toBeCloseTo((100_000 - 500) * 0.25);
     expect(sim.journal.derniere('coureur')?.instant_s).toBeCloseTo(99_999 * 0.25);
-  }, 15_000); // le coureur autonome y refait son plan environ 830 fois : 3 à 4 s sous charge (UF 3b.5 ; 30 s auparavant)
+  }, 15_000);
 });
 
 describe('déterminisme', () => {

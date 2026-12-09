@@ -1,5 +1,5 @@
 import { agir, interpreter, percevoir, vouloir } from '../esprit/index.ts';
-import { appliquerPhysique, creerMonde, observer, ETAPE_PAR_DEFAUT, PHYSIQUE, type TypeEtape, type VentReel } from '../monde/index.ts';
+import { appliquerPhysique, creerMonde, observer, ETAPE_PAR_DEFAUT, PHYSIQUE, type DepartCoureur, type TypeEtape, type VentReel } from '../monde/index.ts';
 import { creerEtape } from './etape.ts';
 import { creerAlea } from './alea.ts';
 import { memoireInitiale, type Dependances, type Partie } from './pas.ts';
@@ -32,10 +32,14 @@ export interface ConnaissanceCoureur {
   readonly irregularite_ratio?: number;
 }
 
-/** Partie de départ : le coureur (ou `nombre` coureurs identiques, UF 3b.5), au départ d'une étape générée avec la même graine (UF 3.1). */
-export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}, nombre = 1): Partie {
+/**
+ * Partie de départ, sur une étape générée avec la même graine (UF 3.1) : le coureur seul, `coureurs` coureurs identiques sur la ligne (UF 3b.5),
+ * ou le départ de chacun (position, forme ; UF 4.2). Chaque coureur connaît sa forme.
+ */
+export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_DEFAUT, connaissance: ConnaissanceCoureur = {}, coureurs: number | readonly DepartCoureur[] = 1): Partie {
   // La reconnaissance du profil est un fait du monde : il l'expose ensuite au coureur dans l'Observation (UF 3b.2).
-  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent, (connaissance.profil ?? 'complete') === 'complete', nombre);
+  const monde = creerMonde(creerEtape(graine, parcours.type, parcours.longueur_m), parcours.vent, (connaissance.profil ?? 'complete') === 'complete', coureurs);
+  const formes = typeof coureurs === 'number' ? [] : coureurs.map((d) => d.forme_ratio ?? 0);
   return {
     monde,
     memoires: Object.fromEntries(monde.coureurs.map((c, i) => [c.id, memoireInitiale(graine * 31 + i, {
@@ -44,6 +48,7 @@ export function creerPartie(graine: number, parcours: ParcoursEtape = ETAPE_PAR_
       ...(connaissance.irregularite_ratio !== undefined && { irregularite_ratio: connaissance.irregularite_ratio }),
       // chacun son rythme pour refaire son plan : les coureurs d'un peloton ne le refont pas tous au même pas (UF 3b.5)
       decalagePlan_ratio: i / monde.coureurs.length,
+      forme_ratio: formes[i] ?? 0,
     })])),
     alea: creerAlea(graine),
     pas_s: PHYSIQUE.pasDeTemps_s,

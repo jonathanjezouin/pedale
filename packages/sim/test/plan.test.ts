@@ -280,7 +280,7 @@ describe('UF 3.8 — Interpréter : ce qu’il croit de ce qui lui reste', () =>
     etage: 'percu', instant_s: 3, corps: { vitesse_m_s: 8, puissanceDelivree_w: 200, fond_ratio: 0.9, explosion_ratio: 1 },
     position: { s_m: s, d_m: 0, capRelatif_rad: 0 }, distanceArrivee_m: 10_000 - s, routeDevant: [], vent: { vitesse_m_s: 0, provenance_rad: 0 }, coureursVisibles: [], parcoursReconnu: reconnu,
   });
-  const memoire = (biais: number) => ({ dernierInstant_s: null, parcours: null, parcoursCru: null, routeConnue: null, biaisReste_ratio: biais, appreciationForme_ratio: 0 });
+  const memoire = (biais: number) => ({ dernierInstant_s: null, parcours: null, parcoursCru: null, routeConnue: null, biaisReste_ratio: biais, appreciationForme_ratio: 0, forme_ratio: 0 });
 
   it('sans erreur : il croit ce qui reste, et se repère sur le parcours à l’odomètre', () => {
     const c = interpreter(percu(4_000), memoire(0)).sortie;

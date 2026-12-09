@@ -41,7 +41,8 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
   const ventRessenti = { vitesse_m_s: air.apparente_m_s, provenance_rad: air.provenanceApparente_rad };
 
   const coureursVisibles: CoureurVisible[] = monde.coureurs
-    .filter((c) => c.id !== id && Math.abs(c.position.s_m - moi.position.s_m) <= OBSERVATION.visibilite_m)
+    // Les autres coureurs encore en course, à portée de vue (devant ou derrière) : leur position relative (milieu du vélo à milieu du vélo) et leur vitesse (UF 4.2).
+    .filter((c) => c.id !== id && c.arrivee_s === null && Math.abs(c.position.s_m - moi.position.s_m) <= OBSERVATION.visibilite_m)
     .map((c) => ({
       id: c.id,
       ecartDevant_m: c.position.s_m - moi.position.s_m,

@@ -24,6 +24,11 @@ export interface CoureurReel {
   readonly travail_j: number;
   /** Le profil de l'étape qu'il a reconnu avant le départ (null : il ne l'a pas reconnu) ; exposé tel quel par l'Observation (UF 3b.2). */
   readonly parcoursReconnu: ProfilConnu | null;
+  /**
+   * Instant où il a franchi la ligne d'arrivée (interpolé dans le pas) ; null tant qu'il court (UF 4.2). Un coureur arrivé ne court plus : il reste
+   * sur la ligne, n'observe ni ne décide plus, et les autres ne le voient plus.
+   */
+  readonly arrivee_s: number | null;
   // — cachés —
   readonly masse_kg: number;
   /** Puissance maximale de sprint : la physique ne délivre jamais plus. */

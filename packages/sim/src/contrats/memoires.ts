@@ -21,6 +21,8 @@ export interface MemoireInterpreter {
   readonly biaisReste_ratio: number;
   /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, explosion) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */
   readonly appreciationForme_ratio: number;
+  /** Sa forme, qu'il connaît (trait propre, UF 4.2) : +0,05 = il est 5 % plus fort que le coureur de référence ; ses croyances sur son corps s'y rapportent. */
+  readonly forme_ratio: number;
 }
 
 /** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */

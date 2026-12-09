@@ -52,6 +52,8 @@ export interface Connaissance {
   readonly irregularite_ratio?: number;
   /** Son rythme pour refaire son plan, en part de la cadence (voir `Penchant`) : donné par le moteur selon son rang, pour étaler les plans d'un peloton. */
   readonly decalagePlan_ratio?: number;
+  /** Sa forme (UF 4.2) : il la connaît ; c'est la même que celle que le monde donne à son corps (voir `DepartCoureur`). */
+  readonly forme_ratio?: number;
 }
 
 export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): MemoireCoureur {
@@ -64,6 +66,7 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       routeConnue: null,
       biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
       appreciationForme_ratio: connaissance.appreciationForme_ratio ?? 0,
+      forme_ratio: connaissance.forme_ratio ?? 0,
     },
     vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio, connaissance.decalagePlan_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null },
@@ -146,6 +149,8 @@ export function pas(partie: Partie, dep: Dependances): { readonly partie: Partie
 
   for (const reel of partie.monde.coureurs) {
     const m = partie.memoires[reel.id] ?? memoireInitiale();
+    // un coureur arrivé ne court plus (UF 4.2) : il n'observe ni ne décide, sa mémoire reste en l'état
+    if (reel.arrivee_s !== null) { memoires[reel.id] = m; continue; }
 
     const observation = dep.observer(partie.monde, reel.id);
     const p = dep.percevoir(observation, m.percevoir, partie.alea);

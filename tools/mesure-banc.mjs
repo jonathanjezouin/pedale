@@ -140,8 +140,8 @@ console.log('\n4. Coureur autonome : aucun réglage de puissance ni de ligne');
     adresse: location.hash, reglages: window.__banc.etat().reglages,
   }));
   verdict('ni curseur de puissance, ni choix de ligne ou d\'effort ; une ancienne adresse est lue sans ses réglages de puissance, de ligne et d\'effort',
-    r.curseur === 0 && r.selects.length === 4 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
-    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, temps, zoom de l'affichage), adresse « ${r.adresse} »`);
+    r.curseur === 0 && r.selects.length === 5 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
+    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, nombre de coureurs, temps, zoom de l'affichage), adresse « ${r.adresse} »`);
   await page.context().close();
 }
 
@@ -350,7 +350,8 @@ console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par
 // ── 12. le coureur dessiné (UF 4.1) : à l'échelle quel que soit le zoom, marqueur en vue éloignée, coût du dessin pour 1, 2 et 50 coureurs ──
 console.log('\n12. Le coureur dessiné (UF 4.1)');
 {
-  const page = await ouvrir('?type=plat&km=60&graine=1&k=1&z=4');
+  // DPR 2 : au zoom ×2 le maillot ne fait qu'une quinzaine de pixels en DPR 1, et l'anticrénelage de ses bords fausse le rapport des surfaces
+  const page = await ouvrir('?type=plaine&km=60&graine=1&k=1&z=4', { dpr: 2 });
   await simuler(page, 120);
   const uneImage = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   // pixels de la couleur du maillot (tenue du coureur) : la surface dessinée doit suivre le carré du zoom
@@ -368,7 +369,7 @@ console.log('\n12. Le coureur dessiné (UF 4.1)');
   await regler(page, { zoom: 1 }); await uneImage();
   const marqueur = await pixelsMaillot();
   const sc = await page.evaluate(() => window.__banc.scene());
-  verdict('vue éloignée (zoom normal et ½) : un marqueur de taille fixe à la couleur du maillot', marqueur > 40 && marqueur < 120 && sc.zoom_px_m === 6, `${marqueur} pixels (disque de 5 px de rayon : ~80), zoom ${sc.zoom_px_m} px/m`);
+  verdict('vue éloignée (zoom normal et ½) : un marqueur de taille fixe à la couleur du maillot', marqueur > 160 && marqueur < 480 && sc.zoom_px_m === 6, `${marqueur} pixels en DPR 2 (disque de 5 px de rayon : ~310 sans le cerne), zoom ${sc.zoom_px_m} px/m`);
   const postures = new Set();
   await regler(page, { zoom: 2 });
   await page.context().close();
@@ -419,7 +420,7 @@ console.log('\n12. Le coureur dessiné (UF 4.1)');
     return trouve;
   };
   const vus = [
-    ['cocottes', await chercher('?type=plat&km=60&graine=1&k=1&z=8', 'cocottes')],
+    ['cocottes', await chercher('?type=plaine&km=60&graine=1&k=1&z=8', 'cocottes')],
     ['danseuse', await chercher('?type=montagne&km=60&graine=1&k=1&z=8', 'danseuse')],
     ['bas_cintre', await chercher('?type=montagne&km=60&graine=1&k=1&z=8', 'bas_cintre')],
     ['ecrase', await chercher('?type=vallonne&km=60&graine=1&k=1&z=8', 'ecrase', { finEtape: true })],
@@ -436,6 +437,41 @@ console.log('\n12. Le coureur dessiné (UF 4.1)');
     await pz.locator('canvas.cv-banc-scene').screenshot({ path: 'docs/captures/uf-4-1-zoom-2.png' });
     await pz.context().close();
   }
+}
+
+// ── 13. deux coureurs (UF 4.2) : tous deux dessinés, chacun voit l'autre par ses croyances, un plus faible se fait rattraper et dépasser ─────
+console.log('\n13. Deux coureurs (UF 4.2)');
+{
+  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=30&forme=-10', { dpr: 2, largeur: 1000 });
+  const image = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await simuler(page, 20); await image();
+  let e = await etat(page);
+  let lu = (await page.evaluate(() => window.__banc.lecture()))['L\'autre coureur'];
+  const sc = await page.evaluate(() => window.__banc.scene());
+  const ecartVrai = e.coureurs[1].s_m - e.coureurs[0].s_m;
+  verdict('deux coureurs dans l\'essai, tous deux dessinés', e.coureurs.length === 2 && sc.dessines === 2, `${e.coureurs.length} coureurs (${e.coureurs.map((c) => c.id).join(', ')}), ${sc.dessines} dessinés`);
+  verdict('le premier voit le second là où il est (lecture : ce qu\'il croit, puis le vrai)', new RegExp(`^${Math.round(Math.abs(ecartVrai))} m devant`).test(lu), `« ${lu} » ; écart vrai ${ecartVrai.toFixed(1)} m`);
+  // plus faible de 10 % : le premier le rattrape et le passe (il le traverse : pas encore de contact ni d'aspiration)
+  let t = 0, captureDepassement = !captures;
+  for (; t < 1200; t += 1) {
+    await simuler(page, 1); e = await etat(page);
+    const ecart = e.coureurs[1].s_m - e.coureurs[0].s_m;
+    if (!captureDepassement && ecart < 3) {
+      captureDepassement = true; await image();
+      const box = await page.locator('canvas.cv-banc-scene').boundingBox();
+      await page.screenshot({ path: 'docs/captures/uf-4-2-depassement.png', clip: { x: box.x + box.width / 2 - 200, y: box.y + box.height * 0.7 - 200, width: 400, height: 280 } });
+    }
+    if (-ecart > 40) break;
+  }
+  await image();
+  lu = (await page.evaluate(() => window.__banc.lecture()))['L\'autre coureur'];
+  verdict('un second plus faible se fait rattraper puis dépasser ; le premier le voit alors derrière lui', e.coureurs[0].s_m > e.coureurs[1].s_m && / m derrière/.test(lu),
+    `dépassé en ${t} s ou moins ; « ${lu} »`);
+  for (let k = 0; k < 200; k++) { await simuler(page, 30); e = await etat(page); if (e.coureurs[0].s_m - e.coureurs[1].s_m > 200) break; }
+  await image();
+  lu = (await page.evaluate(() => window.__banc.lecture()))['L\'autre coureur'];
+  verdict('au-delà de 150 m, il ne le voit plus', /^hors de vue/.test(lu), `écart ${(e.coureurs[0].s_m - e.coureurs[1].s_m).toFixed(0)} m ; « ${lu} »`);
+  await page.context().close();
 }
 
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────

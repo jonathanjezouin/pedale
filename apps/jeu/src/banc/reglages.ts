@@ -1,5 +1,5 @@
 // Banc d'essai (UF 3.4 ; chantier 3 bis : le coureur est autonome, on ne règle plus que l'étape, le vent et le temps) : réglages de l'essai, lus et écrits dans l'adresse (comme les vues Étape et Défilement). Pures et testables.
-import { TYPES_ETAPE, type TypeEtape } from '@pedale/sim';
+import { TYPES_ETAPE, type DepartCoureur, type TypeEtape } from '@pedale/sim';
 
 /** Les huit directions d'où peut venir le vent, dans le repère de la carte : l'est est à 0 rad, le nord à π/2 (sens trigonométrique). */
 export const DIRECTIONS_VENT = [
@@ -18,6 +18,9 @@ export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
 /** Zooms de la scène, en multiples du zoom de base (6 px/m) : ½ et 1 montrent le marqueur de la vue éloignée, ×2 et au-delà la silhouette du coureur à l'échelle (UF 4.1). */
 export const ZOOMS = [0.5, 1, 2, 4, 8] as const;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
+/** Deux coureurs (UF 4.2) : écart du second au départ (m, + devant le premier) et sa forme (%, par rapport au coureur de référence). */
+export const NOMBRES_COUREURS = [1, 2] as const;
+export const ECART_MAX_M = 200, FORME_SECOND_MAX_POURCENT = 10;
 
 export interface ReglagesBanc {
   readonly type: TypeEtape;
@@ -29,10 +32,16 @@ export interface ReglagesBanc {
   readonly multiplicateur: number;
   /** Zoom de la scène (multiple du zoom de base) : n'agit que sur l'affichage. */
   readonly zoom: number;
+  /** Nombre de coureurs (UF 4.2) ; le premier est celui que l'on suit (caméra, courbes, lecture). */
+  readonly coureurs: number;
+  /** Où part le second par rapport au premier (m, + devant) ; celui de derrière part de la ligne. */
+  readonly ecartSecond_m: number;
+  /** Forme du second (%, +5 = 5 % plus fort que le coureur de référence ; le premier est le coureur de référence). */
+  readonly formeSecond_pourcent: number;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1,
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0,
 };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
@@ -53,6 +62,9 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     direction: DIRECTIONS_VENT.some((x) => x.cle === r.direction) ? (r.direction as CleDirection) : d.direction,
     multiplicateur: (MULTIPLICATEURS as readonly number[]).includes(r.multiplicateur ?? 0) ? (r.multiplicateur as number) : d.multiplicateur,
     zoom: (ZOOMS as readonly number[]).includes(r.zoom ?? 0) ? (r.zoom as number) : d.zoom,
+    coureurs: (NOMBRES_COUREURS as readonly number[]).includes(r.coureurs ?? 0) ? (r.coureurs as number) : d.coureurs,
+    ecartSecond_m: borner(entier(r.ecartSecond_m, d.ecartSecond_m), -ECART_MAX_M, ECART_MAX_M),
+    formeSecond_pourcent: borner(entier(r.formeSecond_pourcent, d.formeSecond_pourcent), -FORME_SECOND_MAX_POURCENT, FORME_SECOND_MAX_POURCENT),
   };
 }
 
@@ -63,9 +75,23 @@ export function lireReglages(hash: string): ReglagesBanc {
   return normaliser({
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
     direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'), zoom: nombre('z'),
+    coureurs: nombre('n'), ecartSecond_m: nombre('ecart'), formeSecond_pourcent: nombre('forme'),
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}`;
+  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}${r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : ''}`;
+}
+
+/**
+ * Les départs des coureurs de l'essai (UF 4.2). Seul : le coureur de référence sur la ligne. À deux : celui de derrière part de la ligne, l'autre
+ * `ecartSecond_m` mètres devant ; le premier à droite de l'axe (−1 m), le second à gauche (+1 m) ; seul le second a une forme réglable.
+ */
+export function departsDuBanc(r: ReglagesBanc): DepartCoureur[] {
+  if (r.coureurs < 2) return [{}];
+  const e = r.ecartSecond_m;
+  return [
+    { s_m: Math.max(0, -e), d_m: -1 },
+    { s_m: Math.max(0, e), d_m: 1, forme_ratio: r.formeSecond_pourcent / 100 },
+  ];
 }

@@ -17,11 +17,12 @@ const HEURE = 3_600;
 
 function routeFictive() {
   const base = creerEtape(1, 'plaine', 100_000);
-  return { ...base, lire: (s_m: number) => ({ ...base.lire(s_m), pente_ratio: 0, cap_rad: 0, courbure_rad_m: 0 }), demiChaussee: () => 3 };
+  return { ...base, lire: (s_m: number) => ({ ...base.lire(Math.min(s_m, base.longueur_m)), pente_ratio: 0, cap_rad: 0, courbure_rad_m: 0 }), demiChaussee: () => 3 };
 }
 const depart = (modifs: Partial<CoureurReel> = {}): EtatMonde => {
   const m = creerMonde(routeFictive());
-  return { ...m, coureurs: m.coureurs.map((c) => ({ ...c, ...modifs })) };
+  // route sans arrivée : ces essais durent des heures, bien au-delà de 100 km (un coureur arrivé ne court plus, UF 4.2)
+  return { ...m, etape: { ...m.etape, longueur_m: Infinity }, coureurs: m.coureurs.map((c) => ({ ...c, ...modifs })) };
 };
 const cmd = (P_w: number): Commandes => ({ etage: 'commandes', instant_s: 0, puissanceVisee_w: P_w, positionLateraleVisee_m: 0, freinage_ratio: 0 });
 const moi = (m: EtatMonde): CoureurReel => { const c = m.coureurs[0]; if (!c) throw new Error('pas de coureur'); return c; };

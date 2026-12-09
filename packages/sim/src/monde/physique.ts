@@ -102,9 +102,18 @@ export function appliquerPhysique(
   commandes: ReadonlyMap<CoureurId, Commandes>,
   dt_s: number,
 ): EtatMonde {
+  const L = monde.etape.longueur_m;
   return {
     ...monde,
     instant_s: monde.instant_s + dt_s,
-    coureurs: monde.coureurs.map((c) => avancerCoureur(c, commandes.get(c.id), monde.etape, monde.vent, dt_s)),
+    coureurs: monde.coureurs.map((c) => {
+      // Un coureur arrivé ne court plus (UF 4.2) : il reste où il a franchi la ligne, arrêté.
+      if (c.arrivee_s !== null) return c.vitesse_m_s === 0 && c.puissanceDelivree_w === 0 ? c : { ...c, vitesse_m_s: 0, puissanceDelivree_w: 0, vitesseLaterale_m_s: 0 };
+      const n = avancerCoureur(c, commandes.get(c.id), monde.etape, monde.vent, dt_s);
+      if (n.position.s_m < L) return n;
+      // il franchit la ligne pendant ce pas : l'instant d'arrivée est interpolé sur l'avancée du pas
+      const part = (L - c.position.s_m) / Math.max(n.position.s_m - c.position.s_m, 1e-9);
+      return { ...n, arrivee_s: monde.instant_s + dt_s * Math.min(1, Math.max(0, part)) };
+    }),
   };
 }
