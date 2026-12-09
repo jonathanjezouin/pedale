@@ -1,3 +1,5 @@
+UF 5.1 — avant : loi de l'UF 4.3 (3 sillages les plus forts, plafond 48 %, élargissement 0,03). node tools/mesure-groupe.mjs
+
 Banc de groupe : 20 courses de 1500 s par colonne, plaine, formes tirées (±10 %)
 
 | Mesure | 4, sans vent | 4, vent d’est 20 km/h | 8, sans vent | 8, vent d’est 20 km/h | 20, sans vent | 20, vent d’est 20 km/h |

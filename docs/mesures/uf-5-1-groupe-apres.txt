@@ -1,0 +1,22 @@
+UF 5.1 — après : tous les sillages, plafond 85 %, élargissement 0,06 ; comportement inchangé. node tools/mesure-groupe.mjs
+
+Banc de groupe : 20 courses de 1500 s par colonne, plaine, formes tirées (±10 %)
+
+| Mesure | 4, sans vent | 4, vent d’est 20 km/h | 8, sans vent | 8, vent d’est 20 km/h | 20, sans vent | 20, vent d’est 20 km/h |
+|---|---|---|---|---|---|---|
+| Vitesse moyenne (km/h) | 38.6 | 28.0 | 38.5 | 28.0 | 38.1 | 27.6 |
+| Changements de tête par course | 29.2 | 20.2 | 28.6 | 32.4 | 29.1 | 57.5 |
+| Durée médiane d’un tour (10e-90e centile) | 54 s (36-61) | 40 s (14-75) | 57 s (36-62) | 37 s (8-64) | 51 s (36-61) | 19 s (5-44) |
+| Tours de moins de 10 s | 3 % | 8 % | 3 % | 19 % | 4 % | 33 % |
+| Meneurs distincts par course | 2.9 | 3.4 | 3.6 | 6.7 | 4.5 | 16.6 |
+| Temps en tête : le plus / le moins présent | 50 % / 1 % | 59 % / 2 % | 46 % / 0 % | 40 % / 1 % | 44 % / 0 % | 20 % / 0 % |
+| Travail : le plus / le moins chargé | 1.44 | 1.13 | 1.64 | 1.16 | 1.71 | 1.18 |
+| Pertes de roue par course | 5.9 | 16.1 | 9.1 | 51.0 | 48.0 | 167.9 |
+| Chevauchements par course (pas × paires) | 17.4 (264) | 6.5 (51) | 22.1 (331) | 22.8 (194) | 59.0 (758) | 107.9 (1023) |
+| Frôlements par course | 51.3 | 15.3 | 63.5 | 52.3 | 195.0 | 230.8 |
+| Abri moyen hors tête | 39 % | 9 % | 48 % | 10 % | 49 % | 14 % |
+| Temps à moins de 10 % d’abri (hors tête) | 11 % | 70 % | 5 % | 66 % | 4 % | 55 % |
+| Longueur du groupe principal (m) | 7.4 | 5.6 | 15.7 | 7.8 | 28.4 | 11.5 |
+| Groupes à la fin / coureurs dans le principal | 1.6 / 3.4 | 3.0 / 1.9 | 2.0 / 6.5 | 5.8 / 2.3 | 3.5 / 11.3 | 13.1 / 3.1 |
+| Écart du premier au dernier à la fin (m) | 7 | 582 | 330 | 844 | 684 | 1024 |
+| Coût d’un pas (ms) | 0.07 | 0.06 | 0.26 | 0.25 | 0.68 | 0.67 |
