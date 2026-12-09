@@ -131,3 +131,31 @@ export function cederLeRelais(c: Croyances, precedent: RelaisCede | null, borner
     raison: { code: 'ceder_le_relais', explication: `Mes jambes chargent : j'ai fait mon tour. Je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.` },
   };
 }
+
+/**
+ * Se laisser rejoindre (UF 4.5) : un coureur qui le passe (à moins de 10 m derrière lui entre les roues, ou à sa hauteur, décalé d'au moins 0,8 m,
+ * plus rapide que lui), qui roule à son allure et pas plus vite qu'il ne pourrait aller seul à l'effort le plus fort qu'il s'accorde (`vitesseMax_m_s` :
+ * au-delà, il ne l'aurait pas, il le laisse aller), il en fait la roue qu'il vise. Agir règle alors sa vitesse sur la sienne, un peu en dessous, et
+ * la roue arrive devant lui à la même vitesse que lui : il la prend sans relance. `cible` : celui à qui il cède le relais (il le laisse passer, puis
+ * prend sa roue), qu'il vise quelle que soit sa vitesse. Null : personne à laisser venir.
+ */
+export function seLaisserRejoindre(
+  c: Croyances, allureSeul_m_s: number | null, tenue: CoureurId | null, cible: CoureurId | null, vitesseMax_m_s = Infinity,
+): ChoixRoue {
+  if (allureSeul_m_s === null || c.soi.vitesse_m_s < ROUE.vitesseMiniTenue_m_s) return { roue: null, raison: null };
+  const L = ABRI.longueurVelo_m;
+  const pasEncorePasse = (a: CroyanceAutre): boolean => a.ecartDevant_m < L && -a.ecartDevant_m - 2 * L <= ROUE.porteeRejoindre_m;
+  const candidats = c.autres.filter((a) => pasEncorePasse(a) && (a.id === cible || (
+    Math.abs(a.ecartLateral_m) >= ROUE.ecartLateralRejoindre_m
+    && (a.id === tenue || a.vitesse_m_s >= c.soi.vitesse_m_s + ROUE.vitesseRejoindre_m_s)
+    && a.vitesse_m_s >= ROUE.vitesseMinPrise_ratio * allureSeul_m_s
+    && a.vitesse_m_s <= vitesseMax_m_s)));
+  const a = candidats.find((x) => x.id === cible) ?? candidats.sort((x, y) => y.ecartDevant_m - x.ecartDevant_m)[0];
+  if (!a) return { roue: null, raison: null };
+  const derriere_m = -a.ecartDevant_m - 2 * L;
+  const ou = derriere_m > 0 ? `${m(derriere_m)} m derrière moi` : 'à ma hauteur';
+  return {
+    roue: a,
+    raison: { code: 'se_laisser_rejoindre', explication: `${a.id} me passe (${ou}, à ${kmh(a.vitesse_m_s)} km/h) : je règle ma vitesse sur la sienne pour prendre sa roue quand elle passera.` },
+  };
+}

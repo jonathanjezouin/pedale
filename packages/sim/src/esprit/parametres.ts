@@ -173,6 +173,13 @@ export const ROUE = {
   ecartDepassement_m: 1.2, // ... il le passe à 1,2 m de côté (de milieu de vélo à milieu de vélo), du côté du centre de la chaussée s'il y a la place, de l'autre sinon
   ecartLateralLibre_m: 0.8, // tant qu'il n'est pas à 0,8 m de côté...
   attentePassage_m: 3, // ... et qu'il arrive à 3 m de sa roue, il reste derrière lui (à l'écart voulu) le temps de se décaler
+  // Se laisser rejoindre (UF 4.5) : la même tenue de roue, dans l'autre sens. Un coureur qui le passe (derrière lui ou à sa hauteur, décalé, plus rapide),
+  // il ne l'attend pas à son allure pour devoir ensuite le rattraper : il règle déjà sa vitesse sur la sienne, un peu en dessous, pour qu'il passe et
+  // que sa roue arrive devant lui à la même vitesse que lui.
+  porteeRejoindre_m: 10, // un coureur à moins de 10 m derrière lui (entre les roues), ou à sa hauteur...
+  ecartLateralRejoindre_m: 0.8, // ... décalé d'au moins 0,8 m (il est en train de passer, pas de se mettre dans sa roue)...
+  vitesseRejoindre_m_s: 0.2, // ... et plus rapide que lui de 0,2 m/s au moins (ou qu'il se laisse déjà rejoindre)
+  margeRejoindre_m_s: 0.5, // il roule au plus 0,5 m/s moins vite que lui, de moins en moins à mesure qu'il passe ; sans freiner
 } as const;
 
 /**
@@ -189,7 +196,6 @@ export const RELAIS = {
   porteeEnTete_m: 30, // il mène quand il ne voit personne devant lui à moins de 30 m (de milieu de vélo à milieu de vélo)
   porteeRoueSuivie_m: 3, // quelqu'un est dans sa roue s'il est derrière lui à moins de 3 m (entre les roues)...
   ecartLateralRoueSuivie_m: 0.6, // ... et à moins de 0,6 m de son axe
-  ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer
-  puissanceCedee_ratio: 0.7, // et lève le pied à 70 % de la puissance de son plan, le temps que l'autre passe
+  ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer ; puis il se laisse rejoindre par l'autre (`ROUE`), pour prendre sa roue quand elle passe
   porteeRelais_m: 10, // il attend que l'autre l'ait passé ; s'il n'est plus à 10 m derrière lui, il reprend sa route
 } as const;

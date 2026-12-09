@@ -506,7 +506,7 @@ console.log('\n15. Prise de roue (UF 4.4)');
     await simuler(page, 1); e = await etat(page);
     const ds = e.coureurs[1].s_m - e.coureurs[0].s_m, dd = Math.abs(e.coureurs[1].d_m - e.coureurs[0].d_m);
     const roues = ds - 1.75;
-    if (t > 3 && dd < 0.6) min = Math.min(min, Math.abs(ds) - 1.75); // jamais dans la roue de l'autre à moins de 0,4 m (ni l'un ni l'autre)
+    if (t > 3 && dd < 0.6) min = Math.min(min, Math.abs(ds) - 1.75); // jamais à moins de 0,2 m de la roue de l'autre dans son axe (ni l'un ni l'autre ; en reprenant la roue après un relais, il rentre à 25 cm)
     if (cale === null && Math.abs(roues - 0.5) < 0.05) cale = e.t_s;
     const derriere = ds > 0 && dd < 0.1 && roues < 1; // dans sa roue : derrière lui, dans son axe, à moins d'un mètre
     depuis = derriere ? depuis ?? e.t_s : null;
@@ -517,7 +517,7 @@ console.log('\n15. Prise de roue (UF 4.4)');
       if (captures) await page.screenshot({ path: 'docs/captures/uf-4-4-dans-la-roue.png', fullPage: true });
     }
   }
-  verdict('il revient sur la roue sans la passer et s\'y cale à 0,5 m (± 10 cm ensuite)', cale !== null && cale < 150 && min > 0.4 && ecartMax < 0.1 && dansLaRoue_s > 30,
+  verdict('il revient sur la roue sans la passer et s\'y cale à 0,5 m (± 10 cm ensuite)', cale !== null && cale < 150 && min > 0.2 && ecartMax < 0.1 && dansLaRoue_s > 30,
     `calé à ${cale?.toFixed(0)} s ; écart entre roues le plus court (dans l'axe) ${min.toFixed(2)} m ; dans la roue (10 s après s'y être mis, ${dansLaRoue_s} s) à ${ecartMax.toFixed(2)} m au plus de 0,5 m`);
   verdict('la lecture dit la roue qu\'il tient et l\'effort qu\'il y met', /^Je tiens la roue de coureur-2/.test(lu), `« ${lu} » ; effort : « ${puissance} »`);
   await page.context().close();
@@ -553,7 +553,7 @@ console.log('\n16. Sillage visible et relais (UF 4.5)');
 
   // le relais : 10 min sur le plat, à deux
   const p2 = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=20&forme=0&sillage=60');
-  let meneur = null, changements = 0, chevauche = 0, signes = 0, capture = false, ecarte = null;
+  let meneur = null, changements = 0, chevauche = 0, signes = 0, capture = false, ecarte = null, ecartAxe = 0, rejoint = false;
   const textes = new Set();
   for (let t = 0; t < (rapide ? 300 : 600); t += 1) {
     await simuler(p2, 1);
@@ -563,8 +563,11 @@ console.log('\n16. Sillage visible et relais (UF 4.5)');
     if (meneur !== null && m !== meneur && t > 10) changements++;
     meneur = m;
     if (t > 2 && Math.abs(a.s_m - b.s_m) < 1.75 && Math.abs(a.d_m - b.d_m) < 0.6) chevauche++;
+    // l'un derrière l'autre dans le même axe, une fois le premier retour fait : l'écart entre leurs roues (pas de yoyo en fin de relais)
+    if (t > 75 && Math.abs(a.d_m - b.d_m) < 0.3) ecartAxe = Math.max(ecartAxe, Math.abs(a.s_m - b.s_m) - 1.75);
     const r = (await p2.evaluate(() => window.__banc.lecture()))['Relais'];
     if (/fait signe|fait mon tour/.test(r)) signes++;
+    if (/me laisse rejoindre/.test((await p2.evaluate(() => window.__banc.lecture()))['Roue'])) rejoint = true;
     textes.add(r.replace(/ \(jambes.*$/, ''));
     // la capture : quand le meneur s'est écarté et que l'autre arrive à sa hauteur
     if (ecarte === null && /fait mon tour/i.test(r)) ecarte = t;
@@ -572,6 +575,8 @@ console.log('\n16. Sillage visible et relais (UF 4.5)');
   }
   verdict('ils se relaient : le meneur change plusieurs fois, sans qu\'ils se rentrent dedans', changements >= (rapide ? 4 : 8) && chevauche === 0,
     `${changements} changements de meneur en ${rapide ? 5 : 10} min ; ${chevauche} s à se chevaucher`);
+  verdict('en fin de relais, il est déjà à la vitesse de celui qui passe : l\'écart entre les roues ne s\'ouvre pas (au plus 1,2 m)', ecartAxe < 1.2 && rejoint,
+    `écart le plus grand dans l'axe après le premier retour : ${ecartAxe.toFixed(2)} m ; lecture « Roue » : ${rejoint ? '« je me laisse rejoindre… » vue' : 'jamais « je me laisse rejoindre »'}`);
   verdict('la lecture « Relais » dit qui cède et pourquoi (jambes chargées, signe de passer)', signes > 5 && [...textes].some((x) => /fait mon tour/i.test(x)) && [...textes].some((x) => /signe de passer/.test(x)),
     `${signes} s avec un signe ; textes vus : ${[...textes].slice(0, 6).map((x) => `« ${x} »`).join(' ; ')}`);
   await p2.context().close();

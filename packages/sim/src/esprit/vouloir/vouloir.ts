@@ -45,7 +45,8 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   const causeM = cause(prev?.manoeuvre) ?? (cadreManoeuvreChange ? 'cadre_modifie' : null);
   // la manœuvre et la roue qu'elle tient (UF 4.4) : il se souvient de la roue qu'il tenait, pour ne pas la lâcher à la première occasion
   // (la roue derrière laquelle il attend pour passer quelqu'un ne compte pas : il ne veut pas la garder)
-  const tenue = prev && (prev.manoeuvre.but === 'tenir_la_roue' || prev.manoeuvre.but === 'prendre_la_roue') ? prev.roue?.id ?? null : null;
+  // (celle dont il se laissait rejoindre, ou de celui à qui il cédait le relais, compte : quand elle passe devant lui, il la tient)
+  const tenue = prev && ['tenir_la_roue', 'prendre_la_roue', 'se_laisser_rejoindre', 'ceder_le_relais'].includes(prev.manoeuvre.but) ? prev.roue?.id ?? null : null;
   let roue: RoueTenue | null = prev?.roue ?? null;
   // le relais qu'il cédait (UF 4.5) : il s'en souvient jusqu'à ce que l'autre l'ait passé
   let relais: RelaisCede | null = prev?.relais ?? null;

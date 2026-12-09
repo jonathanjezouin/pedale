@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { CoureurVisible, Croyances, CroyanceAutre, Observation, Volontes } from '../src/contrats/index.ts';
+import type { CoureurVisible, Croyances, CroyanceAutre, Observation, RoueTenue, Volontes } from '../src/contrats/index.ts';
 import { chargerJambes } from '../src/esprit/interpreter/interpreter.ts';
 import { RELAIS } from '../src/esprit/parametres.ts';
-import { aPasser, cederLeRelais, choisirRoue } from '../src/esprit/vouloir/roue.ts';
+import { aPasser, cederLeRelais, choisirRoue, seLaisserRejoindre } from '../src/esprit/vouloir/roue.ts';
+import { agir, seLaisseRejoindre, vitesseDeTenue_m_s } from '../src/esprit/agir/agir.ts';
+import { ROUE } from '../src/esprit/parametres.ts';
+import { memoireInitiale } from '../src/moteur/index.ts';
 import { observer } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, pas } from '../src/moteur/index.ts';
 import type { Partie } from '../src/moteur/index.ts';
@@ -121,6 +124,70 @@ describe('UF 4.5 — le signe se voit (monde → Observation → Croyances)', ()
     expect(Math.abs(r.at(-1)?.dd ?? 0)).toBeGreaterThan(1);
     expect(r.every((x) => !x.signes[1] && x.buts[1] !== 'ceder_le_relais')).toBe(true);
   }, 30_000);
+});
+
+describe('UF 4.5 — rejoindre : la même tenue de roue, devant comme derrière', () => {
+  // Une roue derrière lui : `ecartRoues_m` (de la roue arrière de l'autre à sa roue avant) vaut −(écart entre ses roues à lui et l'autre) − 2 longueurs de vélo.
+  const roue = (ecartRoues_m: number, o: Partial<RoueTenue> = {}): RoueTenue => ({
+    id: 'x', ecartVise_m: 0.5, ecartRoues_m, ecartLateral_m: 1.2, vitesseRoue_m_s: 11, vitesse_m_s: 11, pente_ratio: 0, abri_ratio: 0, puissanceMax_w: 300, ...o,
+  });
+  const vol = (r: RoueTenue): Volontes => {
+    const base = { niveau: 'manoeuvre' as const, evalueeA_s: 0, but: 'x', raisons: [], visees: [], cadre: [], echeance_s: null, declencheurs: [], impossibilite: null };
+    return { etage: 'volontes', instant_s: 0, objectif: base, intention: base, manoeuvre: { ...base, visees: [{ grandeur: 'puissanceVisee_w', valeur: 123 }] }, plan: null, roue: r, relais: null };
+  };
+  it('un coureur qui le passe (derrière ou à sa hauteur, décalé, plus rapide, à son allure), il s’en laisse rejoindre ; pas celui qui vient dans sa roue, ni un trop lent, ni un trop rapide pour lui, ni un trop loin', () => {
+    const passant = (ecartDevant_m: number, o: Partial<CroyanceAutre> = {}) => autre(ecartDevant_m, { vitesse_m_s: 11, ecartLateral_m: 1.2, ...o });
+    const r = seLaisserRejoindre(croyances([passant(-(VELO + 4))]), 10, null, null);
+    expect(r.roue?.id).toBe('x');
+    expect(r.raison?.code).toBe('se_laisser_rejoindre');
+    expect(seLaisserRejoindre(croyances([passant(0.5)]), 10, null, null).roue?.id).toBe('x'); // à sa hauteur
+    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4), { ecartLateral_m: 0.2 })]), 10, null, null).roue).toBeNull(); // il vient dans sa roue
+    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4), { vitesse_m_s: 10.1 })]), 10, null, null).roue).toBeNull(); // il ne le rattrape guère
+    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4), { vitesse_m_s: 10.1 })]), 10, 'x', null).roue?.id).toBe('x'); // ... sauf s'il l'attend déjà
+    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4))]), 13, null, null).roue).toBeNull(); // sous 90 % de son allure
+    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4))]), 10, null, null, 10.5).roue).toBeNull(); // plus vite qu'il ne pourrait aller
+    expect(seLaisserRejoindre(croyances([passant(-(2 * VELO + 11))]), 10, null, null).roue).toBeNull(); // à plus de 10 m
+    expect(seLaisserRejoindre(croyances([passant(VELO + 0.1)]), 10, null, null).roue).toBeNull(); // il l'a passé : c'est une roue devant (UF 4.4)
+    // celui à qui il cède le relais, il le vise quelle que soit sa vitesse
+    expect(seLaisserRejoindre(croyances([passant(-(VELO + 1), { vitesse_m_s: 10, ecartLateral_m: 0 })]), 10, null, 'x').roue?.id).toBe('x');
+  });
+  it('Agir, la même loi dans les deux sens : derrière lui, il vise la vitesse de l’autre moins 0,5 m/s au plus, de moins en moins à mesure qu’il passe ; devant, comme avant (UF 4.4)', () => {
+    expect(seLaisseRejoindre(roue(-6))).toBe(true);
+    expect(seLaisseRejoindre(roue(-1, { ecartLateral_m: 0 }))).toBe(false); // roues qui se chevauchent dans son axe : il est trop près
+    expect(seLaisseRejoindre(roue(-4, { ecartLateral_m: 0 }))).toBe(true); // tout entier derrière lui
+    expect(vitesseDeTenue_m_s(roue(-10))).toBeCloseTo(11 - ROUE.margeRejoindre_m_s, 9);
+    expect(vitesseDeTenue_m_s(roue(-1))).toBeCloseTo(11 - 0.25 * 1.5, 9);
+    expect(vitesseDeTenue_m_s(roue(0.5))).toBe(11);
+    expect(vitesseDeTenue_m_s(roue(-1, { ecartLateral_m: 0 }))).toBeCloseTo(11 - 0.25 * 1.5, 9);
+    expect(vitesseDeTenue_m_s(roue(-3, { ecartLateral_m: 0 }))).toBeCloseTo(11 - 0.25 * 3.5, 9); // trop près dans l'axe : il peut rouvrir plus vite (1,5 m/s)
+  });
+  it('quand il se laisse rejoindre, il lève le pied sans freiner, en douceur ; s’il faut aller plus vite que lui, il accélère avant d’être rejoint', () => {
+    const lent = agir(vol(roue(-6, { vitesseRoue_m_s: 9, pente_ratio: -0.05 })), memoireInitiale().agir).sortie;
+    expect(lent.puissanceVisee_w).toBe(0);
+    expect(lent.freinage_ratio).toBe(0);
+    expect(agir(vol(roue(-6, { vitesseRoue_m_s: 9, pente_ratio: -0.05, ecartLateral_m: 0, ecartRoues_m: -1 })), memoireInitiale().agir).sortie.freinage_ratio).toBeGreaterThan(0); // trop près dans l'axe, lui freine
+    const vite = agir(vol(roue(-6, { vitesseRoue_m_s: 13 })), memoireInitiale().agir).sortie;
+    const pareil = agir(vol(roue(-6, { vitesseRoue_m_s: 11 + ROUE.margeRejoindre_m_s })), memoireInitiale().agir).sortie;
+    expect(vite.puissanceVisee_w).toBe(300); // il se lance, borné par ce qu'il s'accorde
+    expect(pareil.puissanceVisee_w).toBeGreaterThan(150); // il garde sa vitesse : l'autre arrive 0,5 m/s plus vite
+    expect(pareil.puissanceVisee_w).toBeLessThan(300);
+  });
+  it('en fin de relais, il est déjà à la vitesse de celui qui l’a passé : il prend sa roue sans que l’écart s’ouvre (au plus 1,2 m entre les roues ; avant, 2,3 m)', () => {
+    const r = courir(1, 1200);
+    let fins = 0, pire = 0;
+    for (let k = 1; k < r.length; k++) {
+      // fin d'un relais : l'un cesse de faire signe ; on suit les 30 s qui viennent
+      for (const i of [0, 1] as const) {
+        if (!(r[k - 1]?.signes[i] && !r[k]?.signes[i])) continue;
+        fins++;
+        for (const x of r.slice(k, k + 120)) if (Math.abs(x.dd) < 0.3) pire = Math.max(pire, Math.abs(x.ds) - VELO);
+      }
+    }
+    expect(fins).toBeGreaterThanOrEqual(8);
+    // (le pire, 1,09 m, dans une bosse où il est déjà à l'effort le plus fort qu'il s'accorde : il ne peut pas reprendre les derniers 0,4 m/s ; ailleurs, moins de 0,7 m)
+    expect(pire).toBeLessThan(1.2);
+    expect(pire).toBeGreaterThan(0.4);
+  }, 60_000);
 });
 
 describe('UF 4.5 — deux coureurs se relaient', () => {

@@ -1,10 +1,10 @@
 import type { Cadre, CoureurId, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { CONDUITE, EFFORT, LIGNE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
+import { CONDUITE, EFFORT, LIGNE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
-import { aPasser, cederLeRelais, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
+import { aPasser, cederLeRelais, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, seLaisserRejoindre, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -158,7 +158,7 @@ function raisonsDeLaManoeuvre(cause: string, conduite: Conduite, plan: PlanEffor
       : { code: 'roue_libre', explication: 'Je n’ai plus d’effort à faire : je laisse rouler.' });
   }
   if (choix.raison) raisons.push(choix.raison);
-  raisons.push(choix.roue ? { code: 'ligne_roue', explication: 'Je me mets dans l’axe de sa roue.' } : passe ?? conduite.raisonLigne);
+  raisons.push(passe ?? (choix.roue ? { code: 'ligne_roue', explication: 'Je me mets dans l’axe de sa roue.' } : conduite.raisonLigne));
   if (plafonne && !choix.roue) raisons.push({ code: 'plafond_du_cadre', explication: 'Ma puissance est bornée par le cadre de mon intention.' });
   return raisons;
 }
@@ -196,17 +196,23 @@ export function evaluerManoeuvre(
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
   const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
-  // il a fait son tour et quelqu'un est dans sa roue : il cède le relais (UF 4.5), lève le pied et s'écarte ; il ne cherche alors ni roue ni passage
+  // il a fait son tour et quelqu'un est dans sa roue : il cède le relais (UF 4.5) : il s'écarte et se laisse rejoindre par lui (plus bas)
   const cede = cederLeRelais(c, relaisPrecedent, bornerD);
   const relais = cede.relais;
-  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant) * (relais ? RELAIS.puissanceCedee_ratio : 1);
+  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, et pas plus vite que ce qu'il
   // se permet pour les virages qu'il voit (un coureur qui freine devant un virage ne roule pas trop lentement)
   const allureSeul_m_s = plan
     ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0), conduite.frein.vitessePermise_m_s)
     : null;
-  const choix: ChoixRoue = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
+  // la roue qu'il vise : celle de devant qu'il rattrape ou tient (UF 4.4) ; sinon, celle d'un coureur qui le passe, ou de celui à qui il cède le relais,
+  // dont il se laisse rejoindre (UF 4.5) ; la même tenue de roue dans les deux sens
+  const devant = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
+  const pente_ratio = c.routeDevant[0]?.pente_ratio ?? 0;
+  const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
+  const rejoint = devant.roue ? null : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais?.id ?? null, vitesseEquilibre(puissanceMax_w, pente_ratio));
+  const choix: ChoixRoue = rejoint?.roue ? rejoint : devant;
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
   const passage = choix.roue || relais ? null : aPasser(c);
   const decalagePassage_m = passage ? cotePassage(passage, bornerD) : 0;
@@ -214,9 +220,9 @@ export function evaluerManoeuvre(
   const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
   const autre = choix.roue ?? (attend ? passage?.autre ?? null : null);
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
-  const positionVisee_m = choix.roue
-    ? c.soi.decalage_m + (ecartRoues_m(choix.roue) >= 0 ? choix.roue.ecartLateral_m : 0)
-    : relais ? relais.decalage_m : passage ? decalagePassage_m : conduite.positionVisee_m;
+  const positionVisee_m = relais ? relais.decalage_m
+    : choix.roue ? c.soi.decalage_m + (ecartRoues_m(choix.roue) >= 0 ? choix.roue.ecartLateral_m : 0)
+      : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
     // il laisse de la place avant un virage où il devra freiner
@@ -227,7 +233,7 @@ export function evaluerManoeuvre(
     vitesse_m_s: c.soi.vitesse_m_s,
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0,
     abri_ratio: c.soi.abriEstime_ratio,
-    puissanceMax_w: borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre),
+    puissanceMax_w,
   };
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
@@ -238,8 +244,9 @@ export function evaluerManoeuvre(
   const volonte: Volonte = {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
-    but: freine ? 'freiner_avant_le_virage' : relais ? 'ceder_le_relais' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse ?? cede.raison),
+    but: freine ? 'freiner_avant_le_virage' : relais ? 'ceder_le_relais' : choix.raison?.code === 'se_laisser_rejoindre' ? 'se_laisser_rejoindre' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
+    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, (relais ? cede.raison : null) ?? raisonPasse
+      ?? (choix.raison?.code === 'se_laisser_rejoindre' ? { code: 'ligne_rejoindre', explication: 'Je garde ma ligne le temps qu’il passe.' } : null) ?? (choix.roue ? null : cede.raison)),
     visees,
     cadre: [],
     echeance_s: c.instant_s, // réévaluée à chaque pas

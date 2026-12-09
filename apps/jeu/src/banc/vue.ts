@@ -316,10 +316,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   }
 
   /** Ce que le coureur suivi croit de l'autre (ses croyances, donc ce qu'il perçoit), et l'écart vrai entre parenthèses (UF 4.2). */
-  /** Ce qu'il fait des autres (UF 4.4) : la roue qu'il tient et ce qu'Agir en fait, celui qu'il passe, ou pourquoi il ne prend pas de roue. */
+  /** Ce qu'il fait des autres (UF 4.4, 4.5) : la roue qu'il tient (ou dont il se laisse rejoindre) et ce qu'Agir en fait, celui qu'il passe, ou pourquoi il ne prend pas de roue. */
   function roueLisible(v: Volontes, agir: string): string {
     const m = v.manoeuvre;
-    if (v.roue && (m.but === 'prendre_la_roue' || m.but === 'tenir_la_roue')) return agir;
+    if (v.roue && ['prendre_la_roue', 'tenir_la_roue', 'se_laisser_rejoindre', 'ceder_le_relais'].includes(m.but)) return agir;
     const r = m.raisons.find((x) => ['depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais', 'trop_lent', 'lacher_la_roue'].includes(x.code));
     return r?.explication ?? 'Il ne tient aucune roue : il suit son plan.';
   }
@@ -330,7 +330,9 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     if (c?.etage !== 'croyances' || !c.soi) return '–';
     const jambes = `jambes chargées à ${pourcent(c.soi.chargeJambes_ratio)}${c.soi.enTeteDepuis_s > 0 ? `, il mène depuis ${duree(c.soi.enTeteDepuis_s)}` : ''}`;
     if (i.coureurs.length < 2) return `Seul : personne avec qui se relayer (${jambes}).`;
-    const r = v.manoeuvre.raisons.find((x) => ['ceder_le_relais', 'prendre_le_relais', 'attendre_pour_relayer', 'relais_passe', 'relais_abandonne'].includes(x.code));
+    // par ordre de priorité : céder passe avant « il me passe » (qui le dit aussi, puisqu'il se laisse rejoindre par celui à qui il cède)
+    const r = ['ceder_le_relais', 'prendre_le_relais', 'attendre_pour_relayer', 'relais_passe', 'relais_abandonne', 'se_laisser_rejoindre']
+      .map((code) => v.manoeuvre.raisons.find((x) => x.code === code)).find((x) => x !== undefined);
     const signe = c.autres?.find((x) => x.signeDePasser);
     const texte = r?.explication ?? (signe ? `${signe.id} lui fait signe de passer.` : v.roue ? 'Il est dans la roue : il récupère.' : 'Il mène.');
     return `${texte} (${jambes})`;
@@ -370,7 +372,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const t = sim.journal.derniere(COUREUR);
     if (t?.vouloir.produit.etage === 'volontes') {
       const m = t.vouloir.produit.manoeuvre;
-      poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais'].includes(r.code))?.explication) ?? '–');
+      poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais', 'ligne_rejoindre'].includes(r.code))?.explication) ?? '–');
       poser('Roue', roueLisible(t.vouloir.produit, t.agir.resume));
       poser('Relais', relaisLisible(i, t.vouloir.produit, t.interpreter.produit));
       const decel = m.visees.find((x) => x.grandeur === 'decelerationVisee_m_s2')?.valeur ?? 0;
