@@ -1,4 +1,4 @@
-import type { Raison } from './commun.ts';
+import type { CoureurId, Raison } from './commun.ts';
 
 /** Les trois niveaux de Vouloir, du plus lent au plus rapide (voir architecture.md §4). */
 export type NiveauVouloir = 'objectif' | 'intention' | 'manoeuvre';
@@ -70,6 +70,25 @@ export interface PlanEffort {
   readonly prixDuFond_ratio: number;
 }
 
+/**
+ * La roue que sa manœuvre a choisi de tenir (UF 4.4), et ce qu'il en croit à cet instant : Agir, qui ne voit que les Volontés, y trouve de quoi
+ * régler son effort pour tenir l'écart voulu. Les écarts sont entre roues (de la roue arrière de l'autre à sa roue avant).
+ */
+export interface RoueTenue {
+  readonly id: CoureurId;
+  readonly ecartVise_m: number;
+  readonly ecartRoues_m: number;
+  /** Décalage qu'il croit à l'autre par rapport à lui (positif : l'autre est sur sa gauche). */
+  readonly ecartLateral_m: number;
+  readonly vitesseRoue_m_s: number;
+  /** Ce qu'il croit de lui en ce moment : sa vitesse, la pente sous ses roues, l'abri qu'il trouve. */
+  readonly vitesse_m_s: number;
+  readonly pente_ratio: number;
+  readonly abri_ratio: number;
+  /** L'effort le plus fort qu'il s'accorde pour revenir ou tenir cette roue. */
+  readonly puissanceMax_w: number;
+}
+
 /** Sortie de VOULOIR : la pile des trois niveaux. */
 export interface Volontes {
   readonly etage: 'volontes';
@@ -79,4 +98,6 @@ export interface Volontes {
   readonly manoeuvre: Volonte;
   /** Son plan d'effort (null : il n'en fait pas). */
   readonly plan: PlanEffort | null;
+  /** La roue qu'il tient (null : il roule seul, à son plan). */
+  readonly roue: RoueTenue | null;
 }

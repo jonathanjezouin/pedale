@@ -165,12 +165,15 @@ describe('UF 4.3 — ce que le coureur en croit', () => {
     expect(r.partie.monde.coureurs[0]?.abri_ratio).toBe(0); // en vrai, 20 m devant : hors de portée
   });
 
-  it('dans une vraie course : à puissance de plan égale, celui qui part dans la roue gagne du terrain et passe ; l’instantané donne l’abri', () => {
+  it('dans une vraie course : celui qui part dans la roue y reste, abrité, à moindre puissance (UF 4.4 ; avant, à puissance de plan égale, il passait) ; l’instantané donne l’abri', () => {
     const sim = creerSimulation(4, { parcours: { type: 'plaine', longueur_m: 20_000 }, coureurs: [{ s_m: 0, d_m: 0 }, { s_m: VELO + 0.6, d_m: 0 }], capaciteJournal_n: 4 });
     let abriMax = 0;
     for (let k = 0; k < 400; k++) { sim.avancer(1); abriMax = Math.max(abriMax, sim.instantane().coureurs[0]?.abri_ratio ?? 0); }
     const [suiveur, meneur] = sim.instantane().coureurs;
     expect(abriMax).toBeGreaterThan(0.3);
-    expect(suiveur?.s_m ?? 0).toBeGreaterThan(meneur?.s_m ?? Infinity); // il le traverse : pas encore de prise de roue (UF 4.4) ni de contact (chantier 5)
+    const roues_m = (meneur?.s_m ?? 0) - (suiveur?.s_m ?? 0) - VELO;
+    expect(roues_m).toBeGreaterThan(0.3);
+    expect(roues_m).toBeLessThan(0.8);
+    expect(suiveur?.puissance_w ?? Infinity).toBeLessThan(0.8 * (meneur?.puissance_w ?? 0));
   }, 30_000);
 });

@@ -142,3 +142,32 @@ export const ALEAS = {
   periodeEffortRapide_s: 170,
   partEffortRapide: 0.4,
 } as const;
+
+/**
+ * La prise de roue (UF 4.4) : quelle roue il prend, et comment il la tient. Ce sont SES réglages.
+ * Il prend la roue du coureur le plus proche devant lui, à portée, s'il ne roule pas trop lentement pour son plan ; il la lâche plus loin qu'il ne la prend
+ * (sinon, à la limite, il la prendrait et la lâcherait à chaque pas). Pour la tenir, Agir vise une vitesse : celle de la roue, plus de quoi refermer l'écart,
+ * proportionnellement à l'écart près de la roue (amorti critique avec le temps de réponse : ni oscillation ni dépassement), sans jamais dépasser ce qui
+ * lui permet de ralentir en douceur avant d'y arriver ; puis l'effort que son idée de lui-même donne pour y aller (`EFFORT`), corrigé de ce qu'il constate.
+ */
+export const ROUE = {
+  ecartVise_m: 0.5, // il se met à 0,5 m de la roue (entre les roues)
+  porteePrise_m: 30, // il prend une roue à 30 m au plus devant lui (entre les roues)...
+  porteeLacher_m: 40, // ... et la lâche au-delà de 40 m
+  vitesseMinPrise_ratio: 0.9, // il ne prend pas la roue d'un coureur qui roule à moins de 90 % de l'allure qu'il aurait seul ici (puissance de son plan, pente où il est)...
+  vitesseMinLacher_ratio: 0.85, // ... et lâche celle qu'il tient sous 85 %
+  surpuissance_ratio: 1.1, // pour revenir ou tenir la roue, il s'accorde au plus 110 % de son seuil, ou de la puissance de son plan si elle est plus haute
+  gainEcart_par_s: 0.25, // près de la roue, il vise de rouler plus vite qu'elle de 0,25 m/s par mètre d'écart en trop...
+  tempsReponse_s: 1, // ... et rattrape l'écart de vitesse en 1 s (0,25 × 1 × 4 = 1 : amortissement critique)
+  vitesseApprocheMax_m_s: 1.5, // il revient à 1,5 m/s de plus que la roue au plus (5,4 km/h)...
+  decelerationApproche_m_s2: 0.3, // ... et arrive sur elle en ralentissant de 0,3 m/s² au plus
+  accelerationMax_m_s2: 1, // il ne demande pas plus d'accélération que cela...
+  decelerationMax_m_s2: 4.5, // ... ni plus de décélération (en roue libre puis aux freins : autant que ce qu'il demande à ses freins, si la roue freine fort devant un virage)
+  apprentissage_ratio: 0.1, // ce qu'il apprend à chaque pas de l'écart entre l'accélération prévue et celle qu'il constate...
+  ecartAccelerationMax_m_s2: 0.4, // ... sans jamais croire son idée de l'effort fausse de plus de 0,4 m/s² (31 N : 3 m/s de vent de face à 10 m/s)
+  vitesseMiniTenue_m_s: 3, // sous 11 km/h, il ne tient pas de roue (il ne pense pas l'effort ainsi)
+  porteeDepassement_m: 10, // un coureur dont il ne prend pas la roue, à moins de 10 m devant lui (entre les roues)...
+  ecartDepassement_m: 1.2, // ... il le passe à 1,2 m de côté (de milieu de vélo à milieu de vélo), du côté du centre de la chaussée s'il y a la place, de l'autre sinon
+  ecartLateralLibre_m: 0.8, // tant qu'il n'est pas à 0,8 m de côté...
+  attentePassage_m: 3, // ... et qu'il arrive à 3 m de sa roue, il reste derrière lui (à l'écart voulu) le temps de se décaler
+} as const;

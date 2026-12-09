@@ -110,7 +110,7 @@ describe('UF 4.2 — pas de contact ; et, depuis l’UF 4.3, l’aspiration n’
       return out;
     };
     const seul = trajet([{ s_m: 100 }]);
-    expect(trajet([{ s_m: 100 }, { s_m: 101, forme_ratio: -0.1 }])).toEqual(seul); // un autre juste devant, plus faible : il le traverse
+    expect(trajet([{ s_m: 100 }, { s_m: 160, forme_ratio: 0.1 }])).toEqual(seul); // un plus fort, devant mais hors de portée (60 m), qui s'en va (UF 4.4 : sinon il prendrait sa roue)
     expect(trajet([{ s_m: 100 }, { s_m: 60, forme_ratio: -0.1 }])).toEqual(seul); // un plus faible derrière lui (un plus fort qui le dépasse l'abriterait : UF 4.3)
   }, 60_000);
 

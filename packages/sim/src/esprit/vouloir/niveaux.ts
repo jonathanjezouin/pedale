@@ -1,9 +1,10 @@
-import type { Cadre, Croyances, Penchant, PlanEffort, Raison, Visee, Volonte } from '../../contrats/index.ts';
-import { CONDUITE, EFFORT, LIGNE, VOULOIR } from '../parametres.ts';
+import type { Cadre, CoureurId, Croyances, Penchant, PlanEffort, Raison, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import { CONDUITE, EFFORT, LIGNE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
+import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
+import { aPasser, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -141,8 +142,8 @@ function conduire(c: Croyances, penchant: Penchant): Conduite {
   return { raisonLigne, frein, positionVisee_m: ligne === 'mediane' ? flanerie(c, penchant) : surLaLigne(ici_m + devant_m) };
 }
 
-/** Pourquoi il pédale (ou non) ainsi : la cause de la réévaluation, le freinage ou la puissance, la ligne, le cadre qui le borne. */
-function raisonsDeLaManoeuvre(cause: string, conduite: Conduite, plan: PlanEffort | null, visee_w: number, plafonne: boolean): Raison[] {
+/** Pourquoi il pédale (ou non) ainsi : la cause de la réévaluation, le freinage ou la puissance (ou la roue qu'il tient), la ligne, le cadre qui le borne. */
+function raisonsDeLaManoeuvre(cause: string, conduite: Conduite, plan: PlanEffort | null, visee_w: number, plafonne: boolean, choix: ChoixRoue, passe: Raison | null): Raison[] {
   const { frein } = conduite;
   const raisons: Raison[] = [raisonDeCause(cause)];
   if (frein.decelerationVisee_m_s2 > 0 && frein.contrainte) {
@@ -151,13 +152,14 @@ function raisonsDeLaManoeuvre(cause: string, conduite: Conduite, plan: PlanEffor
       explication: `Je freine à ${frein.decelerationVisee_m_s2.toFixed(1)} m/s² sans pédaler : je ne dois pas dépasser ${(frein.vitessePermise_m_s * 3.6).toFixed(0)} km/h `
         + `pour aborder, à ${frein.contrainte.devant_m.toFixed(0)} m, un virage où je tiendrai ${(frein.contrainte.vitesseSure_m_s * 3.6).toFixed(0)} km/h (rayon ${frein.contrainte.rayonEffectif_m.toFixed(0)} m sur ma ligne).`,
     });
-  } else {
+  } else if (!choix.roue) {
     raisons.push(plan
       ? { code: 'puissance_du_plan', explication: `Je donne la puissance de mon plan : ${visee_w.toFixed(0)} W.` }
       : { code: 'roue_libre', explication: 'Je n’ai plus d’effort à faire : je laisse rouler.' });
   }
-  raisons.push(conduite.raisonLigne);
-  if (plafonne) raisons.push({ code: 'plafond_du_cadre', explication: 'Ma puissance est bornée par le cadre de mon intention.' });
+  if (choix.raison) raisons.push(choix.raison);
+  raisons.push(choix.roue ? { code: 'ligne_roue', explication: 'Je me mets dans l’axe de sa roue.' } : passe ?? conduite.raisonLigne);
+  if (plafonne && !choix.roue) raisons.push({ code: 'plafond_du_cadre', explication: 'Ma puissance est bornée par le cadre de mon intention.' });
   return raisons;
 }
 
@@ -174,29 +176,69 @@ function impossibiliteDeLaManoeuvre(c: Croyances, intention: Volonte, demandee_w
     : null;
 }
 
+/** Ce que rend la manœuvre : sa volonté, et la roue qu'elle tient (null : il roule à son plan). */
+export interface Manoeuvre {
+  readonly volonte: Volonte;
+  readonly roue: RoueTenue | null;
+}
+
 /**
  * Niveau 3 : manœuvre (secondes). Donne la puissance de son plan à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
  * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
+ * Quand un coureur roule devant lui, à portée et à son allure, il prend sa roue (UF 4.4) : il se met dans son axe et demande à Agir de tenir l'écart voulu,
+ * avec un effort borné ; `tenue` est la roue qu'il tenait au pas d'avant (il la lâche plus difficilement qu'il ne la prend).
  */
-export function evaluerManoeuvre(c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null): Volonte {
+export function evaluerManoeuvre(
+  c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null, tenue: CoureurId | null = null,
+): Manoeuvre {
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
   const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
+  // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, et pas plus vite que ce qu'il
+  // se permet pour les virages qu'il voit (un coureur qui freine devant un virage ne roule pas trop lentement)
+  const allureSeul_m_s = plan
+    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0), conduite.frein.vitessePermise_m_s)
+    : null;
+  const choix = choisirRoue(c, allureSeul_m_s, tenue);
+  // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
+  const passage = choix.roue ? null : aPasser(c);
+  const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
+  const decalagePassage_m = passage ? cotePassage(passage, bornerD) : 0;
+  const attend = passage !== null && Math.abs(passage.autre.ecartLateral_m) < ROUE.ecartLateralLibre_m && ecartRoues_m(passage.autre) < ROUE.attentePassage_m;
+  const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
+  const autre = choix.roue ?? (attend ? passage?.autre ?? null : null);
+  // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
+  const positionVisee_m = choix.roue
+    ? c.soi.decalage_m + (ecartRoues_m(choix.roue) >= 0 ? choix.roue.ecartLateral_m : 0)
+    : passage ? decalagePassage_m : conduite.positionVisee_m;
+  const roue: RoueTenue | null = autre && {
+    id: autre.id,
+    ecartVise_m: ROUE.ecartVise_m,
+    ecartRoues_m: ecartRoues_m(autre),
+    ecartLateral_m: autre.ecartLateral_m,
+    vitesseRoue_m_s: autre.vitesse_m_s,
+    vitesse_m_s: c.soi.vitesse_m_s,
+    pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0,
+    abri_ratio: c.soi.abriEstime_ratio,
+    puissanceMax_w: borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre),
+  };
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
-    { grandeur: 'positionLateraleVisee_m', valeur: borner(conduite.positionVisee_m, 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'positionLateraleVisee_m', valeur: borner(positionVisee_m, 'positionLateraleVisee_m', intention.cadre) },
     { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
+    ...(roue ? [{ grandeur: 'ecartRoueProche_m' as const, valeur: roue.ecartVise_m }] : []),
   ];
-  return {
+  const volonte: Volonte = {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
-    but: freine ? 'freiner_avant_le_virage' : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w),
+    but: freine ? 'freiner_avant_le_virage' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
+    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse),
     visees,
     cadre: [],
     echeance_s: c.instant_s, // réévaluée à chaque pas
     declencheurs: [],
     impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
+  return { volonte, roue };
 }

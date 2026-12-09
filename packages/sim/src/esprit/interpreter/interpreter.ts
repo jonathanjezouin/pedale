@@ -48,6 +48,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         fondMaxCru_j: EFFORT.fondMax_j * forme,
         explosionMaxCru_j: EFFORT.explosionMax_j * forme,
         abriEstime_ratio: abri.abri_ratio,
+        decalage_m: percu.position.d_m,
       },
       resteAParcourir: {
         distance_m: resteCru_m,

@@ -443,7 +443,7 @@ console.log('\n12. Le coureur dessiné (UF 4.1)');
 // ── 13. deux coureurs (UF 4.2) : tous deux dessinés, chacun voit l'autre par ses croyances, un plus faible se fait rattraper et dépasser ─────
 console.log('\n13. Deux coureurs (UF 4.2)');
 {
-  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=30&forme=-10', { dpr: 2, largeur: 1000 });
+  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=30&forme=-20', { dpr: 2, largeur: 1000 });
   const image = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await simuler(page, 20); await image();
   let e = await etat(page);
@@ -452,7 +452,7 @@ console.log('\n13. Deux coureurs (UF 4.2)');
   const ecartVrai = e.coureurs[1].s_m - e.coureurs[0].s_m;
   verdict('deux coureurs dans l\'essai, tous deux dessinés', e.coureurs.length === 2 && sc.dessines === 2, `${e.coureurs.length} coureurs (${e.coureurs.map((c) => c.id).join(', ')}), ${sc.dessines} dessinés`);
   verdict('le premier voit le second là où il est (lecture : ce qu\'il croit, puis le vrai)', new RegExp(`^${Math.round(Math.abs(ecartVrai))} m devant`).test(lu), `« ${lu} » ; écart vrai ${ecartVrai.toFixed(1)} m`);
-  // plus faible de 10 % : le premier le rattrape et le passe (il le traverse : pas encore de contact ni d'aspiration)
+  // plus faible de 20 % : le premier le rattrape et le passe (depuis l'UF 4.4, par le côté : il roule trop lentement pour qu'il prenne sa roue ; à −10 %, il la prendrait)
   let t = 0, captureDepassement = !captures;
   for (; t < 1200; t += 1) {
     await simuler(page, 1); e = await etat(page);
@@ -493,6 +493,29 @@ console.log('\n14. Aspiration (UF 4.3)');
   const lu = (await seul.evaluate(() => window.__banc.lecture()))['Abri'];
   verdict('seul, il est au vent', lu === 'au vent', `« ${lu} »`);
   await seul.context().close();
+  await page.context().close();
+}
+
+// ── 15. la prise de roue (UF 4.4) : parti 20 m derrière un coureur de même forme, il revient, se cale à 0,5 m sans passer, et le dit ─────────────────
+console.log('\n15. Prise de roue (UF 4.4)');
+{
+  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=20&forme=0');
+  let e, cale = null, min = Infinity, ecartMax = 0, lu = '', puissance = '';
+  for (let t = 0; t < 300; t += 1) {
+    await simuler(page, 1); e = await etat(page);
+    const roues = e.coureurs[1].s_m - e.coureurs[0].s_m - 1.75;
+    if (t > 3) min = Math.min(min, roues);
+    if (cale === null && Math.abs(roues - 0.5) < 0.05) cale = e.t_s;
+    if (cale !== null && e.t_s > cale + 5) ecartMax = Math.max(ecartMax, Math.abs(roues - 0.5));
+    if (cale !== null && e.t_s > cale + 30 && !lu) {
+      const l = await page.evaluate(() => window.__banc.lecture());
+      lu = l['Roue']; puissance = l['Effort planifié ici'];
+      if (captures) await page.screenshot({ path: 'docs/captures/uf-4-4-dans-la-roue.png', fullPage: true });
+    }
+  }
+  verdict('il revient sur la roue sans la passer et s\'y cale à 0,5 m (± 10 cm ensuite)', cale !== null && cale < 150 && min > 0.4 && ecartMax < 0.1,
+    `calé à ${cale?.toFixed(0)} s ; écart entre roues le plus court ${min.toFixed(2)} m ; ensuite à ${ecartMax.toFixed(2)} m au plus de 0,5 m`);
+  verdict('la lecture dit la roue qu\'il tient et l\'effort qu\'il y met', /^Je tiens la roue de coureur-2/.test(lu), `« ${lu} » ; effort : « ${puissance} »`);
   await page.context().close();
 }
 

@@ -1,6 +1,6 @@
 // Vue « Banc d'essai » (UF 3.4) : un coureur seul roule sur une étape ; il choisit lui-même sa ligne, son freinage et sa puissance (chantier 3 bis : il est autonome,
 // on ne règle que l'étape, le vent et le temps). On le voit sur la route et on lit, le long de l'étape, sa vitesse, sa puissance (réalisée et planifiée) et ses réserves.
-import { TYPES_ETAPE, creerSimulation, type Instantane, type Percu, type PlanEffort, type Simulation } from '@pedale/sim';
+import { TYPES_ETAPE, creerSimulation, type Instantane, type Percu, type PlanEffort, type Simulation, type Volontes } from '@pedale/sim';
 import { biomeEffectif } from '../defilement/biomes.ts';
 import { orientationEffective, versEcran } from '../defilement/camera.ts';
 import { Rendu, type InfoImage } from '../defilement/rendu.ts';
@@ -91,7 +91,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -286,6 +286,14 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   }
 
   /** Ce que le coureur suivi croit de l'autre (ses croyances, donc ce qu'il perçoit), et l'écart vrai entre parenthèses (UF 4.2). */
+  /** Ce qu'il fait des autres (UF 4.4) : la roue qu'il tient et ce qu'Agir en fait, celui qu'il passe, ou pourquoi il ne prend pas de roue. */
+  function roueLisible(v: Volontes, agir: string): string {
+    const m = v.manoeuvre;
+    if (v.roue && (m.but === 'prendre_la_roue' || m.but === 'tenir_la_roue')) return agir;
+    const r = m.raisons.find((x) => ['depasser', 'attendre_pour_passer', 'trop_lent', 'lacher_la_roue'].includes(x.code));
+    return r?.explication ?? 'Il ne tient aucune roue : il suit son plan.';
+  }
+
   function autreLisible(i: Instantane, croyances: unknown): string {
     const autre = i.coureurs[1], moi = i.coureurs[0];
     if (!autre || !moi) return 'aucun (essai en solitaire)';
@@ -320,7 +328,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const t = sim.journal.derniere(COUREUR);
     if (t?.vouloir.produit.etage === 'volontes') {
       const m = t.vouloir.produit.manoeuvre;
-      poser('Ligne choisie', (m.raisons.find((r) => r.code === 'ligne_course' || r.code === 'ligne_mediane')?.explication) ?? '–');
+      poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer'].includes(r.code))?.explication) ?? '–');
+      poser('Roue', roueLisible(t.vouloir.produit, t.agir.resume));
       const decel = m.visees.find((x) => x.grandeur === 'decelerationVisee_m_s2')?.valeur ?? 0;
       poser('Freinage décidé', decel > 0 ? (m.raisons.find((r) => r.code === 'freinage_virage')?.explication ?? `Je freine à ${decel.toFixed(1)} m/s².`) : 'Je ne freine pas.');
       if (t.percevoir.produit.etage === 'percu') dernierPercu = t.percevoir.produit;

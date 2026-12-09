@@ -51,8 +51,23 @@ export interface MemoireVouloir {
   readonly evenementsPrecedents: readonly string[];
 }
 
+/**
+ * Ce qu'Agir retient quand il tient une roue (UF 4.4) : sa vitesse au pas d'avant et l'accélération que son effort devait lui donner ; l'écart entre
+ * les deux lui apprend peu à peu l'erreur de son idée de l'effort (vent, modèle) : une décélération en plus ou en moins (une force ramenée à sa masse) qu'il intègre à son calcul.
+ */
+export interface TenueDeRoue {
+  readonly instant_s: number;
+  readonly vitesse_m_s: number;
+  /** La vitesse qu'il voyait à la roue : d'un pas à l'autre, il voit si elle accélère. */
+  readonly vitesseRoue_m_s: number;
+  readonly accelerationPrevue_m_s2: number;
+  readonly ecartAcceleration_m_s2: number;
+}
+
 export interface MemoireAgir {
   readonly dernierInstant_s: number | null;
+  /** null : il ne tenait pas de roue au pas d'avant. */
+  readonly tenue: TenueDeRoue | null;
 }
 
 /** Toute la mémoire d'un coureur. */

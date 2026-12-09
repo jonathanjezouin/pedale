@@ -20,7 +20,7 @@ export const ZOOMS = [0.5, 1, 2, 4, 8] as const;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 /** Deux coureurs (UF 4.2) : écart du second au départ (m, + devant le premier) et sa forme (%, par rapport au coureur de référence). */
 export const NOMBRES_COUREURS = [1, 2] as const;
-export const ECART_MAX_M = 200, FORME_SECOND_MAX_POURCENT = 10;
+export const ECART_MAX_M = 200, FORME_SECOND_MAX_POURCENT = 20;
 
 export interface ReglagesBanc {
   readonly type: TypeEtape;

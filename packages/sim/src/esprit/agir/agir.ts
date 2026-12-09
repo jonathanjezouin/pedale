@@ -1,14 +1,75 @@
-import type { Agir, GrandeurCadree, Volontes } from '../../contrats/index.ts';
-import { CONDUITE } from '../parametres.ts';
+import type { Agir, GrandeurCadree, MemoireAgir, RoueTenue, TenueDeRoue, Volontes } from '../../contrats/index.ts';
+import { CONDUITE, EFFORT, ROUE } from '../parametres.ts';
 
 const viseeDe = (v: Volontes, grandeur: GrandeurCadree, parDefaut: number): number =>
   v.manoeuvre.visees.find((x) => x.grandeur === grandeur)?.valeur ?? parDefaut;
+const borner = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
+const m = (x: number): string => x.toFixed(1).replace('.', ',');
 
-/** Étage 4 : traduit la Manœuvre en Commandes. Ne décide rien de nouveau. Une décélération voulue devient un freinage, d'après ce qu'il croit que ses freins donnent. */
-export const agir: Agir = (volontes, _memoire) => {
-  const puissanceVisee_w = viseeDe(volontes, 'puissanceVisee_w', 0);
+/**
+ * La vitesse qu'il vise pour tenir la roue (UF 4.4) : celle de la roue, plus de quoi refermer l'écart en trop (ou le rouvrir s'il est trop près).
+ * Près de la roue, proportionnellement à l'écart ; plus loin, au plus `vitesseApprocheMax_m_s`, et jamais plus que ce qui lui laisse ralentir de
+ * `decelerationApproche_m_s2` avant d'y arriver : il revient sans arriver trop vite, donc sans passer la roue.
+ */
+export function vitesseDeTenue_m_s(r: RoueTenue): number {
+  const e = r.ecartRoues_m - r.ecartVise_m;
+  const relative = e >= 0
+    ? Math.min(ROUE.gainEcart_par_s * e, ROUE.vitesseApprocheMax_m_s, Math.sqrt(2 * ROUE.decelerationApproche_m_s2 * e))
+    : Math.max(ROUE.gainEcart_par_s * e, -ROUE.vitesseApprocheMax_m_s);
+  return Math.max(0, r.vitesseRoue_m_s + relative);
+}
+
+/** La force qu'il croit devoir vaincre à sa vitesse (pente, roulement, air moins son abri), d'après son idée de lui (`EFFORT`), plus l'erreur qu'il a constatée. */
+function forceResistante_N(r: RoueTenue, ecartAcceleration_m_s2: number): number {
+  const v = r.vitesse_m_s;
+  return EFFORT.masse_kg * EFFORT.gravite_m_s2 * (r.pente_ratio + EFFORT.resistanceRoulement_ratio)
+    + (1 - r.abri_ratio) * 0.5 * EFFORT.densiteAir_kg_m3 * EFFORT.surfaceAero_m2 * v * v + EFFORT.masse_kg * ecartAcceleration_m_s2;
+}
+
+interface Tenue { readonly puissance_w: number; readonly freinage_ratio: number; readonly tenue: TenueDeRoue }
+
+/**
+ * Tenir la roue : l'accélération qui le mène à sa vitesse de tenue en `tempsReponse_s`, bornée, puis l'effort que son modèle donne pour l'obtenir, borné
+ * par ce qu'il s'accorde (`puissanceMax_w`) ; s'il doit ralentir plus que la roue libre ne le fait, il freine. Il compare l'accélération qu'il constate
+ * à celle qu'il attendait au pas d'avant, et accompagne ce qu'il voit la roue faire (accélérer, ralentir), et corrige peu à peu son idée de l'effort (vent, erreur de modèle). Freiner pour un virage passe avant.
+ */
+function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number, precedente: TenueDeRoue | null): Tenue {
+  const v = r.vitesse_m_s;
+  let ecart_m_s2 = precedente?.ecartAcceleration_m_s2 ?? 0;
+  if (precedente && Number.isFinite(precedente.accelerationPrevue_m_s2) && instant_s > precedente.instant_s) {
+    const constatee_m_s2 = (v - precedente.vitesse_m_s) / (instant_s - precedente.instant_s);
+    ecart_m_s2 = borner(ecart_m_s2 + ROUE.apprentissage_ratio * (precedente.accelerationPrevue_m_s2 - constatee_m_s2), -ROUE.ecartAccelerationMax_m_s2, ROUE.ecartAccelerationMax_m_s2);
+  }
+  // il voit la roue accélérer ou ralentir (d'un pas à l'autre) et l'accompagne, au lieu d'attendre que l'écart change
+  const roueAccelere_m_s2 = precedente && instant_s > precedente.instant_s ? (r.vitesseRoue_m_s - precedente.vitesseRoue_m_s) / (instant_s - precedente.instant_s) : 0;
+  const voulue_m_s2 = borner(roueAccelere_m_s2 + (vitesseDeTenue_m_s(r) - v) / ROUE.tempsReponse_s, -ROUE.decelerationMax_m_s2, ROUE.accelerationMax_m_s2);
+  const force_N = forceResistante_N(r, ecart_m_s2);
+  const vForce = Math.max(v, 1);
+  const puissance_w = freinVirage_ratio > 0 ? 0 : borner(vForce * (EFFORT.masse_kg * voulue_m_s2 + force_N), 0, r.puissanceMax_w);
+  const sansFrein_m_s2 = (puissance_w / vForce - force_N) / EFFORT.masse_kg;
+  const manque_m_s2 = sansFrein_m_s2 - voulue_m_s2;
+  const freinRoue_ratio = puissance_w === 0 && manque_m_s2 > CONDUITE.decelerationNegligeable_m_s2 ? borner(manque_m_s2 / CONDUITE.freinageMaxCorps_m_s2, 0, 1) : 0;
+  const freinage_ratio = Math.max(freinVirage_ratio, freinRoue_ratio);
+  // il n'apprend rien d'un pas où il freine pour un virage : la route peut le retenir plus que ses freins (filet de sécurité du monde)
+  const prevue_m_s2 = freinVirage_ratio > 0 ? NaN : sansFrein_m_s2 - freinage_ratio * CONDUITE.freinageMaxCorps_m_s2;
+  return { puissance_w, freinage_ratio, tenue: { instant_s, vitesse_m_s: v, vitesseRoue_m_s: r.vitesseRoue_m_s, accelerationPrevue_m_s2: prevue_m_s2, ecartAcceleration_m_s2: ecart_m_s2 } };
+}
+
+/**
+ * Étage 4 : traduit la Manœuvre en Commandes. Ne décide rien de nouveau. Une décélération voulue devient un freinage, d'après ce qu'il croit que ses freins donnent.
+ * Quand la manœuvre tient une roue (UF 4.4), c'est Agir qui règle l'effort pour tenir l'écart voulu, dans la borne qu'elle lui donne.
+ */
+export const agir: Agir = (volontes, memoire) => {
   const decelerationVisee_m_s2 = viseeDe(volontes, 'decelerationVisee_m_s2', 0);
-  const freinage_ratio = Math.min(1, Math.max(0, decelerationVisee_m_s2 / CONDUITE.freinageMaxCorps_m_s2));
+  const freinVirage_ratio = Math.min(1, Math.max(0, decelerationVisee_m_s2 / CONDUITE.freinageMaxCorps_m_s2));
+  const r = volontes.roue;
+  const t = r ? tenirLaRoue(r, volontes.instant_s, freinVirage_ratio, memoire.tenue) : null;
+  const puissanceVisee_w = t ? t.puissance_w : viseeDe(volontes, 'puissanceVisee_w', 0);
+  const freinage_ratio = t ? t.freinage_ratio : freinVirage_ratio;
+  const memoireSuivante: MemoireAgir = { dernierInstant_s: volontes.instant_s, tenue: t ? t.tenue : null };
+  const resume = r
+    ? `Je tiens la roue de ${r.id} (${m(r.ecartRoues_m)} m, je vise ${m(r.ecartVise_m)} m) : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
+    : freinage_ratio > 0 ? `Je freine à ${(freinage_ratio * 100).toFixed(0)} %.` : `Je pédale à ${puissanceVisee_w.toFixed(0)} W.`;
   return {
     sortie: {
       etage: 'commandes',
@@ -17,10 +78,12 @@ export const agir: Agir = (volontes, _memoire) => {
       positionLateraleVisee_m: viseeDe(volontes, 'positionLateraleVisee_m', 0),
       freinage_ratio,
     },
-    memoire: { dernierInstant_s: volontes.instant_s },
-    resume: freinage_ratio > 0 ? `Je freine à ${(freinage_ratio * 100).toFixed(0)} %.` : `Je pédale à ${puissanceVisee_w.toFixed(0)} W.`,
+    memoire: memoireSuivante,
+    resume,
     raisons: [
-      { code: 'traduction_manoeuvre', explication: freinage_ratio > 0 ? 'Je traduis ma manœuvre en freinage (et je ne pédale pas).' : 'Je traduis ma manœuvre en effort sur les pédales.' },
+      r
+        ? { code: 'tenir_la_roue', explication: `Je règle mon effort pour rester à ${m(r.ecartVise_m)} m de sa roue, sans dépasser ${r.puissanceMax_w.toFixed(0)} W.` }
+        : { code: 'traduction_manoeuvre', explication: freinage_ratio > 0 ? 'Je traduis ma manœuvre en freinage (et je ne pédale pas).' : 'Je traduis ma manœuvre en effort sur les pédales.' },
     ],
   };
 };

@@ -11,6 +11,8 @@ export interface CroyancesSoi {
   readonly explosionMaxCru_j: number;
   /** Part de l'effort aérodynamique évitée grâce à l'abri : 0 = plein vent, 1 = totalement abrité. */
   readonly abriEstime_ratio: number;
+  /** Où il se croit sur la chaussée : son décalage à l'axe de la route (UF 4.4 : pour se mettre dans l'axe d'une roue, vue par rapport à lui). */
+  readonly decalage_m: number;
 }
 
 /** Estimation du reste à parcourir (chantier 3, UF 3.8). */
