@@ -1054,7 +1054,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 | UF | Contenu |
 |---|---|
-| **5.1 Le banc de groupe** | Départs en paquet de 4, 8 et 20 coureurs (formes tirées de la graine) ; banc d'essai à N coureurs ; **batch sans affichage** (`tools/mesure-groupe.mjs`) qui mesure, depuis les positions, ce que l'archive mesurait : changements de tête et durée des tours, part du temps en tête (le plus et le moins présent), pertes de roue, chevauchements et frôlements, abri hors tête, longueur du groupe, vitesse moyenne. Les chiffres « avant » sont figés, sans rien changer au comportement. **Abri à plusieurs** : le cumul des sillages recalé sur des formations (file, triangle, bloc), comme en v0.1.2a (voir question 1) |
+| **5.1 Le banc de groupe** *(réalisée, 0.5.1 ; validation en attente)* | Départs en paquet de 4, 8 et 20 coureurs (formes tirées de la graine) ; banc d'essai à N coureurs ; **batch sans affichage** (`tools/mesure-groupe.mjs`) qui mesure, depuis les positions, ce que l'archive mesurait : changements de tête et durée des tours, part du temps en tête (le plus et le moins présent), pertes de roue, chevauchements et frôlements, abri hors tête, longueur du groupe, vitesse moyenne. Les chiffres « avant » sont figés, sans rien changer au comportement. **Abri à plusieurs** : le cumul des sillages recalé sur des formations (file, triangle, bloc), comme en v0.1.2a (voir question 1) |
 | **5.2 La place de chacun** | Chaque coureur occupe une emprise (vélo 1,75 m, épaules et guidon) ; jamais deux emprises l'une dans l'autre. Il voit les coureurs autour de lui, à côté comme devant, et choisit une **place** : la roue la plus abritée qu'il peut prendre, pas seulement la roue droit devant ; on se serre sans se toucher (frôlement compté, sans effet mécanique : pas de chute). Placement continu et stable : pas d'oscillation latérale, pas de saut de place |
 | **5.3 La file et ses relais** | La règle de l'UF 4.5 à N : celui qui a fait son tour s'écarte, fait signe et se laisse glisser le long de la file jusqu'à **sa dernière roue**, avec « rejoindre » ; le suivant mène. Rotations émergentes sur de nombreuses courses, partage de l'effort non dégénéré (personne toujours devant, personne jamais) ; tests de retrait des causes (sans charge des jambes, sans aspiration). **Le coude levé** : le signe exposé dans l'instantané et dessiné comme une posture, sans effet sur la simulation |
 | **5.4 Rejoindre un groupe** | Un isolé revient sur un groupe et prend sa dernière roue ; un groupe rattrape un isolé, qui s'en laisse rejoindre et s'y glisse ; deux groupes se rejoignent. Sans relance ni décrochage (mêmes mesures qu'à l'UF 4.5 : écart en fin de manœuvre, puissance au-dessus du plan) |
@@ -1072,6 +1072,67 @@ Hors chantier : décider d'accélérer parce qu'on se relaie, attaquer, sortir d
 1. Cumul : tous les sillages à portée, plafond 85 %, et le sillage s'élargit deux fois plus vite en aval (élargissement 0,06 m par m, celui de l'archive). La loi dans l'axe d'un coureur seul (base, longueur, portée de 14 m) ne bouge pas : les chiffres du chantier 4 restent vrais. Je n'ai pas repris l'allongement de l'archive (longueur 4 m, portée 20 m), qui aurait changé l'abri à deux. Voir l'UF 5.1.
 2. Tailles : 4, 8 et 20 coureurs dans le banc de groupe dès l'UF 5.1 ; 50 pour le peloton (UF 5.6).
 3. Formes : identiques dans les tests de mécanisme, tirées de la graine (±10 %) dans le banc de groupe (validé).
+
+### UF 5.1 — Le banc de groupe  *(réalisée : `departsEnPaquet` et `PAQUET` dans `monde/depart.ts`, `formesTirees` et le départ `{ paquet_n }` dans `moteur/partie.ts`, cumul de tous les sillages dans `monde/aspiration.ts` et `esprit/interpreter/abri.ts`, `ASPIRATION` et `ABRI` recalés, mesures `test/aide/groupe.ts`, `tools/mesure-groupe.mjs`, banc à 4, 8 et 20 coureurs (`banc/reglages.ts`, `banc/groupe.ts`, lecture « Groupe »), `test/groupe.test.ts` (13 tests), section 17 de `tools/mesure-banc.mjs` ; version 0.5.1 ; validation du propriétaire en attente)*
+
+**Contenu.** De quoi regarder un groupe et le mesurer, avant de changer quoi que ce soit à la façon dont les coureurs s'y comportent. Des groupes de 4, 8 et 20 coureurs partent en paquet. Un banc sans affichage mesure ce qu'ils font, depuis leurs positions seulement. L'abri à plusieurs est recalé : tous les sillages comptent.
+
+**Critères**
+- [auto] Départ en paquet : des rangs côte à côte, centrés sur la route, sans que deux coureurs se touchent ; formes identiques ou tirées de la graine (reproductibles, ±10 %, sans toucher au hasard de la course).
+- [auto] Abri à plusieurs : derrière un seul coureur, dans son axe, la loi de l'UF 4.3 ne change pas ; dans une file, chaque rang est mieux abrité que le précédent ; un bloc abrite mieux son dernier qu'une file ; jamais plus de 85 % ; le coureur en a la même idée que la physique (perception exacte).
+- [auto] Les mesures (groupes, meneur, tours, roues perdues, chevauchements, frôlements, abri, longueur, partage de l'effort) sont lues depuis les positions et comptées une fois chacune (cas construits à la main) ; même graine, même bilan.
+- [auto] Les chiffres « avant » sont figés (`docs/mesures/uf-5-1-groupe-avant.txt`), puis « après » le recalage de l'abri (`uf-5-1-groupe-apres.txt`).
+- [auto, navigateur] Le banc d'essai court 4, 8 et 20 coureurs ; tous sont dessinés ; la lecture « Groupe » est celle des positions ; à 20 coureurs, le budget d'images de l'UF 2.6 est tenu à ×1 et ×64.
+- [visuel] Capture du banc à 8 coureurs.
+- [valid] Je lance un groupe de 8 dans le banc et je lis ce qu'il fait.
+
+**Réalisé (version 0.5.1).**
+- **Le départ en paquet** (`departsEnPaquet`) : des rangs de coureurs côte à côte, 0,8 m d'axe à axe (un coureur fait 0,45 m d'épaules), 2,5 m de milieu de vélo à milieu de vélo (0,75 m entre les roues), autant par rang que la chaussée en laisse à 0,75 m du bord, quatre au plus. Le dernier rang est sur la ligne. Dans une partie, `{ paquet_n, formes }` remplace la liste des départs. Les **formes tirées** (`formesTirees`) viennent d'une suite à part, tirée de la graine : la même graine donne les mêmes jambes, et le hasard de la course ne change pas.
+- **L'abri à plusieurs** : tous les sillages à portée se cumulent, 1 − Π(1 − rᵢ), plafonnés à 85 % ; et le sillage s'élargit en aval de 0,06 m par mètre au lieu de 0,03 (la valeur de l'archive, v0.1.2a). Dans l'axe d'un seul coureur, rien ne change : 38 % à 0,5 m, 32 % à 1 m, 17 % à 3 m, 6 % à 6 m, rien au-delà de 14 m. Ce que le coureur croit de son abri suit la même loi. Pourquoi pas toute la loi de l'archive : son allongement (longueur 4 m, portée 20 m) aurait changé l'abri à deux, déjà validé, pour un gain faible sur les formations.
+
+| Formation (0,5 m entre les roues, 0,8 m de côté) | Avant (UF 4.3) | Après | Littérature (ordres de grandeur, archive §3.2) |
+|---|---|---|---|
+| File : rangs 2, 3, 4, 8 | 38 / 48 / 48 / 48 % | **38 / 49 / 54 / 57 %** | 35-40 %, ~50 % aux rangs 3 et 4 |
+| Bloc de 8 (1-2-2-2-1) : moyenne / le mieux abrité | 40 / 48 % | **45 / 62 %** | 50-55 / 70-75 % |
+| Triangle inversé (deux devant, un derrière) : le dernier | 37 % | 39 % | 55-60 % |
+| Décalé de 0,5 m derrière une roue : part de l'abri gardée | 39 % | 42 % | ~40 % |
+| Peloton de 50 (rangs de 5) : moyenne / le mieux abrité | 45 / 48 % | 59 / 69 % | 90-95 % au cœur d'un grand peloton |
+
+- **Les mesures** (`packages/sim/test/aide/groupe.ts`), depuis les positions seulement. Un **groupe** commence derrière un trou d'une seconde entre les roues (la règle des chronométreurs) ; le **principal** est le plus nombreux. Un **changement de meneur** compte quand le nouveau garde l'avant 3 s d'affilée. Une **roue perdue** : à moins de 2 m de la roue devant pendant 5 s, puis à plus de 6 m. Un **chevauchement** : deux emprises (1,75 m × 0,5 m) l'une dans l'autre ; un **frôlement** : à moins de 0,2 m sans se toucher. Le **partage de l'effort** : le travail du plus chargé sur celui du moins chargé. Les mesures commencent à 60 s (le départ arrêté n'est pas un groupe).
+- **Le banc sans affichage** (`node tools/mesure-groupe.mjs`, deux à trois minutes) : 4, 8 et 20 coureurs, 60 km de plaine, sans vent et avec 20 km/h de vent d'est (la route tourne : tantôt de face, tantôt de côté), 20 graines de 1 500 s par colonne, formes tirées. `npm test` en court une version réduite (8 coureurs, 10 min).
+- **Le banc d'essai** : Coureurs 1, 2, 4, 8 ou 20 ; à partir de 4, un paquet, et le réglage « Formes » (identiques ou variées, `&formes=v`). La lecture **« Groupe »** dit le nombre de groupes, le principal (combien, sur quelle longueur, qui le mène, l'abri moyen de ceux qui y sont abrités) et où est le coureur suivi (« 1 groupe · le principal : 8 coureurs sur 17 m, mené par coureur, abri moyen 52 % · coureur : 1er sur 8 du 1er groupe »).
+
+**Chiffres.**
+- [auto] `npm test` : NB_TESTS tests (13 nouveaux dans `groupe.test.ts`, 2 dans `banc.test.ts`). Tous les tests du chantier 4 passent avec la nouvelle loi ; ceux qui réécrivaient la loi ou le cumul ont été mis à jour (`aspiration.test.ts` : élargissement 0,06, cumul de tous les sillages, « presque rien à 0,9 m » sous 10 % au lieu de 7 % ; `sillage.test.ts` : le cône fait 1,84 m de demi-largeur à 14 m au lieu de 1,19 m ; `banc.test.ts` : le réglage « formes »).
+- **Le banc de groupe** (20 courses par colonne ; avant → après le recalage de l'abri) :
+
+| Mesure | 4, sans vent | 8, sans vent | 20, sans vent | 8, vent 20 km/h | 20, vent 20 km/h |
+|---|---|---|---|---|---|
+| Abri moyen hors tête | 37 → 39 % | 43 → **48 %** | 44 → **49 %** | 9 → 10 % | 13 → 14 % |
+| Changements de tête par course / tour médian | 29 / 54 s | 29 / 57 s | 29 / 51 s | 32 / 37 s | 58 / 19 s |
+| Temps en tête : le plus / le moins présent | 50 / 1 % | 46 / 0 % | 44 / 0 % | 40 / 1 % | 20 / 0 % |
+| Meneurs distincts par course | 2,9 | 3,6 | 4,5 | 6,7 | 16,6 |
+| Roues perdues par course | 6,7 → 5,9 | 9,6 → 9,1 | 47 → 48 | 48 → 51 | 167 → 168 |
+| Chevauchements par course | 17 | 22 | 59 | 23 | 108 |
+| Groupes à la fin / coureurs dans le principal | 1,6 / 3,4 | 2,0 / 6,5 | 3,5 / 11,3 | 5,8 / 2,3 | 13,1 / 3,1 |
+| Vitesse moyenne | 38,6 km/h | 38,5 km/h | 38,1 km/h | 28,0 km/h | 27,6 km/h |
+| Coût d'un pas | 0,07 ms | 0,26 ms | 0,68 ms | 0,25 ms | 0,67 ms |
+
+  Le recalage rend l'abri plus fort dans un groupe, mais ne change presque rien au comportement : c'est ce que l'archive avait vu (v0.1.2a, « l'aspiration seule ne règle pas le suivi »). Ce que le banc montre, et que les UF suivantes doivent corriger :
+  - **ils se touchent** : 22 chevauchements par course à 8, 59 à 20 (aucun à deux à l'UF 4.5) ; à plusieurs, celui qui passe ne voit pas qu'un troisième est déjà là (UF 5.2) ;
+  - **seuls deux à quatre coureurs mènent** : les autres restent dans la file et ne passent jamais devant (0 % du temps en tête pour le moins présent), d'après la règle de l'UF 4.5, celui qui cède le relais reprend la roue de celui qui l'a passé : il ne recule que d'une place (UF 5.3) ;
+  - **les roues se perdent** : 9 par course à 8, 48 à 20 ;
+  - **le vent casse tout** : avec 20 km/h, à 8, il reste 5,8 groupes à la fin et l'abri hors tête tombe à 10 % (sans vent : 2,0 groupes et 48 %). La cause n'est pas encore analysée ; elle le sera à l'UF 5.2, avant d'y toucher.
+- [auto, navigateur] `tools/mesure-banc.mjs`, section 17 (NB_NAV critères au total) : 8 coureurs au départ en 2 rangs, sans se toucher ; tous dessinés ; la lecture « Groupe » d'accord avec les positions 24 fois sur 24 ; 20 coureurs à ×1 et ×64 : 180 images en 3 s, intervalle au 99e centile 16,8 ms, aucune image au-dessus de 50 ms, le dessin des coureurs 0,3 à 0,4 ms. La section 14 calcule la loi avec le nouvel élargissement ; la section 4 compte la liste « Formes » parmi les réglages.
+- [auto] Coureur seul : il n'a personne devant lui, la loi ne le touche pas (NON_REGRESSION).
+- [visuel] `docs/captures/uf-5-1-banc-de-groupe.png` (8 coureurs, formes variées, en file au bout de 4 minutes, lecture « Groupe »).
+
+**Limites connues.**
+- Les formations décalées (triangle, losange, bloc) abritent moins que dans la littérature : deux sillages voisins se cumulent comme s'ils étaient indépendants, alors que deux coureurs côte à côte font un mur plus large. Le cœur d'un peloton (59 à 69 %) reste loin des 90 % d'un grand peloton. Écart assumé, à revoir avec le peloton (UF 5.6) si le comportement le demande.
+- Celui qui mène ne profite pas d'avoir quelqu'un dans sa roue (quelques pourcents dans la réalité) : non modélisé.
+- Le vent de côté ne fait pas encore dériver le sillage (UF 5.5).
+
+**[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », plaine, Coureurs : 8, Formes : variées, zoom ×2, temps ×4, curseur « Sillage » vers 40 % : les 8 partent en deux rangs de quatre, se mettent en file, et la lecture « Groupe » dit qui mène et l'abri moyen. Essayer 20 coureurs, puis un vent de 20 km/h : le groupe se casse (c'est ce que les UF suivantes corrigeront).
 
 ## 10. Chantier 6 — La décision
 
@@ -1148,3 +1209,5 @@ Hors chantier : décider d'accélérer parce qu'on se relaie, attaquer, sortir d
 | 2026-12-09 | UF 4.5 | Essai du propriétaire : effet « yoyo » en fin de relais (le meneur levait trop le pied, se remettait dans la roue moins vite qu'elle et décrochait de 2 m) | Corrigé par une règle générale demandée par le propriétaire, « rejoindre » : la tenue de roue sert aussi pour un coureur qui le passe (il règle sa vitesse sur la sienne, sans freiner) ; le relais n'en garde que s'écarter et faire signe ; écart en fin de relais 1,09 m au plus (2,3 m avant) ; 531 tests, 49 critères sur 49 ; noté pour le chantier 5 (rejoindre un groupe) ; version 0.4.5 inchangée ; validation du propriétaire en attente |
 | 2026-12-09 | UF 4.5 — chantier 4 | UF 4.5 et jalon de fin de chantier validés par le propriétaire (« C'est merveilleux. Je valide ») ; chantier 4 terminé | Noté pour plus tard (chantier 5) : le signe de passer dessiné, le coude levé de celui qui a fait son tour |
 | 2026-12-09 | Chantier 4 — chantier 5 | Note de fin du chantier 4 écrite ; version 0.5.0 | Découpage du chantier 5 proposé (UF 5.1 à 5.6) avec trois questions (cumul des sillages, tailles des essais, formes des coureurs) ; validation du propriétaire en attente |
+| 2026-12-09 | Chantier 5 | Découpage validé par le propriétaire ; il me laisse choisir le cumul des sillages et les tailles des essais, il valide les formes tirées de la graine | Cumul de tous les sillages, plafond 85 %, élargissement en aval 0,06 (archive v0.1.2a), loi dans l'axe inchangée ; 4, 8 et 20 coureurs dans le banc de groupe, 50 au peloton |
+| 2026-12-09 | UF 5.1 | Critères [auto] passés : NB_TESTS tests, NB_NAV critères en navigateur ; banc de groupe avant/après (`docs/mesures/uf-5-1-groupe-*.txt`) ; capture | Le recalage de l'abri seul ne change presque pas le comportement (comme dans l'archive) : chevauchements, relais à 2-4 meneurs, roues perdues, groupe cassé au vent, pour les UF 5.2 à 5.5 ; version 0.5.1 ; validation du propriétaire en attente |

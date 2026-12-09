@@ -596,10 +596,11 @@ console.log('\n17. Banc de groupe (UF 5.1)');
   const image = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   let e = await etat(page);
   const depart = e.coureurs.map((c) => ({ s: c.s_m, d: c.d_m }));
+  const rangs = new Set(depart.map((x) => Math.round(x.s * 2) / 2)).size; // au demi-mètre : ils ont pu rouler un pas
   let touches = 0;
   for (let i = 0; i < depart.length; i++) for (let j = i + 1; j < depart.length; j++) if (Math.abs(depart[i].s - depart[j].s) < VELO && Math.abs(depart[i].d - depart[j].d) < 0.5) touches++;
-  verdict('8 coureurs au départ, en paquet (rangs côte à côte), sans se toucher', e.coureurs.length === 8 && touches === 0 && new Set(depart.map((x) => x.s)).size === 2,
-    `${e.coureurs.length} coureurs, ${new Set(depart.map((x) => x.s)).size} rangs, ${touches} paires qui se touchent`);
+  verdict('8 coureurs au départ, en paquet (rangs côte à côte), sans se toucher', e.coureurs.length === 8 && touches === 0 && rangs === 2,
+    `${e.coureurs.length} coureurs (à ${e.t_s.toFixed(2)} s), ${rangs} rangs, ${touches} paires qui se touchent`);
   let accord = 0, vus = 0, lu = '';
   for (let t = 0; t < 240; t += 10) {
     await simuler(page, 10);

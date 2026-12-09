@@ -1,7 +1,7 @@
 {
   "name": "@pedale/jeu",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "scripts": { "dev": "vite", "build": "vite build" },
   "dependencies": { "@pedale/sim": "*" }
