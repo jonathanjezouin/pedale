@@ -82,7 +82,7 @@ describe('UF 4.2 — ils se voient par l’Observation', () => {
     const r = pas(p0, { ...DEPENDANCES, observer: menteur });
     const croyances = r.traces.find((t) => t.coureurId === 'coureur')?.interpreter.produit;
     if (croyances?.etage !== 'croyances') throw new Error('pas de croyances');
-    expect(croyances.autres).toEqual([{ id: 'coureur-2', ecartDevant_m: 47, ecartLateral_m: 0, vitesse_m_s: 99, fatigueEstimee_ratio: 0 }]);
+    expect(croyances.autres).toEqual([{ id: 'coureur-2', ecartDevant_m: 47, ecartLateral_m: 0, vitesse_m_s: 99, acceleration_m_s2: 0, fatigueEstimee_ratio: 0 }]);
     expect(r.traces.find((t) => t.coureurId === 'coureur')?.interpreter.raisons.find((x) => x.code === 'autres_en_vue')?.explication).toMatch(/47 m devant moi/);
   });
 

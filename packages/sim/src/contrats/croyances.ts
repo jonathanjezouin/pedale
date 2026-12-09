@@ -34,6 +34,8 @@ export interface CroyanceAutre {
   readonly ecartDevant_m: number;
   readonly ecartLateral_m: number;
   readonly vitesse_m_s: number;
+  /** Comment il le voit accélérer (ou ralentir) : d'après sa vitesse d'une lecture à l'autre ; 0 la première fois qu'il le voit (UF 4.4). */
+  readonly acceleration_m_s2: number;
   /** Fatigue qu'il lui prête (déduite de signes visibles, jamais lue directement). */
   readonly fatigueEstimee_ratio: number;
 }

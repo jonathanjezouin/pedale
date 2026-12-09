@@ -451,7 +451,7 @@ console.log('\n13. Deux coureurs (UF 4.2)');
   const sc = await page.evaluate(() => window.__banc.scene());
   const ecartVrai = e.coureurs[1].s_m - e.coureurs[0].s_m;
   verdict('deux coureurs dans l\'essai, tous deux dessinés', e.coureurs.length === 2 && sc.dessines === 2, `${e.coureurs.length} coureurs (${e.coureurs.map((c) => c.id).join(', ')}), ${sc.dessines} dessinés`);
-  verdict('le premier voit le second là où il est (lecture : ce qu\'il croit, puis le vrai)', new RegExp(`^${Math.round(Math.abs(ecartVrai))} m devant`).test(lu), `« ${lu} » ; écart vrai ${ecartVrai.toFixed(1)} m`);
+  verdict('le premier voit le second là où il est (lecture : ce qu\'il croit, puis le vrai ; au mètre près : il le voit au début du pas)', / m devant/.test(lu) && Math.abs(nombre(lu) - ecartVrai) <= 1, `« ${lu} » ; écart vrai ${ecartVrai.toFixed(1)} m`);
   // plus faible de 20 % : le premier le rattrape et le passe (depuis l'UF 4.4, par le côté : il roule trop lentement pour qu'il prenne sa roue ; à −10 %, il la prendrait)
   let t = 0, captureDepassement = !captures;
   for (; t < 1200; t += 1) {

@@ -67,6 +67,7 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
       appreciationForme_ratio: connaissance.appreciationForme_ratio ?? 0,
       forme_ratio: connaissance.forme_ratio ?? 0,
+      autresVus: [],
     },
     vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio, connaissance.decalagePlan_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null, tenue: null },

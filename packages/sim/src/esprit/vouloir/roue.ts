@@ -15,7 +15,8 @@ export interface ChoixRoue {
 
 /**
  * Le coureur le plus proche devant lui, à portée (30 m entre les roues ; 40 m pour celui qu'il tient déjà), qui roule assez vite pour son plan
- * (90 % de l'allure qu'il aurait seul ici, à la puissance de son plan et sur cette pente ; 85 % pour celui qu'il tient). Sans plan, ou presque à l'arrêt, il ne prend pas de roue.
+ * (90 % de l'allure qu'il aurait seul ici, à la puissance de son plan et sur cette pente ; 85 % pour celui qu'il tient). Un coureur qu'il voit se lancer
+ * (accélérer), ou qu'il ne rattrape pas, n'est pas trop lent, quelle que soit son allure : au départ, tout le monde est sous son allure. Sans plan, ou presque à l'arrêt, il ne prend pas de roue.
  */
 export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: CoureurId | null): ChoixRoue {
   if (allureSeul_m_s === null || c.soi.vitesse_m_s < ROUE.vitesseMiniTenue_m_s) return { roue: null, raison: null };
@@ -24,7 +25,11 @@ export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: 
   for (const a of devant) {
     const deja = a.id === tenue;
     if (ecartRoues_m(a) > (deja ? ROUE.porteeLacher_m : ROUE.porteePrise_m)) break;
-    if (a.vitesse_m_s < (deja ? ROUE.vitesseMinLacher_ratio : ROUE.vitesseMinPrise_ratio) * allureSeul_m_s) { tropLent ??= a; continue; }
+    // trop lent : sous son allure, sans se lancer (un coureur qui accélère, au départ ou en relançant, n'est jamais trop lent), et, pour une roue
+    // qu'il ne tient pas encore, il le rattrape (on ne passe pas quelqu'un qui va plus vite que soi)
+    const sousAllure = a.vitesse_m_s < (deja ? ROUE.vitesseMinLacher_ratio : ROUE.vitesseMinPrise_ratio) * allureSeul_m_s;
+    const seLance = a.acceleration_m_s2 > ROUE.accelerationLancee_m_s2;
+    if (sousAllure && !seLance && (deja || a.vitesse_m_s <= c.soi.vitesse_m_s)) { tropLent ??= a; continue; }
     const ou = `${m(Math.max(0, ecartRoues_m(a)))} m devant moi, à ${kmh(a.vitesse_m_s)} km/h`;
     return {
       roue: a,
@@ -47,7 +52,7 @@ export interface Passage {
 }
 
 /**
- * Un coureur devant lui, tout près, dont il ne prend pas la roue (trop lent, ou au départ, quand personne n'est encore lancé), ou un coureur encore à sa
+ * Un coureur devant lui, tout près, dont il ne prend pas la roue (trop lent) et qu'il rattrape, ou un coureur encore à sa
  * hauteur : il ne lui roule pas dedans, il se tient à côté, jusqu'à l'avoir passé d'une longueur de vélo (null : personne à passer).
  */
 export function aPasser(c: Croyances): Passage | null {
@@ -55,6 +60,8 @@ export function aPasser(c: Croyances): Passage | null {
     .filter((a) => a.ecartDevant_m > -ABRI.longueurVelo_m && ecartRoues_m(a) <= ROUE.porteeDepassement_m)
     .sort((a, b) => Math.abs(a.ecartDevant_m) - Math.abs(b.ecartDevant_m))[0];
   if (!proche) return null;
+  // on ne cherche pas à passer quelqu'un qui va plus vite que soi, tant qu'il n'est pas déjà à sa hauteur
+  if (proche.ecartDevant_m >= ABRI.longueurVelo_m && proche.vitesse_m_s >= c.soi.vitesse_m_s) return null;
   const sonDecalage_m = c.soi.decalage_m + proche.ecartLateral_m;
   // de son côté à lui s'il est déjà décalé ; sinon du côté du centre de la chaussée
   const cote = proche.ecartLateral_m > 0 ? -1 : proche.ecartLateral_m < 0 ? 1 : sonDecalage_m > 0 ? -1 : 1;

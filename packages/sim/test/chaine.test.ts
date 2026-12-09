@@ -15,7 +15,7 @@ const observation = (vitesse_m_s: number, reserve = 1): Observation => ({
   distanceArrivee_m: 9_500,
   routeDevant: [{ devant_m: 10, pente_ratio: 0, courbure_rad_m: 0, demiLargeurGauche_m: 3, demiLargeurDroite_m: 3 }],
   vent: { vitesse_m_s: vitesse_m_s, provenance_rad: 0 },
-  coureursVisibles: [{ id: 'autre', ecartDevant_m: 20, ecartLateral_m: -1, vitesse_m_s: 9 }],
+  coureursVisibles: [{ id: 'autre', ecartDevant_m: -20, ecartLateral_m: -1, vitesse_m_s: 9 }], // derrière lui : ces tests portent sur la manœuvre sans roue (UF 4.4)
   parcoursReconnu: null,
 });
 const percuDe = (o: Observation): Percu => ({ ...o, etage: 'percu' });

@@ -60,15 +60,23 @@ export const interpreter: Interpreter = (percu, memoire) => {
       routeDevant: percu.routeDevant,
       routeConnue,
       virages: croireVirages(percu.routeDevant),
-      autres: percu.coureursVisibles.map((c) => ({
-        id: c.id,
-        ecartDevant_m: c.ecartDevant_m,
-        ecartLateral_m: c.ecartLateral_m,
-        vitesse_m_s: c.vitesse_m_s,
-        fatigueEstimee_ratio: 0,
-      })),
+      autres: percu.coureursVisibles.map((c) => {
+        const avant = memoire.autresVus.find((x) => x.id === c.id);
+        const dt_s = memoire.dernierInstant_s === null ? 0 : percu.instant_s - memoire.dernierInstant_s;
+        return {
+          id: c.id,
+          ecartDevant_m: c.ecartDevant_m,
+          ecartLateral_m: c.ecartLateral_m,
+          vitesse_m_s: c.vitesse_m_s,
+          acceleration_m_s2: avant && dt_s > 0 ? (c.vitesse_m_s - avant.vitesse_m_s) / dt_s : 0,
+          fatigueEstimee_ratio: 0,
+        };
+      }),
     },
-    memoire: { ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue },
+    memoire: {
+      ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue,
+      autresVus: percu.coureursVisibles.map((c) => ({ id: c.id, vitesse_m_s: c.vitesse_m_s })),
+    },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [
       { code: 'croyances_directes', explication: 'Mes croyances reprennent simplement ce que je perçois.' },

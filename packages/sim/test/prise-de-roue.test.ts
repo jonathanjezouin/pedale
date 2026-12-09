@@ -21,7 +21,7 @@ const croyancesDeBase = ((): Croyances => {
 })();
 const avecAutres = (autres: CroyanceAutre[]): Croyances => ({ ...croyancesDeBase, autres });
 const autre = (ecartRoues_m: number, vitesse_m_s: number, ecartLateral_m = 0, id = 'x'): CroyanceAutre =>
-  ({ id, ecartDevant_m: ecartRoues_m + VELO, ecartLateral_m, vitesse_m_s, fatigueEstimee_ratio: 0 });
+  ({ id, ecartDevant_m: ecartRoues_m + VELO, ecartLateral_m, vitesse_m_s, acceleration_m_s2: 0, fatigueEstimee_ratio: 0 });
 
 interface Releve { t: number; roues: number; lateral: number; vSuiveur: number; vMeneur: number; pSuiveur: number; pMeneur: number; roue: RoueTenue | null; commande_w: number; abri: number }
 /** Fait courir une partie ; relève, pour le premier coureur (le suiveur) et le second (le meneur), l'écart entre roues, les vitesses et les puissances. */
@@ -74,6 +74,25 @@ describe('UF 4.4 — quelle roue il prend (Vouloir, d’après ce qu’il croit)
     expect(aPasser(avecAutres([autre(-1, 8, -0.2)]))?.cotes_m[0]).toBeCloseTo(d - 0.2 + 1.2, 9); // encore à ma hauteur
     expect(aPasser(avecAutres([autre(11, 8)]))).toBeNull();
     expect(aPasser(avecAutres([autre(-4, 8)]))).toBeNull(); // il est derrière moi (les vélos ne se chevauchent plus)
+  });
+  it('au départ arrêté, tout le monde est sous son allure : il ne cherche pas à passer celui qui se lance devant lui, il prend sa roue tout de suite', () => {
+    for (const forme of [-0.05, 0, 0.05, 0.15]) {
+      let p = creerPartie(1, PLAINE, {}, [{ s_m: 0, d_m: 1 }, { s_m: 5, d_m: -1, forme_ratio: forme }]);
+      const buts: string[] = [];
+      for (let k = 0; k < 120; k++) { const r = pas(p, DEPENDANCES); p = r.partie; buts.push((r.traces[0]?.vouloir.produit as Volontes).manoeuvre.but); }
+      expect(buts.filter((b) => b === 'depasser' || b === 'attendre_pour_passer')).toEqual([]);
+      expect(buts.slice(1, 120)).not.toContain('tenir_mon_plan');
+    }
+  });
+  it('il voit un coureur accélérer d’une lecture à l’autre ; un coureur qui se lance n’est pas trop lent, même loin sous son allure', () => {
+    const lance = { ...autre(5, 6), acceleration_m_s2: 0.5 };
+    expect(choisirRoue(avecAutres([lance]), 10, null).raison?.code).toBe('prendre_la_roue');
+    expect(choisirRoue(avecAutres([lance]), 10, 'x').raison?.code).toBe('tenir_la_roue');
+    let p = creerPartie(1, PLAINE, {}, [{ s_m: 0 }, { s_m: 20 }]);
+    let c: Croyances | null = null;
+    for (let k = 0; k < 8; k++) { const r = pas(p, DEPENDANCES); p = r.partie; c = r.traces[0]?.interpreter.produit as Croyances; }
+    const vu = c?.autres[0];
+    expect(vu?.acceleration_m_s2).toBeGreaterThan(0.5); // il se lance
   });
   it('le choix vient du Perçu : un coureur que l’Observation invente devant lui, il en prend la roue ; le monde n’y est pour rien', () => {
     let p = creerPartie(2, PLAINE, {}, 1);

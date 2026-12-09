@@ -214,7 +214,8 @@ export function evaluerManoeuvre(
     : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
-    ecartVise_m: ROUE.ecartVise_m,
+    // il laisse de la place avant un virage où il devra freiner
+    ecartVise_m: conduite.frein.vitessePermise_m_s < c.soi.vitesse_m_s + ROUE.margeVirage_m_s ? ROUE.ecartViseVirage_m : ROUE.ecartVise_m,
     ecartRoues_m: ecartRoues_m(autre),
     ecartLateral_m: autre.ecartLateral_m,
     vitesseRoue_m_s: autre.vitesse_m_s,
