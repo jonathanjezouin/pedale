@@ -101,8 +101,8 @@ describe('UF 4.2 — ils se voient par l’Observation', () => {
   });
 });
 
-describe('UF 4.2 — pas encore d’aspiration ni de contact', () => {
-  it('un coureur roule exactement comme s’il était seul, que l’autre soit devant ou derrière lui (position, vitesse, puissance identiques à chaque pas)', () => {
+describe('UF 4.2 — pas de contact ; et, depuis l’UF 4.3, l’aspiration n’agit que derrière', () => {
+  it('un coureur que personne ne précède à portée roule exactement comme s’il était seul (position, vitesse, puissance identiques à chaque pas)', () => {
     const trajet = (departs: DepartCoureur[]) => {
       const sim = creerSimulation(7, { parcours: ETAPE, coureurs: departs, capaciteJournal_n: 4 });
       const out: number[] = [];
@@ -111,7 +111,7 @@ describe('UF 4.2 — pas encore d’aspiration ni de contact', () => {
     };
     const seul = trajet([{ s_m: 100 }]);
     expect(trajet([{ s_m: 100 }, { s_m: 101, forme_ratio: -0.1 }])).toEqual(seul); // un autre juste devant, plus faible : il le traverse
-    expect(trajet([{ s_m: 100 }, { s_m: 60, forme_ratio: 0.1 }])).toEqual(seul); // un plus fort qui revient de derrière
+    expect(trajet([{ s_m: 100 }, { s_m: 60, forme_ratio: -0.1 }])).toEqual(seul); // un plus faible derrière lui (un plus fort qui le dépasse l'abriterait : UF 4.3)
   }, 60_000);
 
   it('deux coureurs de formes différentes : le plus fort va plus vite ; même graine, même course', () => {

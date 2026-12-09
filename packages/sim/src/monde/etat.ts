@@ -29,6 +29,8 @@ export interface CoureurReel {
    * sur la ligne, n'observe ni ne décide plus, et les autres ne le voient plus.
    */
   readonly arrivee_s: number | null;
+  /** Part de la traînée de l'air évitée au dernier pas grâce au sillage des coureurs devant (UF 4.3) : 0 = plein vent. Pour les diagnostics ; le coureur ne la lit pas. */
+  readonly abri_ratio: number;
   // — cachés —
   readonly masse_kg: number;
   /** Puissance maximale de sprint : la physique ne délivre jamais plus. */

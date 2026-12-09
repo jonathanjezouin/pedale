@@ -826,8 +826,8 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | UF | Contenu |
 |---|---|
 | **4.1 Le coureur dessiné** *(validée, 0.4.1)* | Silhouette en mètres, tenues, postures, marqueur en vue éloignée ; avec un seul coureur |
-| **4.2 Deux coureurs dans le monde** *(réalisée, 0.4.2)* | Moteur, banc d'essai et Observation à N coureurs ; chacun perçoit les autres par l'Observation (position, vitesse), jamais par le monde ; pas encore d'aspiration |
-| **4.3 L'aspiration dans la physique** | Modèle en cloche de l'archive (distance entre roues, décalage latéral, portée de 14 m ; 38 % à 0,5 m ; cumul multiplicatif, plafond 48 %) ; tests de la loi, de la portée, « le meneur seul garde sa puissance » |
+| **4.2 Deux coureurs dans le monde** *(validée, 0.4.2)* | Moteur, banc d'essai et Observation à N coureurs ; chacun perçoit les autres par l'Observation (position, vitesse), jamais par le monde ; pas encore d'aspiration |
+| **4.3 L'aspiration dans la physique** *(réalisée, 0.4.3)* | Modèle en cloche de l'archive (distance entre roues, décalage latéral, portée de 14 m ; 38 % à 0,5 m ; cumul multiplicatif, plafond 48 %) ; tests de la loi, de la portée, « le meneur seul garde sa puissance » |
 | **4.4 La prise de roue** | Vouloir choisit la roue à suivre, Agir la tient (écart visé 0,5 m, effort borné pour revenir) ; revenir sans oscillation ni dépassement brutal, rester dans la roue à moindre puissance |
 | **4.5 Sillage visible et relais** | Curseur d'aspiration, « abri x % » par coureur ; relais à deux dans une forme minimale (le meneur se décale quand il fatigue) ; jalon de fin de chantier |
 
@@ -872,7 +872,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 **[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », zoom ×4 (ou ×8), temps ×1 : regarder le coureur rouler en plat, en montée et en descente, puis la fin d'une étape. Critère : « il est crédible, à la bonne taille par rapport à la route et au décor ».
 
-### UF 4.2 — Deux coureurs dans le monde  *(réalisée : `monde/depart.ts` (`DepartCoureur`), arrivée dans `monde/physique.ts`, `moteur/pas.ts`, `monde/observation.ts`, forme connue dans `esprit/interpreter/interpreter.ts`, option `coureurs` de la façade, banc à deux coureurs (`banc/reglages.ts`, `banc/vue.ts`), `test/deux-coureurs.test.ts` (10 tests), section 13 de `tools/mesure-banc.mjs` ; version 0.4.2 ; validation du propriétaire en attente)*
+### UF 4.2 — Deux coureurs dans le monde  *(réalisée : `monde/depart.ts` (`DepartCoureur`), arrivée dans `monde/physique.ts`, `moteur/pas.ts`, `monde/observation.ts`, forme connue dans `esprit/interpreter/interpreter.ts`, option `coureurs` de la façade, banc à deux coureurs (`banc/reglages.ts`, `banc/vue.ts`), `test/deux-coureurs.test.ts` (10 tests), section 13 de `tools/mesure-banc.mjs` ; version 0.4.2 ; validée par le propriétaire)*
 
 **Contenu.** Le moteur, la façade et le banc d'essai font courir N coureurs ; chacun perçoit les autres par l'Observation (position relative, vitesse), jamais par le monde. Pas encore d'aspiration ni de contact : deux coureurs qui se rejoignent se traversent.
 
@@ -901,6 +901,33 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 **Limites connues.** Les coureurs se traversent (contacts et placement au chantier 5) ; ils se voient mais ne réagissent pas encore l'un à l'autre (prise de roue à l'UF 4.4) ; les écarts vus sont de milieu de vélo à milieu de vélo, l'écart entre roues s'en déduira à l'UF 4.3 (longueur du vélo : 1,75 m).
 
 **[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », Coureurs : 2, écart 30 m, forme du second −10 %, plaine, zoom ×2, temps ×4 : regarder le premier rattraper le second, le traverser et s'éloigner ; la lecture « L'autre coureur » dit ce qu'il voit. Critère : « deux coureurs roulent ensemble et l'un rattrape l'autre de façon crédible (sans abri pour l'instant) ».
+
+### UF 4.3 — L'aspiration dans la physique  *(réalisée : `monde/aspiration.ts`, `ASPIRATION` dans `monde/parametres.ts`, traînée réduite dans `monde/physique.ts`, abri cru dans `esprit/interpreter/abri.ts` et `ABRI` dans `esprit/parametres.ts`, `abri_ratio` de l'instantané, lecture « Abri » du banc, `test/aspiration.test.ts` (11 tests), section 14 de `tools/mesure-banc.mjs` ; version 0.4.3 ; validation du propriétaire en attente)*
+
+**Contenu.** L'abri est une réduction de la traînée de l'air d'un coureur placé derrière un autre, dans la physique ; le coureur s'en fait une idée à partir de ce qu'il voit. Il ne s'en sert pas encore pour décider (prise de roue : UF 4.4).
+
+**Critères** (ceux du chantier, plus la croyance)
+- [auto] La puissance économisée dans la roue suit la loi documentée selon la distance entre roues, et disparaît au-delà de 14 m.
+- [auto] Un suiveur peut rester dans la roue à puissance inférieure à celle du meneur ; un meneur seul garde sa puissance.
+- [auto] Le coureur croit l'abri qu'il perçoit ; avec une perception exacte, c'est l'abri réel.
+- [auto] Le coureur seul ne change pas.
+
+**Réalisé (version 0.4.3).**
+- **Loi** (`monde/aspiration.ts`, valeurs de l'archive v0.0.3a, sans changement) : derrière un coureur, la traînée est réduite de `0,45 · e^(−x/3) · e^(−y²/2σ²)`, avec `σ = 0,35 + 0,03·x` ; x : de sa roue arrière à ma roue avant ; y : mon décalage à son axe. Au centre : 38 % à 0,5 m, 32 % à 1 m, 16 % à 3 m, 6 % à 6 m ; nulle au-delà de 14 m et quand les roues se chevauchent. Sommet plat sur le côté : à 1 m entre les roues, 0,2 m de décalage garde plus de 85 % du gain, 0,5 m moins de la moitié, 0,9 m presque rien ; le sillage s'élargit en aval. Plusieurs coureurs devant : cumul multiplicatif des 3 sillages les plus forts, plafond 48 %.
+- **Écart entre roues** : les positions `(s, d)` sont le milieu des vélos (UF 4.1) ; l'écart entre roues est l'écart des abscisses moins une longueur de vélo (1,75 m, `ASPIRATION.longueurVelo_m`).
+- **Physique** : à chaque pas, l'abri de chacun se lit sur les positions au début du pas, les mêmes pour tous (l'ordre des coureurs n'y change rien), puis multiplie sa traînée par `1 − abri`. Un coureur arrivé n'abrite plus personne. L'abri du pas est noté dans l'état du coureur (`abri_ratio`, pour les diagnostics, que le coureur ne lit pas) et dans l'instantané.
+- **Croyance** : Interpréter estime son abri (`soi.abriEstime_ratio`, qui valait 0 depuis le chantier 1) à partir des coureurs qu'il perçoit, avec sa propre idée du sillage (`ABRI`, dans les paramètres de l'esprit : mêmes valeurs que la loi, mais un paramètre distinct, que le brouillard du chantier 7 ou les profils du chantier 6 pourront fausser). Raison dans la trace : « Je suis abrité dans la roue de coureur-2, 0,6 m entre nos roues : environ 37 % d'air en moins. » ou « Je suis au vent : personne ne m'abrite. »
+- **Banc** : lecture « Abri » (« 37 % d'air en moins (il se croit à 37 %) », ou « au vent »).
+- **Pas encore** : le sillage ne dérive pas avec le vent de côté (éventails, chantier 5) ; le plan d'effort suppose toujours le coureur seul au vent ; à puissance de plan égale, celui qui est dans la roue va plus vite et traverse l'autre (prise de roue à l'UF 4.4, contacts au chantier 5).
+
+**Chiffres.**
+- [auto] `npm test` : 495 tests (11 nouveaux dans `aspiration.test.ts`). **Puissance économisée à vitesse égale** (35 km/h sur le plat, l'air fait 87 % de l'effort) : **33 % à 0,5 m entre les roues, 28 % à 1 m, 20 % à 2 m, 14 % à 3 m, 5 % à 6 m, 1,4 % à 10 m, 0 au-delà de 14 m** ; l'abri dans le monde est celui de la loi (réécrite dans le test) à 10⁻¹² près, de 0,5 à 14,5 m. **Dans la roue à 0,5 m**, avec la puissance que la loi prédit (moins de 72 % de celle du meneur à 300 W), l'écart ne bouge pas de 2 cm en 2 minutes ; à la même puissance que le meneur, il le rattrape. **Le meneur** roule exactement pareil (position, vitesse, abri nul) avec ou sans deux suiveurs. Côte à côte (1 m de décalage et plus) ou roues qui se chevauchent : pas d'abri. Croyance égale à l'abri réel sur 4 placements ; une Observation faussée fausse la croyance, pas la physique. Course autonome : parti dans la roue, il est abrité à plus de 30 % et passe l'autre.
+- Un test de l'UF 4.2 (« un coureur roule comme s'il était seul ») supposait qu'un plus fort pouvait le dépasser sans effet : depuis l'aspiration, le dépassé se retrouve dans son sillage. Le test garde son objet (un coureur que personne ne précède roule comme seul), avec un plus faible derrière lui.
+- [auto] `tools/verifier-coureur.mjs --rapide` (60 routes) : 8 critères sur 8, temps total identique à la version 0.4.1 (0,000 %).
+- [auto, navigateur] `tools/mesure-banc.mjs`, section 14 (42 critères sur 42 au total) : à deux coureurs partis à 5 m, le premier se trouve dans l'axe du second après 28 s, abrité à 40,3 % (loi au même écart et décalage : 41,5 % ; l'abri du pas se lit sur les positions d'avant le pas), et il se croit à 40 % ; seul, « au vent ». Dans ce moment, à la même puissance (270 W), il roule à 38,3 km/h et l'autre à 36,5 km/h. Une passe de mesure lancée en même temps que `npm test` et `verifier-coureur.mjs` a vu une page ne plus dessiner (aucune image enregistrée en 3 s) et l'outil s'arrêter sur une liste vide : il le signale désormais comme un échec ; seule, la mesure passe.
+- [visuel] `docs/captures/uf-4-3-dans-la-roue.png` (zoom ×4 : le premier, en rouge, dans la roue du second ; lecture « Abri : 40 % d'air en moins (il se croit à 40 %) »).
+
+**[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », Coureurs : 2, écart 5 m, forme 0 %, plaine, zoom ×4, temps ×1 : quand le premier se trouve dans l'axe du second, la lecture « Abri » monte (jusqu'à 38 % tout près de la roue) et il gagne du terrain ; décalé d'un mètre ou à plus de 14 m, elle retombe « au vent ». Critère : « l'abri apparaît quand il le faut, dans des proportions crédibles ».
 
 ## 9. Chantier 5 — Le groupe
 
@@ -976,3 +1003,5 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 | 2026-12-09 | UF 4.1 | Critères [auto] passés : 473 tests, 36 critères sur 36 en navigateur ; 50 coureurs dessinés en 0,8 ms par image en moyenne ; captures dans `docs/captures/` | Dessin vectoriel direct (chemins en cache), pas d'images pré-dessinées ; silhouette à partir de 8 px/m, marqueur en dessous ; zoom de la scène dans le banc ; jambes purement visuelles ; version 0.4.1 ; validation du propriétaire en attente |
 | 2026-12-09 | UF 4.1 | Validée par le propriétaire | — |
 | 2026-12-09 | UF 4.2 | Critères [auto] passés : 484 tests, non-régression à 0,000 % sur 60 routes, 4 critères à deux coureurs en navigateur ; captures | Forme de chaque coureur (connue de lui) ; un coureur arrivé ne court plus (4 tests qui roulaient au-delà de l'arrivée adaptés) ; ils se traversent (pas de contact avant le chantier 5) ; version 0.4.2 ; validation du propriétaire en attente |
+| 2026-12-09 | UF 4.2 | Validée par le propriétaire | — |
+| 2026-12-09 | UF 4.3 | Critères [auto] passés : 495 tests, puissance économisée selon la loi (33 % à 0,5 m, 28 % à 1 m, 0 au-delà de 14 m à 35 km/h), suiveur tenu à 2 cm près à moins de 72 % de la puissance du meneur, meneur inchangé ; non-régression à 0,000 % | Loi de l'archive reprise telle quelle ; le coureur a sa croyance de l'abri (paramètre de l'esprit distinct) ; pas de dérive au vent de côté (chantier 5) ; version 0.4.3 ; validation du propriétaire en attente |

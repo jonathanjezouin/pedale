@@ -117,6 +117,22 @@ export const EFFORT = {
 } as const;
 
 /**
+ * Ce que le coureur croit du sillage d'un autre (UF 4.3) : sa propre idée de l'abri qu'il trouve derrière quelqu'un, à partir de ce qu'il voit (écart et décalage).
+ * Même forme et mêmes valeurs que la loi du monde (`ASPIRATION` de `monde/`) : un coureur d'expérience sait ce que vaut une roue. C'est une croyance :
+ * le brouillard de perception (chantier 7) ou un profil moins averti (chantier 6) pourront la fausser sans toucher à la physique.
+ */
+export const ABRI = {
+  base_ratio: 0.45,
+  longueur_m: 3,
+  sigma0_m: 0.35,
+  elargissement_ratio: 0.03,
+  portee_m: 14,
+  sillagesCumules_n: 3,
+  plafond_ratio: 0.48,
+  longueurVelo_m: 1.75, // il voit les autres de milieu de vélo à milieu de vélo : l'écart entre roues est plus court d'une longueur de vélo
+} as const;
+
+/**
  * Imperfections du coureur (UF 3.8 : branchées, mais NULLES par défaut). Décision du propriétaire : le comportement de référence est celui d'un coureur parfaitement
  * juste ; les erreurs de jugement (sur sa forme, sur le reste) et l'irrégularité de l'effort viendront avec les profils (chantier 6) et le brouillard (chantier 7).
  * Elles se donnent par `Connaissance` (moteur) ; ces périodes règlent seulement la forme de l'irrégularité.

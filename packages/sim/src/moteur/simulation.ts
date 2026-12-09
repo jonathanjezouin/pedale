@@ -25,6 +25,8 @@ export interface Instantane {
     readonly ralentiParSecurite_m_s: number;
     /** Instant où il a franchi la ligne (null : il court encore) ; arrivé, il ne court plus (UF 4.2). */
     readonly arrivee_s: number | null;
+    /** Abri du dernier pas (UF 4.3) : part de la traînée de l'air évitée dans le sillage des autres. Vérité du monde, pour les diagnostics. */
+    readonly abri_ratio: number;
   }[];
 }
 
@@ -91,6 +93,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         limite_m_s: c.limiteVirage_m_s,
         ralentiParSecurite_m_s: c.ralentiParSecurite_m_s,
         arrivee_s: c.arrivee_s,
+        abri_ratio: c.abri_ratio,
       })),
     }),
   };

@@ -387,6 +387,7 @@ console.log('\n12. Le coureur dessiné (UF 4.1)');
       await p2.waitForTimeout(rapide ? 1500 : 3000);
       const r = await p2.evaluate(() => { window.__banc.enregistrerImages(false); return window.__banc.images(); });
       const iv = r.intervalle_ms.slice(1);
+      if (iv.length < 30) { verdict(`coût du dessin, ${n} coureur${n > 1 ? 's' : ''}, DPR ${dpr}`, false, `${iv.length} images enregistrées seulement (la page n'a pas dessiné)`); continue; }
       verdict(`coût du dessin, ${n} coureur${n > 1 ? 's' : ''}, DPR ${dpr} : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6)`,
         moy(r.coureurs_ms) < 2 && Math.max(...r.coureurs_ms) < 10 && quantile(iv, 0.99) < 20 && Math.max(...iv) <= 50,
         `${r.dessin_ms.length} images ; coureurs ${moy(r.coureurs_ms).toFixed(2)} ms en moyenne, ${Math.max(...r.coureurs_ms).toFixed(1)} au pire ; image entière ${moy(r.dessin_ms).toFixed(2)} ms ; intervalle p99 ${quantile(iv, 0.99).toFixed(1)} ms, max ${Math.max(...iv).toFixed(1)} ms`);
@@ -471,6 +472,27 @@ console.log('\n13. Deux coureurs (UF 4.2)');
   await image();
   lu = (await page.evaluate(() => window.__banc.lecture()))['L\'autre coureur'];
   verdict('au-delà de 150 m, il ne le voit plus', /^hors de vue/.test(lu), `écart ${(e.coureurs[0].s_m - e.coureurs[1].s_m).toFixed(0)} m ; « ${lu} »`);
+  await page.context().close();
+}
+
+// ── 14. l'aspiration (UF 4.3) : dans la roue, l'abri se lit, il est celui de la loi et le coureur en a la même idée ───────────────────────────
+console.log('\n14. Aspiration (UF 4.3)');
+{
+  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4&n=2&ecart=5&forme=0');
+  let e, meilleur = { abri: 0 };
+  for (let t = 0; t < 300; t += 1) {
+    await simuler(page, 1); e = await etat(page);
+    if (e.coureurs[0].abri_ratio > meilleur.abri) meilleur = { abri: e.coureurs[0].abri_ratio, t: e.t_s, ecart: e.coureurs[1].s_m - e.coureurs[0].s_m, lat: e.coureurs[0].d_m - e.coureurs[1].d_m, lu: (await page.evaluate(() => window.__banc.lecture()))['Abri'] };
+  }
+  const x = meilleur.ecart - 1.75, sigma = 0.35 + 0.03 * x;
+  const attendu = x >= 0 && x <= 14 ? 0.45 * Math.exp(-x / 3) * Math.exp(-(meilleur.lat ** 2) / (2 * sigma * sigma)) : 0;
+  verdict('derrière l\'autre, le premier est abrité ; l\'abri lu est celui de la loi (à l\'écart et au décalage du pas d\'avant)', meilleur.abri > 0.2 && Math.abs(meilleur.abri - attendu) < 0.05 && /d'air en moins \(il se croit à/.test(meilleur.lu ?? ''),
+    `abri le plus fort ${(meilleur.abri * 100).toFixed(1)} % à ${meilleur.t?.toFixed(0)} s (écart des vélos ${meilleur.ecart?.toFixed(2)} m, décalage ${meilleur.lat?.toFixed(2)} m : loi ${(attendu * 100).toFixed(1)} %) ; lecture « ${meilleur.lu} »`);
+  const seul = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=4');
+  await simuler(seul, 60);
+  const lu = (await seul.evaluate(() => window.__banc.lecture()))['Abri'];
+  verdict('seul, il est au vent', lu === 'au vent', `« ${lu} »`);
+  await seul.context().close();
   await page.context().close();
 }
 

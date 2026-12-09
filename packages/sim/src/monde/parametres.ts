@@ -68,6 +68,25 @@ export const OBSERVATION = {
 } as const;
 
 /**
+ * Aspiration (UF 4.3) : modèle en cloche de l'archive (`archives/v0.1.2/docs/v0.0.2-aspiration.md`, v0.0.3a). Derrière UN coureur, la traînée de l'air est réduite de
+ *   r = base · e^(−x / longueur) · e^(−y² / 2σ(x)²),  σ(x) = σ0 + élargissement · x,
+ * où x est la distance entre sa roue arrière et ma roue avant (m) et y mon décalage latéral à son axe. Nulle si x < 0 (roues qui se chevauchent, ou il est derrière)
+ * ou si x dépasse la portée. Plusieurs coureurs devant : cumul multiplicatif des 3 sillages les plus forts, 1 − Π(1 − rᵢ), plafonné.
+ * Au centre du sillage : 0,5 m ≈ 38 %, 1 m ≈ 32 %, 3 m ≈ 16 %, 6 m ≈ 6 %. Le sillage ne dérive pas encore avec le vent de côté (éventails, chantier 5).
+ */
+export const ASPIRATION = {
+  base_ratio: 0.45,
+  longueur_m: 3,
+  sigma0_m: 0.35,
+  elargissement_ratio: 0.03,
+  portee_m: 14,
+  sillagesCumules_n: 3,
+  plafond_ratio: 0.48,
+  /** Longueur du vélo, du pneu arrière au pneu avant : la position d'un coureur (s, d) est le milieu de son vélo. */
+  longueurVelo_m: 1.75,
+} as const;
+
+/**
  * Trajectoire : le décalage latéral d(s) qu'un coureur suit sur la chaussée (UF 3.5).
  * Chaque ligne est une cible (côté extérieur, centre, ou « course » : extérieur à l'entrée, intérieur au milieu du virage, extérieur à la sortie)
  * lissée par un noyau gaussien dont l'échelle se déduit des bornes de pente et de courbure du décalage : ces bornes sont tenues par construction.

@@ -38,7 +38,7 @@ export interface EtatBanc {
   readonly enPause: boolean; readonly arrive: boolean; readonly visible: boolean;
   readonly reglages: ReglagesBanc;
   /** Tous les coureurs de l'essai (UF 4.2), le premier étant celui que l'on suit. */
-  readonly coureurs: readonly { readonly id: string; readonly s_m: number; readonly d_m: number; readonly vitesse_m_s: number; readonly arrivee_s: number | null }[];
+  readonly coureurs: readonly { readonly id: string; readonly s_m: number; readonly d_m: number; readonly vitesse_m_s: number; readonly arrivee_s: number | null; readonly abri_ratio: number }[];
 }
 
 const ecartLisible = (x_m: number): string => (Math.abs(x_m) < 0.5 ? 'à sa hauteur' : `${Math.round(Math.abs(x_m))} m ${x_m > 0 ? 'devant' : 'derrière'}`);
@@ -91,7 +91,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -342,6 +342,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     }
     poser('Posture (dessin)', postureAffichee ? NOMS_POSTURE[postureAffichee] : '–');
     poser('L\'autre coureur', autreLisible(i, t?.interpreter.produit));
+    const cru = t?.interpreter.produit.etage === 'croyances' ? t.interpreter.produit.soi.abriEstime_ratio : null;
+    poser('Abri', c.abri_ratio < 0.005 && (cru ?? 0) < 0.005 ? 'au vent' : `${pourcent(c.abri_ratio)} d'air en moins${cru !== null ? ` (il se croit à ${pourcent(cru)})` : ''}`);
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 
@@ -425,7 +427,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         t_s: i.instant_s, s_m: c?.s_m ?? 0, longueur_m: sim?.etape.longueur_m ?? 0, vitesse_m_s: c?.vitesse_m_s ?? 0, puissance_w: c?.puissance_w ?? 0, seuil_w: c?.seuil_w ?? 0,
         explosion_ratio: c?.explosion_ratio ?? 0, fond_ratio: c?.fond_ratio ?? 0, travail_j: c?.travail_j ?? 0,
         pointsSerie: serie.longueur_n, pasSerie_s: serie.pasCourant_s, capaciteSerie: serie.capacite_n, enPause, arrive, visible, reglages,
-        coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s })),
+        coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s, abri_ratio: x.abri_ratio })),
       };
     },
     /** Modifie le multiplicateur de temps, le zoom de la scène, et/ou relance un essai avec d'autres réglages. */

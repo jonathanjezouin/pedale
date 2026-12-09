@@ -1,5 +1,6 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
 import { EFFORT } from '../parametres.ts';
+import { abriEstime } from './abri.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
 
@@ -34,6 +35,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
   const routeConnue = retenirRoute(memoire.routeConnue, percu);
   // Ce qu'il croit de son corps : son modèle de lui, à sa forme (qu'il connaît), déformé par son appréciation (UF 3.8, 4.2).
   const forme = (1 + memoire.forme_ratio) * (1 + memoire.appreciationForme_ratio);
+  const abri = abriEstime(percu.coureursVisibles);
   return {
     sortie: {
       etage: 'croyances',
@@ -45,7 +47,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         seuilCru_w: EFFORT.seuil_w * forme,
         fondMaxCru_j: EFFORT.fondMax_j * forme,
         explosionMaxCru_j: EFFORT.explosionMax_j * forme,
-        abriEstime_ratio: 0,
+        abriEstime_ratio: abri.abri_ratio,
       },
       resteAParcourir: {
         distance_m: resteCru_m,
@@ -74,6 +76,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
         ? { code: 'reste_a_parcourir', explication: `Je connais le parcours : je me crois à ${(percu.position.s_m / 1000).toFixed(1)} km et l'arrivée à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` }
         : { code: 'parcours_cru_plat', explication: `Je ne connais pas le parcours : je le crois plat jusqu'à l'arrivée, à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` },
       autresVus(percu.coureursVisibles),
+      abri.roue
+        ? { code: 'abri', explication: `Je suis abrité dans la roue de ${abri.roue.id}, ${abri.ecartRoues_m.toFixed(1).replace('.', ',')} m entre nos roues : environ ${Math.round(abri.abri_ratio * 100)} % d'air en moins.` }
+        : { code: 'au_vent', explication: 'Je suis au vent : personne ne m\'abrite.' },
     ],
   };
 };
