@@ -17,6 +17,12 @@ export interface CroyancesSoi {
   readonly chargeJambes_ratio: number;
   /** Depuis combien de temps il mène (UF 4.5) : personne devant lui à portée ; 0 s'il a quelqu'un devant. */
   readonly enTeteDepuis_s: number;
+  /**
+   * Le vent tel qu'il le croit (UF 5.2), tiré de l'air qu'il sent et de sa vitesse : sa part le long de sa route (+ : de face, − : dans le dos) et de
+   * travers (+ : de la gauche). Pour savoir à quelle allure il irait seul ici.
+   */
+  readonly ventDeFace_m_s: number;
+  readonly ventDeTravers_m_s: number;
 }
 
 /** Estimation du reste à parcourir (chantier 3, UF 3.8). */
@@ -86,4 +92,22 @@ export interface Croyances {
   /** Les virages marqués qu'il voit devant (du plus proche au plus lointain). */
   readonly virages: readonly CroyanceVirage[];
   readonly autres: readonly CroyanceAutre[];
+  /** Les places qu'il voit dans le groupe autour de lui, et l'abri qu'il croit y trouver (UF 5.2). Vide quand il ne voit personne devant. */
+  readonly places: readonly PlaceVue[];
+}
+
+/**
+ * Une place dans le groupe (UF 5.2) : un couloir de la chaussée, et où il y serait, à l'écart voulu derrière le coureur qu'il aurait devant lui dans ce couloir
+ * (ou là où il est, s'il n'y a personne devant dans ce couloir). Seules les places libres (personne n'y est déjà) et qu'il peut atteindre (aucun coureur à sa
+ * hauteur ne lui barre le chemin) sont vues.
+ */
+export interface PlaceVue {
+  /** Le couloir : son décalage à l'axe de la route (m, + à gauche). */
+  readonly decalage_m: number;
+  /** Où serait le milieu de son vélo, par rapport à lui (m, + devant). */
+  readonly ecartDevant_m: number;
+  /** L'abri qu'il croit y trouver. */
+  readonly abri_ratio: number;
+  /** Le coureur qu'il aurait devant lui dans ce couloir, dont il tiendrait l'écart (null : personne). */
+  readonly devant: CoureurId | null;
 }

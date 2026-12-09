@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CoureurVisible } from '../src/contrats/index.ts';
 import { abriEstime } from '../src/esprit/interpreter/abri.ts';
-import { abris, creerMonde, departsEnPaquet, PAQUET, reductionSillage, type EtatMonde } from '../src/monde/index.ts';
+import { abris, creerMonde, departsEnPaquet, extensionsMur, PAQUET, reductionSillage, type EtatMonde } from '../src/monde/index.ts';
 import { ASPIRATION, COUREUR_REFERENCE } from '../src/monde/parametres.ts';
 import { creerEtape, creerPartie, DEPENDANCES, formesTirees, pas } from '../src/moteur/index.ts';
 import { creerMesureGroupe, distanceEmprises, groupePrincipal, groupes, type BilanGroupe, type CoureurMesure } from './aide/groupe.ts';
@@ -70,12 +70,35 @@ describe('UF 5.1 — l’abri à plusieurs : tous les sillages comptent', () => 
     expect([1, 2, 3, 7].map((i) => Math.round(100 * (a[i] ?? 0)))).toEqual([38, 49, 54, 57]);
     for (let i = 2; i < 8; i++) expect(a[i]).toBeGreaterThan(a[i - 1] ?? 1); // plus loin dans la file, mieux abrité
   });
-  it('un bloc de 8 (1-2-2-2-1, 0,8 m de côté) : 45 % en moyenne, 62 % au mieux ; mieux qu’une file de 8 pour le dernier', () => {
+  it('un bloc de 8 (1-2-2-2-1, 0,8 m de côté) : 50 % en moyenne, 75 % au mieux (UF 5.2, le mur ; 45 et 62 % à l’UF 5.1) ; mieux qu’une file de 8 pour le dernier', () => {
     const bloc = [{ s_m: 0 }, ...[1, 2, 3].flatMap((r) => [{ s_m: -r * G, d_m: 0.4 }, { s_m: -r * G, d_m: -0.4 }]), { s_m: -4 * G }];
     const a = abrisDe(bloc).slice(1);
-    expect(Math.round(100 * a.reduce((x, y) => x + y, 0) / a.length)).toBe(45);
-    expect(Math.round(100 * Math.max(...a))).toBe(62);
+    expect(Math.round(100 * a.reduce((x, y) => x + y, 0) / a.length)).toBe(50);
+    expect(Math.round(100 * Math.max(...a))).toBe(75);
     expect(a[a.length - 1]).toBeGreaterThan(abrisDe(Array.from({ length: 8 }, (_, i) => ({ s_m: -i * G })))[7] ?? 1);
+  });
+  it('le mur (UF 5.2) : derrière deux coureurs côte à côte, 55 % (littérature 55-60) ; derrière un losange, 63 % (≈ 62) ; derrière l’un des deux, mieux que derrière lui seul', () => {
+    const tri = abrisDe([{ s_m: 0, d_m: 0.4 }, { s_m: 0, d_m: -0.4 }, { s_m: -G }]);
+    expect(Math.round(100 * (tri[2] ?? 0))).toBe(55);
+    const los = abrisDe([{ s_m: 0 }, { s_m: -G, d_m: 0.4 }, { s_m: -G, d_m: -0.4 }, { s_m: -2 * G }]);
+    expect(Math.round(100 * (los[3] ?? 0))).toBe(63);
+    const seul = abrisDe([{ s_m: 0, d_m: 0.4 }, { s_m: -G, d_m: 0.4 }])[1] ?? 0;
+    const aDeux = abrisDe([{ s_m: 0, d_m: 0.4 }, { s_m: 0, d_m: -0.4 }, { s_m: -G, d_m: 0.4 }])[2] ?? 0;
+    expect(aDeux).toBeGreaterThan(seul + 0.03);
+    // le voisin ne compte qu'à côté : à une longueur de vélo devant ou derrière, ou à 1,3 m de côté et plus, pas de mur ; à 0,8 m à la même hauteur, un quart de l'écart
+    const ext = (v: { s_m: number; d_m: number }) => extensionsMur([{ s_m: 0, d_m: 0 }, v])[0];
+    expect(ext({ s_m: VELO, d_m: 0.6 })).toEqual({ gauche_m: 0, droite_m: 0 });
+    expect(ext({ s_m: 0, d_m: -1.3 })).toEqual({ gauche_m: 0, droite_m: 0 });
+    expect(ext({ s_m: 0.3, d_m: 0.8 })?.gauche_m).toBeCloseTo(0.2, 12);
+    expect(ext({ s_m: 0, d_m: -0.8 })?.droite_m).toBeCloseTo(0.2, 12);
+  });
+  it('le mur ne fait pas sauter l’abri : quand le voisin s’écarte de 0,8 à 1,5 m, l’abri de celui qui est derrière baisse sans à-coup', () => {
+    let prec = NaN;
+    for (let e = 0.8; e <= 1.5; e += 0.01) {
+      const a = abrisDe([{ s_m: 0, d_m: 0 }, { s_m: 0, d_m: e }, { s_m: -G, d_m: e / 2 }])[2] ?? NaN;
+      if (Number.isFinite(prec)) expect(Math.abs(a - prec)).toBeLessThan(0.01);
+      prec = a;
+    }
   });
   it('décalé de 0,5 m derrière une roue, il garde un peu plus de 40 % de l’abri de l’axe ; à côté (1 m ou plus), presque rien', () => {
     const axe = reductionSillage(0.5, 0);

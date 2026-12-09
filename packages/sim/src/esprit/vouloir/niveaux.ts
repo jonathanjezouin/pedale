@@ -203,15 +203,17 @@ export function evaluerManoeuvre(
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, et pas plus vite que ce qu'il
   // se permet pour les virages qu'il voit (un coureur qui freine devant un virage ne roule pas trop lentement)
+  // et dans le vent qu'il sent (UF 5.2 : avant, il l'oubliait ; face au vent, il se croyait bien plus rapide seul, et toutes les roues lui semblaient trop lentes)
+  const vent = [c.soi.ventDeFace_m_s, c.soi.ventDeTravers_m_s] as const;
   const allureSeul_m_s = plan
-    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0), conduite.frein.vitessePermise_m_s)
+    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
     : null;
   // la roue qu'il vise : celle de devant qu'il rattrape ou tient (UF 4.4) ; sinon, celle d'un coureur qui le passe, ou de celui à qui il cède le relais,
   // dont il se laisse rejoindre (UF 4.5) ; la même tenue de roue dans les deux sens
   const devant = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
   const pente_ratio = c.routeDevant[0]?.pente_ratio ?? 0;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
-  const rejoint = devant.roue ? null : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais?.id ?? null, vitesseEquilibre(puissanceMax_w, pente_ratio));
+  const rejoint = devant.roue ? null : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais?.id ?? null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
   const choix: ChoixRoue = rejoint?.roue ? rejoint : devant;
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
   const passage = choix.roue || relais ? null : aPasser(c);

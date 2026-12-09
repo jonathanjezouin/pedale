@@ -9,14 +9,50 @@ function sillageCru(x_m: number, y_m: number): number {
   return ABRI.base_ratio * Math.exp(-x_m / ABRI.longueur_m) * Math.exp(-(y_m * y_m) / (2 * sigma * sigma));
 }
 
+const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
+
+/**
+ * Le mur (UF 5.2), tel qu'il le croit : le sillage d'un coureur s'étend vers les voisins qu'il voit à côté de lui. `y_m` : mon décalage à son axe
+ * (+ : je suis à sa gauche). Positions relatives à moi (devant, à gauche).
+ */
+type Vu = { readonly ecartDevant_m: number; readonly ecartLateral_m: number };
+
+function decalageCru(c: Vu, autres: readonly Vu[], y_m: number): number {
+  const M = ABRI.mur;
+  let ext = 0;
+  for (const k of autres) {
+    if (k === c) continue;
+    const dd = k.ecartLateral_m - c.ecartLateral_m;
+    if (dd === 0 || (dd > 0) !== (y_m > 0)) continue;
+    const w = rampe(Math.abs(dd), M.lateralPlein_m, M.lateralNul_m) * rampe(Math.abs(k.ecartDevant_m - c.ecartDevant_m), M.decalagePlein_m, M.decalageNul_m);
+    if (w > 0) ext = Math.max(ext, M.remplissage_ratio * w * Math.abs(dd));
+  }
+  return Math.sign(y_m) * Math.max(0, Math.abs(y_m) - ext);
+}
+
 /** Son abri estimé et la roue qui l'abrite le plus (null : il est au vent). */
 export function abriEstime(autres: readonly CoureurVisible[]): { readonly abri_ratio: number; readonly roue: CoureurVisible | null; readonly ecartRoues_m: number } {
   const sillages = autres
     .filter((c) => c.ecartDevant_m > 0)
-    .map((c) => ({ c, x: c.ecartDevant_m - ABRI.longueurVelo_m, r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, -c.ecartLateral_m) }))
+    .map((c) => ({ c, x: c.ecartDevant_m - ABRI.longueurVelo_m, r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, decalageCru(c, autres, -c.ecartLateral_m)) }))
     .filter((v) => v.r > 0)
     .sort((a, b) => b.r - a.r);
   const abri = Math.min(ABRI.plafond_ratio, 1 - sillages.reduce((p, v) => p * (1 - v.r), 1));
   const m = sillages[0];
   return { abri_ratio: m ? abri : 0, roue: m?.c ?? null, ecartRoues_m: m?.x ?? Infinity };
+}
+
+/**
+ * L'abri qu'il croit qu'il trouverait ailleurs (UF 5.2) : s'il était `devant_m` plus loin et `gauche_m` plus à gauche qu'il n'est, les autres restant où il les voit.
+ * Un coureur qu'il verrait alors à moins de 2 cm de lui (celui dont il prendrait la place) ne compte pas.
+ */
+export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number): number {
+  let reste = 1;
+  for (const c of autres) {
+    const x = c.ecartDevant_m - devant_m - ABRI.longueurVelo_m;
+    const y = gauche_m - c.ecartLateral_m;
+    if (x < 0 || x > ABRI.portee_m) continue;
+    reste *= 1 - sillageCru(x, decalageCru(c, autres, y));
+  }
+  return Math.min(ABRI.plafond_ratio, 1 - reste);
 }

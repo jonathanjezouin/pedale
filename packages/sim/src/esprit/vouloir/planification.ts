@@ -13,9 +13,11 @@ import { ALEAS, EFFORT } from '../parametres.ts';
 //  - Le FOND (long, ne se recharge pas) a un prix λ (secondes par joule de fond) : nul sur une étape courte, ajusté pour dépenser ce qu'il a sur une longue.
 
 /** Vitesse d'équilibre (m/s) à la puissance `p_w` sur une pente `pente` (m/m), dans son modèle, bornée par `vitesseMaxPlan_m_s`. */
-export function vitesseEquilibre(p_w: number, pente: number): number {
+export function vitesseEquilibre(p_w: number, pente: number, ventDeFace_m_s = 0, ventDeTravers_m_s = 0): number {
   const poids = EFFORT.masse_kg * EFFORT.gravite_m_s2;
-  const force = (v: number): number => poids * (pente + EFFORT.resistanceRoulement_ratio) + 0.5 * EFFORT.densiteAir_kg_m3 * EFFORT.surfaceAero_m2 * v * v;
+  // l'air : son avancement composé avec le vent (UF 5.2 ; sans vent, comme avant), comme la physique le compte (air apparent × sa part de face)
+  const air = (v: number): number => { const a = v + ventDeFace_m_s; return Math.hypot(a, ventDeTravers_m_s) * a; };
+  const force = (v: number): number => poids * (pente + EFFORT.resistanceRoulement_ratio) + 0.5 * EFFORT.densiteAir_kg_m3 * EFFORT.surfaceAero_m2 * air(v);
   // v·F(v) croît avec v (au-delà de la vitesse où F s'annule) : on cherche v tel que v·F(v) = p
   let lo = 0.5, hi: number = EFFORT.vitesseMaxPlan_m_s;
   if (hi * force(hi) <= p_w) return hi;

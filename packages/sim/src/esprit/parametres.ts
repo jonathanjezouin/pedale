@@ -128,6 +128,8 @@ export const ABRI = {
   elargissement_ratio: 0.06,
   portee_m: 14,
   plafond_ratio: 0.85, // tous les sillages comptent (UF 5.1)
+  /** Le mur (UF 5.2) : il sait que deux coureurs côte à côte abritent plus large qu'un seul (mêmes valeurs que la loi du monde). */
+  mur: { remplissage_ratio: 0.25, lateralPlein_m: 0.8, lateralNul_m: 1.3, decalagePlein_m: 0.5, decalageNul_m: 1.75 },
   longueurVelo_m: 1.75, // il voit les autres de milieu de vélo à milieu de vélo : l'écart entre roues est plus court d'une longueur de vélo
 } as const;
 

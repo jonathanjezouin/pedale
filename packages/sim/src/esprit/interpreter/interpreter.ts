@@ -65,6 +65,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
         decalage_m: percu.position.d_m,
         chargeJambes_ratio,
         enTeteDepuis_s: enTeteDepuis_s === null ? 0 : percu.instant_s - enTeteDepuis_s,
+        // l'air qu'il sent, c'est le vent composé avec son avancement : le vent lui-même, c'est ce qu'il sent moins sa vitesse (UF 5.2)
+        ventDeFace_m_s: percu.vent.vitesse_m_s * Math.cos(percu.vent.provenance_rad) - percu.corps.vitesse_m_s,
+        ventDeTravers_m_s: percu.vent.vitesse_m_s * Math.sin(percu.vent.provenance_rad),
       },
       resteAParcourir: {
         distance_m: resteCru_m,

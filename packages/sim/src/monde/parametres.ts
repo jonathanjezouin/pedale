@@ -73,6 +73,7 @@ export const OBSERVATION = {
  * où x est la distance entre sa roue arrière et ma roue avant (m) et y mon décalage latéral à son axe. Nulle si x < 0 (roues qui se chevauchent, ou il est derrière)
  * ou si x dépasse la portée. Plusieurs coureurs devant : cumul multiplicatif de TOUS les sillages à portée, 1 − Π(1 − rᵢ), plafonné à 85 % (UF 5.1).
  * Au centre du sillage : 0,5 m ≈ 38 %, 1 m ≈ 32 %, 3 m ≈ 16 %, 6 m ≈ 6 %. Le sillage ne dérive pas encore avec le vent de côté (éventails, UF 5.5).
+ * UF 5.2 : derrière deux coureurs côte à côte, le sillage est plus large (le mur, ci-dessous).
  * UF 5.1 (recalage de l'archive v0.1.2a, sans toucher à l'axe) : le sillage s'élargit deux fois plus vite en aval (0,06 m par m au lieu de 0,03) et tous les sillages
  * comptent : une file abrite à 38 / 49 / 54 / 57 % aux rangs 2, 3, 4 et 8 (littérature : ~50 % aux rangs 3 et 4), un bloc de 8 à 45 % en moyenne (62 % au mieux).
  */
@@ -83,6 +84,14 @@ export const ASPIRATION = {
   elargissement_ratio: 0.06,
   portee_m: 14,
   plafond_ratio: 0.85,
+  /**
+   * Le mur (UF 5.2) : deux coureurs côte à côte font un obstacle plus large qu'un seul. Le sillage de chacun s'étend vers son voisin, d'une part
+   * `remplissage_ratio` de l'écart entre leurs axes, d'autant moins qu'ils sont loin l'un de l'autre : pleinement jusqu'à 0,8 m d'axe à axe, plus du tout
+   * au-delà de 1,3 m (0,85 m d'air entre les épaules) ; pleinement s'ils sont à la même hauteur à 0,5 m près, plus du tout à une longueur de vélo.
+   * Derrière un coureur seul, rien ne change. Calé sur les formations (archive §3.2) : triangle inversé 55 % (littérature 55-60), losange 63 % (≈ 62),
+   * bloc de 8 50 % en moyenne et 75 % au mieux (50-55 et 70-75).
+   */
+  mur: { remplissage_ratio: 0.25, lateralPlein_m: 0.8, lateralNul_m: 1.3, decalagePlein_m: 0.5, decalageNul_m: 1.75 },
   /** Longueur du vélo, du pneu arrière au pneu avant : la position d'un coureur (s, d) est le milieu de son vélo. */
   longueurVelo_m: 1.75,
 } as const;

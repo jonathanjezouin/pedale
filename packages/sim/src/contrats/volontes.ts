@@ -113,4 +113,15 @@ export interface Volontes {
   readonly roue: RoueTenue | null;
   /** Le relais qu'il cède (null : il ne cède rien). */
   readonly relais: RelaisCede | null;
+  /** La place qu'il a choisie dans le groupe (UF 5.2 ; null : il n'en cherche pas, il mène, roule seul ou passe quelqu'un). */
+  readonly place?: PlaceChoisie | null;
+}
+
+/** La place qu'il a choisie (UF 5.2) : il s'en souvient d'un pas à l'autre, et n'en change que pour une nettement meilleure. */
+export interface PlaceChoisie {
+  readonly decalage_m: number;
+  readonly devant: CoureurId | null;
+  readonly abri_ratio: number;
+  /** Depuis quand il l'a choisie. */
+  readonly depuis_s: number;
 }
