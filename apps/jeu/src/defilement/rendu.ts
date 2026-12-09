@@ -9,6 +9,7 @@ import {
   CacheRecent, IndexSpatial, PAS_M, TAILLE_BLOC_M, construireBloc, nombreBlocs, type GeometrieBloc,
 } from './blocs.ts';
 import { capLisse, creerCamera, matriceBloc, rayonVue_m, versEcran, type Camera, type Orientation } from './camera.ts';
+import { dessinerCoureurs, type CoureurADessiner } from '../coureurs/dessin.ts';
 import { COUCHE, NB_COUCHES, dessinerCouche, peindreBloc, peindreCellule, type Conteneur, type Pinceau } from './peinture.ts';
 
 export interface OptionsRendu {
@@ -20,8 +21,11 @@ export interface OptionsRendu {
   biome: CleBiome;
   /** Dessin ajouté par-dessus la route, avant le coureur (le banc y trace le chemin parcouru). Coordonnées écran : utiliser `versEcran` de la caméra. */
   surcouche?: (ctx: CanvasRenderingContext2D, camera: Camera) => void;
-  /** Position latérale du coureur sur la chaussée (m, + à gauche) : le marqueur s'y place ; 0 : sur l'axe. */
-  decalage_m?: number;
+  /**
+   * Coureurs à dessiner (UF 4.1), à leur place dans le monde. Absent : un simple triangle marque le point suivi (vue Défilement, qui n'a
+   * pas de coureur).
+   */
+  coureurs?: readonly CoureurADessiner[];
 }
 
 export interface InfoImage {
@@ -34,6 +38,8 @@ export interface InfoImage {
   readonly cache: number;
   readonly cacheCellules: number;
   readonly dessin_ms: number;
+  /** Part du dessin passée sur les coureurs (ms). */
+  readonly coureurs_ms: number;
 }
 
 interface ConteneurBloc extends Conteneur { readonly geo: GeometrieBloc }
@@ -151,24 +157,26 @@ export class Rendu {
     const tous: Conteneur[] = [...cellules, ...blocs];
     for (let n = 0; n < NB_COUCHES; n++) dessinerCouche(ctx, n, tous, matrice, dpr);
 
-    // coureur : un triangle au point suivi, dans le sens de la marche
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cap = this.etape.lire(s_m).cap_rad;
-    const ang = this.options.orientation === 'cap' ? -Math.PI / 2 : -cap;
     this.options.surcouche?.(ctx, cam);
-    let ax = cam.ancrageX_px, ay = cam.ancrageY_px;
-    const r = 9;
-    const lat = this.options.decalage_m ?? 0;
-    if (lat !== 0) { const q = this.etape.versMonde(s_m, lat); const e = versEcran(cam, q.x_m, q.y_m); ax = e.x_px; ay = e.y_px; }
-    ctx.beginPath();
-    ctx.moveTo(ax + r * Math.cos(ang), ay + r * Math.sin(ang));
-    ctx.lineTo(ax + r * 0.8 * Math.cos(ang + 2.5), ay + r * 0.8 * Math.sin(ang + 2.5));
-    ctx.lineTo(ax + r * 0.8 * Math.cos(ang - 2.5), ay + r * 0.8 * Math.sin(ang - 2.5));
-    ctx.closePath();
-    ctx.fillStyle = this.options.controle ? '#ffff00' : '#2456d6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = this.options.controle ? '#ffff00' : '#ffffff'; ctx.stroke();
+    const t1 = performance.now();
+    if (this.options.coureurs) dessinerCoureurs(ctx, cam, this.options.coureurs, dpr);
+    else {
+      // pas de coureur : un triangle au point suivi, dans le sens de la marche
+      const cap = this.etape.lire(s_m).cap_rad;
+      const ang = this.options.orientation === 'cap' ? -Math.PI / 2 : -cap;
+      const ax = cam.ancrageX_px, ay = cam.ancrageY_px, r = 9;
+      ctx.beginPath();
+      ctx.moveTo(ax + r * Math.cos(ang), ay + r * Math.sin(ang));
+      ctx.lineTo(ax + r * 0.8 * Math.cos(ang + 2.5), ay + r * 0.8 * Math.sin(ang + 2.5));
+      ctx.lineTo(ax + r * 0.8 * Math.cos(ang - 2.5), ay + r * 0.8 * Math.sin(ang - 2.5));
+      ctx.closePath();
+      ctx.fillStyle = this.options.controle ? '#ffff00' : '#2456d6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = this.options.controle ? '#ffff00' : '#ffffff'; ctx.stroke();
+    }
+    const t2 = performance.now();
     return {
       camera: cam, blocsVisibles: visibles.length, blocsCharges: blocs.length, cellulesVisibles: cellules.length, construitsCetteImage: compteur.n,
-      cache: this.cache.taille, cacheCellules: this.cacheCellules.taille, dessin_ms: performance.now() - t0,
+      cache: this.cache.taille, cacheCellules: this.cacheCellules.taille, dessin_ms: t2 - t0, coureurs_ms: t2 - t1,
     };
   }
 

@@ -15,6 +15,8 @@ export const DIRECTIONS_VENT = [
 export type CleDirection = (typeof DIRECTIONS_VENT)[number]['cle'];
 
 export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
+/** Zooms de la scène, en multiples du zoom de base (6 px/m) : ½ et 1 montrent le marqueur de la vue éloignée, ×2 et au-delà la silhouette du coureur à l'échelle (UF 4.1). */
+export const ZOOMS = [0.5, 1, 2, 4, 8] as const;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 
 export interface ReglagesBanc {
@@ -25,10 +27,12 @@ export interface ReglagesBanc {
   readonly ventKmh: number;
   readonly direction: CleDirection;
   readonly multiplicateur: number;
+  /** Zoom de la scène (multiple du zoom de base) : n'agit que sur l'affichage. */
+  readonly zoom: number;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64,
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1,
 };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
@@ -48,19 +52,20 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     ventKmh: borner(entier(r.ventKmh, d.ventKmh), 0, VENT_MAX_KMH),
     direction: DIRECTIONS_VENT.some((x) => x.cle === r.direction) ? (r.direction as CleDirection) : d.direction,
     multiplicateur: (MULTIPLICATEURS as readonly number[]).includes(r.multiplicateur ?? 0) ? (r.multiplicateur as number) : d.multiplicateur,
+    zoom: (ZOOMS as readonly number[]).includes(r.zoom ?? 0) ? (r.zoom as number) : d.zoom,
   };
 }
 
-/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64 (les anciens paramètres p, l et g sont ignorés). */
+/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2 (les anciens paramètres p, l et g sont ignorés). */
 export function lireReglages(hash: string): ReglagesBanc {
   const p = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
   const nombre = (cle: string): number | undefined => { const v = p.get(cle); return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; };
   return normaliser({
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
-    direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'),
+    direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'), zoom: nombre('z'),
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}`;
+  return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}`;
 }

@@ -691,7 +691,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 ---
 
-## 7 bis. Chantier 3 bis — Assainissement du coureur seul
+## 7 bis. Chantier 3 bis — Assainissement du coureur seul  *(terminé et validé, version 0.3.17)*
 
 **But** : rendre le coureur du chantier 3 conforme à `architecture.md` sur le fond, sans changer son comportement, et le rendre assez rapide pour plusieurs coureurs. Aucune fonction nouvelle.
 
@@ -798,18 +798,42 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 **[valid] Jalon (fin du chantier).** Dans le banc d'essai, 60 km de montagne et de vallonné, ×1024 : « le coureur se comporte comme en 0.3.12 : lignes naturelles, effort lissé en montée, récupération en descente, explosion vide à l'arrivée ».
 
+### Note de fin de chantier 3 bis (version 0.3.17)
+
+**Fait.** Aucune fonction nouvelle : le coureur seul est remis en conformité avec `architecture.md`. Il est **autonome** (plus de puissance ni de ligne imposées, plus de mode du chantier 1) ; le profil reconnu lui arrive par l'Observation et Percevoir ; il **trace sa ligne** sur la route qu'il voit (l'Observation n'expose plus les lignes du monde) ; les constantes sont en paramètres, la flânerie tirée du générateur à graine ; le plan d'effort est 38 fois plus rapide en moyenne et les recalculs sont répartis entre coureurs.
+
+**Chiffres de validation** : 463 tests (deux fois de suite) ; non-régression à 0,012 % près sur 9 étapes de référence ; 8 critères sur 8 sur 1 000 routes (`verifier-coureur.mjs`) ; plan refait en 0,31 ms en moyenne, 4,7 ms au plus hors premier plan ; pas du coureur seul 9 fois moins cher ; 20 coureurs : un plan par pas au plus après le départ.
+
+**Validé par le propriétaire.** Le jalon (« le coureur se comporte comme en 0.3.12 ») et le découpage du chantier 4, le 2026-12-09.
+
+**À retenir.**
+- Écarts assumés : premier plan de l'étape à froid (50 à 80 ms, une fois) ; temps prévu jusqu'à 1,7 % d'écart (autre prix du fond dans la même tolérance) ; navigateur 25 sur 27 (images manquées par le navigateur sans écran, près des seuils).
+- Le moteur sait déjà créer plusieurs coureurs identiques (`creerMonde`, `creerPartie`) : ils ne se voient pas encore. C'est le point de départ de l'UF 4.2.
+
 ---
 
-## 8. Chantier 4 — Deux coureurs : aspiration
+## 8. Chantier 4 — Deux coureurs : aspiration  *(en cours)*
 
-**Critères (à décliner en UF au démarrage)**
+**Critères du chantier entier**
 - [auto] La puissance économisée dans la roue d'un autre suit la loi documentée (voir `archives/v0.1.2/docs/v0.0.2-aspiration.md`) en fonction de la distance entre roues, et disparaît au-delà d'une distance donnée.
 - [auto] Un suiveur peut rester dans la roue à puissance inférieure à celle du meneur, et un meneur seul garde sa puissance.
 - [auto] Prise de roue : un coureur qui revient sur un autre se place dans son sillage sans oscillation ni dépassement brutal.
 - [visuel] Visualisation du sillage (curseur d'aspiration), cohérente avec les chiffres.
 - [valid] Je vois deux coureurs se relayer ou se laisser dépasser de façon crédible.
 
-### UF 4.1 — Le coureur dessiné  *(première UF du chantier, avant l'aspiration)*
+**Découpage (validé par le propriétaire le 2026-12-09).** Versions 0.4.1 à 0.4.5.
+
+| UF | Contenu |
+|---|---|
+| **4.1 Le coureur dessiné** *(réalisée, 0.4.1)* | Silhouette en mètres, tenues, postures, marqueur en vue éloignée ; avec un seul coureur |
+| **4.2 Deux coureurs dans le monde** | Moteur, banc d'essai et Observation à N coureurs ; chacun perçoit les autres par l'Observation (position, vitesse), jamais par le monde ; pas encore d'aspiration |
+| **4.3 L'aspiration dans la physique** | Modèle en cloche de l'archive (distance entre roues, décalage latéral, portée de 14 m ; 38 % à 0,5 m ; cumul multiplicatif, plafond 48 %) ; tests de la loi, de la portée, « le meneur seul garde sa puissance » |
+| **4.4 La prise de roue** | Vouloir choisit la roue à suivre, Agir la tient (écart visé 0,5 m, effort borné pour revenir) ; revenir sans oscillation ni dépassement brutal, rester dans la roue à moindre puissance |
+| **4.5 Sillage visible et relais** | Curseur d'aspiration, « abri x % » par coureur ; relais à deux dans une forme minimale (le meneur se décale quand il fatigue) ; jalon de fin de chantier |
+
+Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chantier 5).
+
+### UF 4.1 — Le coureur dessiné  *(réalisée : `apps/jeu/src/coureurs/` (`silhouette.ts`, `posture.ts`, `dessin.ts`), `banc/affichage.ts` (cap du vélo), zoom de la scène dans le banc, `test/coureur-dessine.test.ts` (10 tests), section 12 de `tools/mesure-banc.mjs` ; version 0.4.1 ; validation du propriétaire en attente)*
 
 **Pourquoi d'abord.** Jusqu'ici le coureur est un triangle de 9 px (`apps/jeu/src/defilement/rendu.ts`), sans rapport avec sa taille réelle. L'aspiration se joue sur la distance entre roues, à quelques dizaines de centimètres près : avec deux triangles, ni le critère [visuel] du sillage ni le critère [valid] « deux coureurs se relaient de façon crédible » ne peuvent être jugés à l'œil, et il faut distinguer les deux coureurs. Au chantier 5, l'absence de chevauchement ne se juge qu'avec les vraies dimensions. Cette UF se fait avec un seul coureur, dans le banc d'essai actuel.
 
@@ -830,7 +854,23 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 - [visuel] Captures : chaque posture (plat, montée, descente, fin d'étape fatigué), et la vue éloignée avec le marqueur.
 - [valid] Je regarde le coureur rouler dans le banc d'essai : il est crédible, à la bonne taille par rapport à la route et au décor.
 
-Les autres critères du chantier seront déclinés en UF (4.2 et suivantes) au démarrage du chantier.
+**Réalisé (version 0.4.1).**
+- **Silhouette** (`coureurs/silhouette.ts`, pure) : le cycliste de l'archive, décrit par des primitives (traits, ellipses, torse) en mètres dans le repère du coureur (origine au milieu du vélo, c'est-à-dire au point `(s, d)` de la simulation ; x vers l'avant). Vélo de 1,75 m (roues de 0,34 m de rayon, empattement 1,07 m), épaules de 0,43 m et casque de 0,32 m sur les cocottes ; la silhouette entière tient dans la longueur du vélo. Huit tenues et quatre teintes de peau de l'archive, attribuées par un hachage de l'identifiant du coureur (stable d'une session à l'autre). Ombre portée avec un soleil fixe dans le monde (au nord-ouest), donc décalée selon le cap.
+- **Cap et position** : le vélo est placé en `etape.versMonde(s, d)` et orienté selon le cap de la route plus l'angle de sa trajectoire sur la chaussée (`Δd / Δs` des deux derniers pas, borné à 0,4 rad) ; le décalage latéral est désormais interpolé entre deux pas comme la position (il sautait quatre fois par seconde à ×1).
+- **Postures** (`coureurs/posture.ts`, pure) : par priorité, *écrasé de fatigue* (fond < 20 % ou explosion < 8 %), *en danseuse* (pente ≥ 6 % et puissance ≥ seuil), *en bas du cintre* (≥ 50 km/h), *sur les cocottes* (sinon). La posture précédente est une entrée (seuils de sortie plus tolérants), pour qu'un coureur à la limite ne change pas de posture à chaque image : mêmes entrées, même posture. Lue dans le banc (« Posture (dessin) »).
+- **Jambes** : **effet purement visuel**. La simulation ne simule pas la cadence ; l'angle des manivelles se déduit de la distance affichée (un tour tous les 7 m, ~90 tr/min à 38 km/h), arrondi à 24 images par tour. Au-delà de ×4, les jambes sont figées (elles feraient plusieurs tours par image).
+- **Rendu** : **dessin vectoriel direct** retenu sur mesure, sans images pré-dessinées. Chaque silhouette (tenue, peau, posture, image des jambes) est convertie une fois en chemins `Path2D` regroupés par couleur, en cache ; à chaque image, une matrice (celle de la caméra composée avec le cap du coureur) et une vingtaine de remplissages. Rien ne peut « gratter », quel que soit le zoom.
+- **Vue éloignée** : sous 8 px/m (zoom normal du banc compris, où le vélo ne ferait que 10 × 3 px), un disque de 5 px à la couleur du maillot, avec un trait dans le sens de la marche. La silhouette apparaît au zoom ×2. Le banc a maintenant un choix de zoom (vue éloignée ½, normal, ×2, ×4, ×8 ; paramètre `z` de l'adresse), qui n'agit que sur l'affichage.
+- La vue Défilement, qui n'a pas de coureur, garde son triangle au point suivi.
+
+**Chiffres.**
+- [auto] `npm test` : 473 tests (10 nouveaux, `coureur-dessine.test.ts`) : longueur du vélo à l'écran = 1,75 m × zoom à 1 % près pour 6 zooms (1,5 à 48 px/m), 2 orientations de caméra, 3 caps de caméra et 5 caps du coureur, avant et gauche du vélo au bon point du monde ; position à `d` de l'axe, du bon côté ; cap borné ; postures et hystérésis ; posture identique sur deux courses rejouées (montagne 25 km), avec danseuse ou bas du cintre en route et écrasé à l'arrivée ; tenue et peau stables par identifiant ; seules les jambes bougent avec la phase. Les règles d'architecture passent (l'affichage n'est lu par rien dans `sim`).
+- [auto, navigateur] `tools/mesure-banc.mjs`, section 12 (36 critères sur 36 au total) : surface de la silhouette à l'écran en rapport 4,8 puis 4,6 de ×2 à ×4 à ×8 (attendu 4, l'écart vient de l'anticrénelage du petit maillot à ×2) ; marqueur au zoom normal ; **coût du dessin des coureurs dans la vraie boucle à ×1** : 1 coureur 0,06 ms (0,2 au pire), 2 coureurs 0,08 ms, **50 coureurs 0,82 ms en moyenne, 2,4 ms au pire** (DPR 1 ; 0,73 et 1,3 ms en DPR 2) ; image entière 1,2 ms avec 50 coureurs ; **aucune image au-dessus de 16,8 ms**, budget de l'UF 2.6 tenu ; les quatre postures trouvées sur de vraies étapes (cocottes sur le plat, danseuse à 1,7 km et bas du cintre à 6,1 km en montagne, écrasé dans les 400 derniers mètres en vallonné). Les critères de fluidité du banc restent tenus (mouvement continu de ×1 à ×64, plus grand saut 1,3 × l'avance moyenne).
+- [visuel] `docs/captures/uf-4-1-posture-cocottes.png`, `-danseuse.png`, `-bas-cintre.png`, `-ecrase.png` (zoom ×8), `uf-4-1-zoom-2.png` (le coureur à l'échelle de la route), `uf-4-1-vue-eloignee.png` (marqueur).
+
+**Limites connues.** Le cap tiré de deux pas suffit pour un coureur qui change lentement de ligne, il donne un léger zigzag si la ligne oscille (à revoir à l'UF 4.4, prise de roue). Au zoom normal du banc on voit le marqueur, pas la silhouette : pour juger la taille, passer en ×2 ou plus.
+
+**[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », zoom ×4 (ou ×8), temps ×1 : regarder le coureur rouler en plat, en montée et en descente, puis la fin d'une étape. Critère : « il est crédible, à la bonne taille par rapport à la route et au décor ».
 
 ## 9. Chantier 5 — Le groupe
 
@@ -902,3 +942,5 @@ Les autres critères du chantier seront déclinés en UF (4.2 et suivantes) au d
 | 2026-12-07 | UF 3b.3 | Critères [auto] passés : Observation sans ligne, 24 routes en test, 1 000 routes (`verifier-coureur.mjs`, 8 sur 8), temps à +0,006 %, ligne à 6,3 µs par pas ; capture | Rabotage maximal de 1,00 m/s préexistant (identique avec les lignes de l'étape) ; version 0.3.15 |
 | 2026-12-07 | UF 3b.4 | Critères [auto] passés : constantes en paramètres (littéraux restants listés dans `architecture.md` §9), penchant tiré du générateur seedé, manœuvre découpée, `architecture.md` à jour ; 461 tests | Version 0.3.16 |
 | 2026-12-07 | UF 3b.5 | Plan refait en 0,31 ms en moyenne, 4,7 ms au plus hors premier plan (11,7 et 156 ms avant) ; pas du coureur 9 fois moins cher ; 20 coureurs : un plan par pas au plus après le départ ; 463 tests deux fois de suite ; non-régression à 0,012 % sur 9 étapes | Écarts assumés : premier plan à froid (50 à 80 ms, une fois) ; temps prévu jusqu'à 1,7 % d'écart (autre prix du fond dans la même tolérance) ; navigateur 25 sur 27 (images manquées par le navigateur sans écran, près des seuils) ; version 0.3.17 |
+| 2026-12-09 | Chantier 3 bis | Jalon validé par le propriétaire ; chantier 3 bis terminé | Découpage du chantier 4 validé (UF 4.1 à 4.5, relais minimal au 4.5, vent de côté au chantier 5) ; version 0.4.0 |
+| 2026-12-09 | UF 4.1 | Critères [auto] passés : 473 tests, 36 critères sur 36 en navigateur ; 50 coureurs dessinés en 0,8 ms par image en moyenne ; captures dans `docs/captures/` | Dessin vectoriel direct (chemins en cache), pas d'images pré-dessinées ; silhouette à partir de 8 px/m, marqueur en dessous ; zoom de la scène dans le banc ; jambes purement visuelles ; version 0.4.1 ; validation du propriétaire en attente |

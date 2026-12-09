@@ -3,20 +3,25 @@
 import { TYPES_ETAPE, creerSimulation, type Instantane, type Percu, type PlanEffort, type Simulation } from '@pedale/sim';
 import { biomeEffectif } from '../defilement/biomes.ts';
 import { orientationEffective, versEcran } from '../defilement/camera.ts';
-import { Rendu } from '../defilement/rendu.ts';
+import { Rendu, type InfoImage } from '../defilement/rendu.ts';
+import type { CoureurADessiner } from '../coureurs/dessin.ts';
+import { posture as postureDe } from '../coureurs/posture.ts';
+import { NOMS_POSTURE, apparenceDe, phaseJambes, type Posture } from '../coureurs/silhouette.ts';
 import {
   altitude, distance, duree, kmh, NOMS_TYPE_ETAPE, penteSignee, pourcent, positionKm, ventRessentiLisible, watts,
 } from '../format.ts';
-import { positionAffichee } from './affichage.ts';
+import { capDuVelo, positionAffichee } from './affichage.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
-  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, VENT_MAX_KMH, ZOOMS, ecrireReglages, lireReglages, normaliser, provenanceRad,
   type CleDirection, type ReglagesBanc, type ReglagesPartiels,
 } from './reglages.ts';
 import { Serie, type Echantillon } from './serie.ts';
 
 const COUREUR = 'coureur';
 const ZOOM_SCENE_PX_M = 6;
+/** Au-delà de ce multiplicateur, les jambes ne tournent plus : elles feraient plusieurs tours par image (effet stroboscopique). */
+const MULTIPLICATEUR_MAX_PEDALAGE = 4;
 /** Au plus ce nombre de pas de simulation par image : au-delà, on ralentit plutôt que de figer l'écran. */
 const PAS_MAX_PAR_IMAGE = 4_000;
 /** Temps maximal passé à simuler à chaque image (ms) : au-delà, la simulation ralentit (le temps en trop est abandonné) au lieu de bloquer le navigateur. */
@@ -65,13 +70,15 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   for (const k of MULTIPLICATEURS) selTemps.append(new Option(`Temps ×${k}`, String(k)));
   const bPause = el('button', undefined, 'Pause'); bPause.type = 'button'; bPause.title = 'Espace';
   const bRecommencer = el('button', undefined, 'Recommencer'); bRecommencer.type = 'button'; bRecommencer.title = 'Repart du départ, mêmes réglages';
-  pilotage.append(selTemps, bPause, bRecommencer);
+  const selZoom = el('select'); selZoom.title = 'Zoom de la scène (n\'agit que sur l\'affichage)';
+  for (const z of ZOOMS) selZoom.append(new Option(z === 1 ? 'Zoom normal' : z < 1 ? 'Vue éloignée' : `Zoom ×${z}`, String(z)));
+  pilotage.append(selTemps, selZoom, bPause, bRecommencer);
 
   // — scène et lecture —
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -95,6 +102,16 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let dernierInst: Instantane | null = null;
   /** Position avant le dernier pas de simulation : sert à interpoler l'affichage (voir `affichage.ts`). */
   let sPrecedent = 0;
+  let dPrecedent = 0;
+  /** Ce que l'affichage retient d'une image à l'autre : la posture (hystérésis) et l'angle des jambes (figé aux grands multiplicateurs). */
+  let postureAffichee: Posture | undefined;
+  let phaseAffichee = 0;
+  /** Coureurs ajoutés pour mesurer le coût du dessin (aucun hors mesure) : copies du coureur, placées derrière lui en file de trois. */
+  let figurants = 0;
+  let derniereInfo: InfoImage | null = null;
+  let enregistre = false;
+  let enregistrement: { intervalle_ms: number[]; dessin_ms: number[]; coureurs_ms: number[] } = { intervalle_ms: [], dessin_ms: [], coureurs_ms: [] };
+  let dernierDessine: CoureurADessiner | null = null;
   let dernierPercu: Percu | null = null;
   /** Le plan d'effort affiché devant le coureur (le dernier reçu). */
   let planAffiche: PlanEffort | null = null;
@@ -129,7 +146,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function demarrer(r: ReglagesBanc): void {
     reglages = r;
     selType.value = r.type; inKm.value = String(r.km); inGraine.value = String(r.graine); inVent.value = String(r.ventKmh); selDirection.value = r.direction;
-    selTemps.value = String(r.multiplicateur);
+    selTemps.value = String(r.multiplicateur); selZoom.value = String(r.zoom);
+    postureAffichee = undefined; phaseAffichee = 0;
     sim = creerSimulation(r.graine, {
       capaciteJournal_n: 50,
       parcours: { type: r.type, longueur_m: r.km * 1000, vent: { vitesse_m_s: r.ventKmh / 3.6, provenance_rad: provenanceRad(r.direction) } },
@@ -144,10 +162,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     bPause.textContent = 'Pause'; bPause.disabled = false; statut.textContent = '';
     dernierInst = instantane();
     sPrecedent = dernierInst.coureurs[0]?.s_m ?? 0;
+    dPrecedent = dernierInst.coureurs[0]?.d_m ?? 0;
     serie.ajouter(echantillon(dernierInst), true);
     graphiques.definir({ serie, longueur_m: etape.longueur_m, profil: { s_m: ech.s_m, altitude_m: ech.altitude_m } });
     rendu = new Rendu(cvScene, etape, {
-      orientation: orientationEffective('auto', r.multiplicateur), zoom_px_m: ZOOM_SCENE_PX_M, controle: false, biome: biomeEffectif('auto', r.type),
+      orientation: orientationEffective('auto', r.multiplicateur), zoom_px_m: ZOOM_SCENE_PX_M * r.zoom, controle: false, biome: biomeEffectif('auto', r.type),
       surcouche: (ctx, cam) => {
         if (chemin.length < 2) return;
         ctx.save();
@@ -165,7 +184,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function lireFormulaire(): ReglagesBanc {
     return normaliser({
       type: selType.value as ReglagesBanc['type'], km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value),
-      direction: selDirection.value as CleDirection, multiplicateur: Number(selTemps.value),
+      direction: selDirection.value as CleDirection, multiplicateur: Number(selTemps.value), zoom: Number(selZoom.value),
     });
   }
 
@@ -174,6 +193,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   selTemps.addEventListener('change', () => {
     reglages = { ...reglages, multiplicateur: Number(selTemps.value) };
     if (rendu) rendu.options = { ...rendu.options, orientation: orientationEffective('auto', reglages.multiplicateur) };
+    history.replaceState(null, '', ecrireReglages(reglages));
+  });
+  selZoom.addEventListener('change', () => {
+    reglages = normaliser({ ...reglages, zoom: Number(selZoom.value) });
+    if (rendu) rendu.options = { ...rendu.options, zoom_px_m: ZOOM_SCENE_PX_M * reglages.zoom };
     history.replaceState(null, '', ecrireReglages(reglages));
   });
   const basculerPause = (): void => { if (arrive) return; enPause = !enPause; dernierT = null; bPause.textContent = enPause ? 'Reprendre' : 'Pause'; };
@@ -203,6 +227,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       // Budget de temps : on regarde l'horloge tous les 16 pas ; si on l'a dépassé, on s'arrête là et le temps simulé restant est abandonné.
       if (k % 16 === 15 && performance.now() - debut_ms > budget_ms) { budgetAtteint = true; accumule_s = 0; break; }
       sPrecedent = dernierInst?.coureurs[0]?.s_m ?? 0;
+      dPrecedent = dernierInst?.coureurs[0]?.d_m ?? 0;
       sim.avancer(1);
       pasDerniereImage++;
       const i = instantane();
@@ -282,15 +307,48 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     } else {
       poser('Plan d\'effort', 'Pas de plan : il ne lui reste rien à parcourir'); poser('Effort planifié ici', '–'); poser('Reste estimé', '–');
     }
+    poser('Posture (dessin)', postureAffichee ? NOMS_POSTURE[postureAffichee] : '–');
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 
   let sAffichee = 0;
+  /**
+   * Le coureur tel qu'on le dessine (UF 4.1) : position interpolée entre les deux derniers pas, cap du vélo, posture et jambes.
+   * Tout est déduit de l'instantané et de la route ; rien n'est renvoyé à la simulation.
+   */
+  function coureurAffiche(): CoureurADessiner | null {
+    const c = dernierInst?.coureurs[0];
+    if (!sim || !dernierInst || !c) return null;
+    const fige = enPause || arrive;
+    sAffichee = positionAffichee(sPrecedent, c.s_m, accumule_s, dernierInst.pas_s, fige);
+    const dAffichee = positionAffichee(dPrecedent, c.d_m, accumule_s, dernierInst.pas_s, fige);
+    const sLu = Math.min(Math.max(0, sAffichee), sim.etape.longueur_m);
+    const lieu = sim.etape.lire(sLu);
+    const q = sim.etape.versMonde(sLu, dAffichee);
+    postureAffichee = postureDe({ ...c, pente_ratio: lieu.pente_ratio }, postureAffichee);
+    if (reglages.multiplicateur <= MULTIPLICATEUR_MAX_PEDALAGE && !fige) phaseAffichee = phaseJambes(sAffichee);
+    const a = apparenceDe(c.id);
+    return {
+      x_m: q.x_m, y_m: q.y_m, cap_rad: capDuVelo(lieu.cap_rad, sPrecedent, c.s_m, dPrecedent, c.d_m),
+      posture: postureAffichee, phase_rad: phaseAffichee, tenue: a.tenue, peau: a.peau,
+    };
+  }
+
   function dessinerScene(): void {
-    if (!rendu || !dernierInst) return;
-    sAffichee = positionAffichee(sPrecedent, dernierInst.coureurs[0]?.s_m ?? 0, accumule_s, dernierInst.pas_s, enPause || arrive);
-    rendu.options.decalage_m = dernierInst.coureurs[0]?.d_m ?? 0;
-    rendu.dessiner(sAffichee);
+    if (!rendu || !dernierInst || !sim) return;
+    const c = coureurAffiche();
+    dernierDessine = c;
+    const coureurs: CoureurADessiner[] = c ? [c] : [];
+    if (c && figurants > 1) {
+      const etape = sim.etape;
+      for (let k = 1; k < figurants; k++) {
+        const s = Math.max(0, sAffichee - 2.2 * Math.ceil(k / 3)), d = c ? ((k % 3) - 1) * 1.2 : 0;
+        const q = etape.versMonde(s, d);
+        coureurs.push({ ...c, x_m: q.x_m, y_m: q.y_m, cap_rad: etape.lire(s).cap_rad, tenue: k % 8, peau: k % 4, phase_rad: c.phase_rad + k });
+      }
+    }
+    rendu.options.coureurs = coureurs;
+    derniereInfo = rendu.dessiner(sAffichee);
   }
 
   function image(t: number): void {
@@ -306,6 +364,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     recents.push(intervalle_ms); if (recents.length > 60) recents.shift();
     if (!enPause && !arrive) avancer(dt * reglages.multiplicateur);
     dessinerScene();
+    if (enregistre && derniereInfo) { enregistrement.intervalle_ms.push(intervalle_ms); enregistrement.dessin_ms.push(derniereInfo.dessin_ms); enregistrement.coureurs_ms.push(derniereInfo.coureurs_ms); }
     graphiques.dessiner();
     majLecture();
     if (t - derniereDiag > 500) {
@@ -328,9 +387,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         pointsSerie: serie.longueur_n, pasSerie_s: serie.pasCourant_s, capaciteSerie: serie.capacite_n, enPause, arrive, visible, reglages,
       };
     },
-    /** Modifie le multiplicateur de temps et/ou relance un essai avec d'autres réglages. */
+    /** Modifie le multiplicateur de temps, le zoom de la scène, et/ou relance un essai avec d'autres réglages. */
     regler(r: ReglagesPartiels, relancer = false): void {
       if (r.multiplicateur !== undefined) { selTemps.value = String(r.multiplicateur); selTemps.dispatchEvent(new Event('change')); }
+      if (r.zoom !== undefined) { selZoom.value = String(r.zoom); selZoom.dispatchEvent(new Event('change')); }
       if (relancer) demarrer(normaliser({ ...reglages, ...r }));
     },
     pause(valeur: boolean): void { if (enPause !== valeur) basculerPause(); },
@@ -343,6 +403,15 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     geometrie: () => graphiques.geometrie(),
     dessins: () => graphiques.dessins(),
     diagnostic: () => diag.textContent ?? '',
+    /** Le coureur tel qu'il a été dessiné à la dernière image, le zoom et le coût du dessin (UF 4.1). */
+    scene: () => ({ coureur: dernierDessine, zoom_px_m: rendu?.options.zoom_px_m ?? 0, coureurs_ms: derniereInfo?.coureurs_ms ?? 0, dessin_ms: derniereInfo?.dessin_ms ?? 0 }),
+    /**
+     * Mesure du coût du dessin (UF 4.1) dans la vraie boucle d'images : `n` coureurs (le coureur et n − 1 copies derrière lui, en file de trois),
+     * et enregistrement, image par image, de l'intervalle entre images, de la durée du dessin et de la part des coureurs (ms). `n` = 1 : rien n'est ajouté.
+     */
+    figurants(n: number): void { figurants = Math.max(1, Math.round(n)); },
+    enregistrerImages(actif: boolean): void { enregistrement = actif ? { intervalle_ms: [], dessin_ms: [], coureurs_ms: [] } : enregistrement; enregistre = actif; },
+    images: () => enregistrement,
     lecture: (): Record<string, string> => Object.fromEntries([...valeurs].map(([k, v]) => [k, v.textContent ?? ''])),
   };
   (window as unknown as { __banc: typeof hooks }).__banc = hooks;

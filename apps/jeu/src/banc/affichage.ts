@@ -12,3 +12,17 @@ export function positionAffichee(precedent_m: number, courant_m: number, accumul
   const alpha = Math.min(1, Math.max(0, accumule_s / pas_s));
   return precedent_m + (courant_m - precedent_m) * alpha;
 }
+
+/** Au-delà de cet angle entre le vélo et la route (rad, ~23°), on borne : un pas très court ou un écart brusque ne doit pas faire tourner le dessin. */
+export const ANGLE_MAX_VELO_RAD = 0.4;
+
+/**
+ * Cap du vélo dans le monde (UF 4.1) : celui de la route au point du coureur, plus l'angle de sa trajectoire sur la chaussée, déduit des deux derniers
+ * pas (`Δd / Δs`). Ne lit que l'instantané ; ne change rien à la simulation. Sans avance (arrêt, départ) : le cap de la route.
+ */
+export function capDuVelo(capRoute_rad: number, sPrecedent_m: number, sCourant_m: number, dPrecedent_m: number, dCourant_m: number): number {
+  const ds = sCourant_m - sPrecedent_m;
+  if (!(ds > 0.05)) return capRoute_rad;
+  const angle = Math.atan2(dCourant_m - dPrecedent_m, ds);
+  return capRoute_rad + Math.max(-ANGLE_MAX_VELO_RAD, Math.min(ANGLE_MAX_VELO_RAD, angle));
+}

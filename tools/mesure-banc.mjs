@@ -140,8 +140,8 @@ console.log('\n4. Coureur autonome : aucun réglage de puissance ni de ligne');
     adresse: location.hash, reglages: window.__banc.etat().reglages,
   }));
   verdict('ni curseur de puissance, ni choix de ligne ou d\'effort ; une ancienne adresse est lue sans ses réglages de puissance, de ligne et d\'effort',
-    r.curseur === 0 && r.selects.length === 3 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
-    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, temps), adresse « ${r.adresse} »`);
+    r.curseur === 0 && r.selects.length === 4 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
+    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, temps, zoom de l'affichage), adresse « ${r.adresse} »`);
   await page.context().close();
 }
 
@@ -345,6 +345,97 @@ console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par
   const normal = await mesurer('?type=montagne&km=250&graine=1&k=64', 1);
   verdict('courbes redessinées au plus 20 fois par seconde (plus 2 d\'avance)', normal.dessins <= 20 * duree + 4, `${normal.dessins} dessins en ${duree} s (${(normal.dessins / duree).toFixed(1)} par seconde), pour ${normal.iv.length} images`);
   verdict('le diagnostic donne le temps d\'image et les pas simulés par image', /image \d+ ms · \d+ pas simulés par image/.test(normal.diag), `« ${normal.diag} »`);
+}
+
+// ── 12. le coureur dessiné (UF 4.1) : à l'échelle quel que soit le zoom, marqueur en vue éloignée, coût du dessin pour 1, 2 et 50 coureurs ──
+console.log('\n12. Le coureur dessiné (UF 4.1)');
+{
+  const page = await ouvrir('?type=plat&km=60&graine=1&k=1&z=4');
+  await simuler(page, 120);
+  const uneImage = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // pixels de la couleur du maillot (tenue du coureur) : la surface dessinée doit suivre le carré du zoom
+  const pixelsMaillot = () => page.evaluate(() => {
+    const cv = document.querySelector('canvas.cv-banc-scene');
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0xe6) + Math.abs(d[i + 1] - 0x39) + Math.abs(d[i + 2] - 0x46) < 30) n++;
+    return n;
+  });
+  const surfaces = {};
+  for (const z of [2, 4, 8]) { await regler(page, { zoom: z }); await uneImage(); surfaces[z] = await pixelsMaillot(); }
+  const r48 = surfaces[8] / surfaces[4], r24 = surfaces[4] / surfaces[2];
+  verdict('la silhouette est à l\'échelle : sa surface à l\'écran suit le carré du zoom (×2, ×4, ×8)', Math.abs(r48 / 4 - 1) < 0.2 && Math.abs(r24 / 4 - 1) < 0.25,
+    `pixels du maillot ${surfaces[2]} / ${surfaces[4]} / ${surfaces[8]} : rapports ${r24.toFixed(2)} et ${r48.toFixed(2)} (attendu 4)`);
+  await regler(page, { zoom: 1 }); await uneImage();
+  const marqueur = await pixelsMaillot();
+  const sc = await page.evaluate(() => window.__banc.scene());
+  verdict('vue éloignée (zoom normal et ½) : un marqueur de taille fixe à la couleur du maillot', marqueur > 40 && marqueur < 120 && sc.zoom_px_m === 6, `${marqueur} pixels (disque de 5 px de rayon : ~80), zoom ${sc.zoom_px_m} px/m`);
+  const postures = new Set();
+  await regler(page, { zoom: 2 });
+  await page.context().close();
+
+  // coût du dessin, dans la vraie boucle d'images, à ×1 (la simulation tourne)
+  const moy = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  for (const dpr of [1, 2]) {
+    const p2 = await ouvrir('?type=montagne&km=60&graine=1&k=1&z=2', { dpr });
+    await simuler(p2, 300);
+    await p2.evaluate(() => window.__banc.pause(false));
+    for (const n of [1, 2, 50]) {
+      await p2.evaluate((x) => window.__banc.figurants(x), n);
+      await p2.waitForTimeout(400);
+      await p2.evaluate(() => window.__banc.enregistrerImages(true));
+      await p2.waitForTimeout(rapide ? 1500 : 3000);
+      const r = await p2.evaluate(() => { window.__banc.enregistrerImages(false); return window.__banc.images(); });
+      const iv = r.intervalle_ms.slice(1);
+      verdict(`coût du dessin, ${n} coureur${n > 1 ? 's' : ''}, DPR ${dpr} : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6)`,
+        moy(r.coureurs_ms) < 2 && Math.max(...r.coureurs_ms) < 10 && quantile(iv, 0.99) < 20 && Math.max(...iv) <= 50,
+        `${r.dessin_ms.length} images ; coureurs ${moy(r.coureurs_ms).toFixed(2)} ms en moyenne, ${Math.max(...r.coureurs_ms).toFixed(1)} au pire ; image entière ${moy(r.dessin_ms).toFixed(2)} ms ; intervalle p99 ${quantile(iv, 0.99).toFixed(1)} ms, max ${Math.max(...iv).toFixed(1)} ms`);
+    }
+    await p2.context().close();
+  }
+
+  // les quatre postures sur de vraies étapes, et leurs captures
+  const chercher = async (hash, voulue, { finEtape = false } = {}) => {
+    const pg = await ouvrir(hash, { dpr: 2, largeur: 1000 });
+    const trouve = await pg.evaluate(async ([voulue, finEtape]) => {
+      const b = window.__banc;
+      const image = () => new Promise((r) => requestAnimationFrame(() => r()));
+      for (let k = 0; k < 4000; k++) {
+        const e = b.etat();
+        if (finEtape && e.longueur_m - e.s_m > 150) b.simuler(Math.max(1, Math.min(60, (e.longueur_m - e.s_m - 150) / 15)));
+        else b.simuler(2);
+        await image();
+        const sc = b.scene();
+        if (sc.coureur?.posture === voulue && (!finEtape || b.etat().longueur_m - b.etat().s_m < 400)) return { s_m: b.etat().s_m, sc };
+        if (b.etat().arrive) return null;
+      }
+      return null;
+    }, [voulue, finEtape]);
+    if (trouve) postures.add(voulue);
+    if (trouve && captures) {
+      const box = await pg.locator('canvas.cv-banc-scene').boundingBox();
+      await pg.screenshot({ path: `docs/captures/uf-4-1-posture-${voulue.replace('_', '-')}.png`, clip: { x: box.x + box.width / 2 - 180, y: box.y + box.height * 0.7 - 150, width: 360, height: 220 } });
+    }
+    await pg.context().close();
+    return trouve;
+  };
+  const vus = [
+    ['cocottes', await chercher('?type=plat&km=60&graine=1&k=1&z=8', 'cocottes')],
+    ['danseuse', await chercher('?type=montagne&km=60&graine=1&k=1&z=8', 'danseuse')],
+    ['bas_cintre', await chercher('?type=montagne&km=60&graine=1&k=1&z=8', 'bas_cintre')],
+    ['ecrase', await chercher('?type=vallonne&km=60&graine=1&k=1&z=8', 'ecrase', { finEtape: true })],
+  ];
+  verdict('les quatre postures apparaissent sur de vraies étapes (plat, montée, descente, fin d\'étape)', postures.size === 4,
+    vus.map(([p, t]) => `${p} ${t ? `à ${(t.s_m / 1000).toFixed(2)} km` : 'non trouvée'}`).join(' ; '));
+  if (captures) {
+    const pg = await ouvrir('?type=montagne&km=60&graine=1&k=1&z=0.5', { dpr: 2 });
+    await simuler(pg, 300); await pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await pg.locator('canvas.cv-banc-scene').screenshot({ path: 'docs/captures/uf-4-1-vue-eloignee.png' });
+    await pg.context().close();
+    const pz = await ouvrir('?type=montagne&km=60&graine=1&k=1&z=2', { dpr: 2 });
+    await simuler(pz, 300); await pz.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await pz.locator('canvas.cv-banc-scene').screenshot({ path: 'docs/captures/uf-4-1-zoom-2.png' });
+    await pz.context().close();
+  }
 }
 
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────

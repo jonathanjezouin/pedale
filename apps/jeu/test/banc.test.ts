@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { positionAffichee } from '../src/banc/affichage.ts';
 import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
-  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ecrireReglages, lireReglages, normaliser, provenanceRad,
+  DIRECTIONS_VENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
@@ -98,7 +98,7 @@ describe('banc d’essai : mémoire des courbes (Serie)', () => {
 
 describe('banc d’essai : réglages de l’essai', () => {
   it('valeurs hors bornes ou inconnues : ramenées à des réglages valides', () => {
-    const r = normaliser({ type: 'inconnu' as never, km: 5_000, graine: -4, ventKmh: 900, direction: 'ZZ' as never, multiplicateur: 3 });
+    const r = normaliser({ type: 'inconnu' as never, km: 5_000, graine: -4, ventKmh: 900, direction: 'ZZ' as never, multiplicateur: 3, zoom: 3 });
     expect(r).toEqual({ ...REGLAGES_DEFAUT, km: KM_MAX, graine: 0, ventKmh: VENT_MAX_KMH });
     expect(normaliser({ km: 1, ventKmh: -3 })).toMatchObject({ km: KM_MIN, ventKmh: 0 });
     expect(normaliser({ km: Number.NaN })).toEqual(REGLAGES_DEFAUT);
@@ -112,10 +112,14 @@ describe('banc d’essai : réglages de l’essai', () => {
         expect(lireReglages(ecrireReglages(r))).toEqual(r);
       }
     }
+    for (const zoom of ZOOMS) {
+      const r = normaliser({ type: 'montagne', zoom });
+      expect(lireReglages(ecrireReglages(r))).toEqual(r);
+    }
   });
 
   it('chantier 3 bis : le coureur est autonome, il n’y a plus de réglage de puissance, de ligne ni d’effort ; les anciennes adresses restent lisibles', () => {
-    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh']);
+    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom']);
     expect(lireReglages('#banc?type=montagne&p=400&l=course&g=main&k=16')).toEqual({ ...REGLAGES_DEFAUT, type: 'montagne', multiplicateur: 16 });
     expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/[?&](p|l|g)=/);
   });
