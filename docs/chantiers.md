@@ -812,7 +812,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 ---
 
-## 8. Chantier 4 — Deux coureurs : aspiration  *(terminé, validé par le propriétaire le 2026-12-09)*
+## 8. Chantier 4 — Deux coureurs : aspiration  *(terminé et validé, version 0.5.0)*
 
 **Critères du chantier entier**
 - [auto] La puissance économisée dans la roue d'un autre suit la loi documentée (voir `archives/v0.1.2/docs/v0.0.2-aspiration.md`) en fonction de la distance entre roues, et disparaît au-delà d'une distance donnée.
@@ -1022,9 +1022,26 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 **Validé par le propriétaire** le 2026-12-09 (« C'est merveilleux. Je valide ») : l'UF 4.5, le jalon et le chantier.
 
-## 9. Chantier 5 — Le groupe
+### Note de fin de chantier 4 (version 0.5.0)
 
-**Critères (à décliner en UF au démarrage)**
+**Fait.** Deux coureurs se voient, s'abritent et se relaient. Le coureur est **dessiné à sa vraie taille** (vélo de 1,75 m, quatre postures, marqueur en vue éloignée) ; le moteur, l'Observation et le banc d'essai courent **N coureurs**, chacun ne connaissant les autres que par l'Observation ; l'**aspiration** est dans la physique (loi en cloche de l'archive, portée 14 m, cumul des 3 sillages les plus forts, plafond 48 %) et le coureur a sa propre croyance de son abri ; il **prend la roue** (Vouloir choisit, Agir la tient à 0,5 m) et la règle générale **« rejoindre »** lui fait régler sa vitesse sur celle du coureur visé, devant lui comme derrière lui ; deux coureurs **se relaient** sans script : celui qui mène cède quand ses jambes ont chargé, fait signe, s'écarte et se laisse rejoindre ; le **sillage** est dessiné d'après la loi même de la physique.
+
+**Chiffres de validation** : 531 tests ; non-régression du coureur seul à 0,000 % sur 60 routes (8 critères sur 8) ; 49 critères sur 49 en navigateur (`tools/mesure-banc.mjs`, sections 12 à 16) ; puissance économisée dans la roue 33 % à 0,5 m et 28 % à 1 m à 35 km/h, 0 au-delà de 14 m ; suiveur dans la roue à 188 W contre 286 W pour le meneur ; une heure sur 60 km de plat à deux : 69 à 76 tours de 36 à 62 s, 233 W en moyenne contre 274 W seul (−15 %) ; 12 heures en vallonné et en montagne sans un chevauchement ; écart entre les roues en fin de relais 1,09 m au plus.
+
+**Validé par le propriétaire.** Le jalon et le chantier, le 2026-12-09.
+
+**À retenir pour le chantier 5.**
+- La règle « rejoindre » est générale : rejoindre un groupe sera rejoindre sa dernière roue (demande du propriétaire).
+- Le relais n'est écrit nulle part comme une rotation : il naît de la charge des jambes, du signe et de « rejoindre ». À N coureurs, il doit en rester ainsi.
+- Il n'y a pas de contact : celui qui passe attend d'avoir la place. Le placement à plusieurs, le cumul des sillages au-delà de deux coureurs (l'archive l'avait recalé en v0.1.2a) et la dérive du sillage au vent de côté (écart · tan β, dans l'archive) restent à faire.
+- Le plan d'effort suppose toujours le coureur seul : à deux, ils vont à la vitesse d'un coureur seul avec moins de puissance. Rouler plus vite parce qu'on se relaie est une décision (chantier 6).
+- Le signe de passer existe dans la simulation, pas encore dans le dessin (coude levé, noté par le propriétaire).
+
+---
+
+## 9. Chantier 5 — Le groupe  *(découpage proposé, en attente de validation du propriétaire)*
+
+**Critères du chantier entier**
 - [auto] Des rotations de relais apparaissent sans avoir été écrites, avec un partage de l'effort non dégénéré sur de nombreuses courses.
 - [auto] Vent de côté : formation d'éventails et de bordures cohérents avec la direction du vent.
 - [auto] Aucune collision ni chevauchement de coureurs ; placement continu et stable.
@@ -1032,6 +1049,24 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 - [visuel] *(noté par le propriétaire à l'UF 4.5)* Le signe de passer dessiné : en cyclisme, celui qui a fait son tour lève un peu le coude pour dire au suivant qu'il le laisse travailler. Une animation du coureur à part entière, déduite du signe (`signeDePasser`, à exposer dans l'instantané), comme la posture (UF 4.1) ; sans effet sur la simulation.
 - [auto] Les statistiques de course (écart, vitesse moyenne, nombre de changements de tête) restent dans des fourchettes plausibles, avec un batch sans affichage.
 - [visuel] Capture d'un groupe en file, en éventail et en peloton.
+
+**Découpage proposé.** Versions 0.5.1 à 0.5.6. Même méthode qu'au chantier 4 : chaque comportement de groupe naît de règles individuelles (le coureur ne connaît les autres que par l'Observation), aucune règle ne parle de « rotation », d'« éventail » ou de « peloton ». L'archive (`archives/v0.1.2/docs/v0.1.2-groupe.md`) sert de guide : son constat chiffré (pertes de roue, frôlements, relais inégaux) dit ce qu'il ne faut pas refaire.
+
+| UF | Contenu |
+|---|---|
+| **5.1 Le banc de groupe** | Départs en paquet de 4, 8 et 20 coureurs (formes tirées de la graine) ; banc d'essai à N coureurs ; **batch sans affichage** (`tools/mesure-groupe.mjs`) qui mesure, depuis les positions, ce que l'archive mesurait : changements de tête et durée des tours, part du temps en tête (le plus et le moins présent), pertes de roue, chevauchements et frôlements, abri hors tête, longueur du groupe, vitesse moyenne. Les chiffres « avant » sont figés, sans rien changer au comportement. **Abri à plusieurs** : le cumul des sillages recalé sur des formations (file, triangle, bloc), comme en v0.1.2a (voir question 1) |
+| **5.2 La place de chacun** | Chaque coureur occupe une emprise (vélo 1,75 m, épaules et guidon) ; jamais deux emprises l'une dans l'autre. Il voit les coureurs autour de lui, à côté comme devant, et choisit une **place** : la roue la plus abritée qu'il peut prendre, pas seulement la roue droit devant ; on se serre sans se toucher (frôlement compté, sans effet mécanique : pas de chute). Placement continu et stable : pas d'oscillation latérale, pas de saut de place |
+| **5.3 La file et ses relais** | La règle de l'UF 4.5 à N : celui qui a fait son tour s'écarte, fait signe et se laisse glisser le long de la file jusqu'à **sa dernière roue**, avec « rejoindre » ; le suivant mène. Rotations émergentes sur de nombreuses courses, partage de l'effort non dégénéré (personne toujours devant, personne jamais) ; tests de retrait des causes (sans charge des jambes, sans aspiration). **Le coude levé** : le signe exposé dans l'instantané et dessiné comme une posture, sans effet sur la simulation |
+| **5.4 Rejoindre un groupe** | Un isolé revient sur un groupe et prend sa dernière roue ; un groupe rattrape un isolé, qui s'en laisse rejoindre et s'y glisse ; deux groupes se rejoignent. Sans relance ni décrochage (mêmes mesures qu'à l'UF 4.5 : écart en fin de manœuvre, puissance au-dessus du plan) |
+| **5.5 Vent de côté : éventail et bordure** | Le sillage dérive sous le vent (écart · tan β de l'air apparent) ; la place abritée se décale, et la file devient une **diagonale** (éventail) du côté abrité. Sur une chaussée trop étroite pour tout le groupe, ceux qui n'ont plus de place restent dans la **bordure**, le long du bord, sans abri, et se font distancer. Les relais tournent en éventail (on remonte au vent, on redescend à l'abri). Cohérence avec la direction du vent : l'éventail change de côté quand le vent change de côté |
+| **5.6 Le peloton et le jalon** | 20 à 50 coureurs en paquet : peloton compact, abri au cœur plus fort qu'en file ; statistiques de course (écarts, vitesse moyenne, changements de tête) dans des fourchettes plausibles sur un batch de nombreuses courses ; coût de la simulation et du dessin à 50 coureurs dans le budget (UF 2.6, UF 4.1) ; captures d'un groupe en file, en éventail et en peloton ; jalon de fin de chantier |
+
+Hors chantier : décider d'accélérer parce qu'on se relaie, attaquer, sortir d'un groupe ou refuser de relayer (décisions, chantier 6) ; équipes ; chutes.
+
+**Questions pour le propriétaire avant de démarrer.**
+1. **Cumul des sillages.** La loi validée à l'UF 4.3 cumule les 3 sillages les plus forts avec un plafond de 48 % : dans une file de 8 ou au cœur d'un peloton, on n'est guère mieux abrité qu'en deuxième position, et rien ne pousse à former un bloc ou un éventail. L'archive l'avait recalée en v0.1.2a (tous les sillages, plafond 85 %, sillage un peu plus large et plus long ; file : 38 % au 2e rang, 51 % au 3e, 56 % au 4e). **Proposition** : la reprendre à l'UF 5.1, en gardant inchangé l'abri d'un suiveur seul derrière un coureur (les chiffres du chantier 4 ne bougent pas), ce qui demande de recaler la forme du sillage pour qu'à deux rien ne change.
+2. **Tailles des essais.** Proposition : 4 et 8 coureurs pour la file, les relais et l'éventail ; 20 et 50 pour le peloton.
+3. **Formes des coureurs.** Proposition : identiques par défaut dans les tests de mécanisme ; tirées de la graine (±10 %) dans le batch, pour que le partage inégal de l'effort vienne des jambes et non d'un compteur.
 
 ## 10. Chantier 6 — La décision
 
@@ -1107,3 +1142,4 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 | 2026-12-09 | UF 4.5 | Critères [auto] passés : 527 tests, relais sur le plat (tours de 37 à 78 s, chacun sous 92 % de sa puissance seul), signe passé par l'Observation, sillage conforme à la loi de la physique ; aucun chevauchement sur 12 h ; non-régression à 0,000 % ; 48 critères sur 48 en navigateur ; captures | Charge des jambes (pleine en 60 s à son seuil, vidée en 20 s), au moins 30 s en tête et plus de 25 km/h pour céder ; signe facultatif dans Commandes et Observation ; trois tests de l'UF 4.4 courent « sans relais » ; jalon de fin de chantier ; version 0.4.5 ; validation du propriétaire en attente |
 | 2026-12-09 | UF 4.5 | Essai du propriétaire : effet « yoyo » en fin de relais (le meneur levait trop le pied, se remettait dans la roue moins vite qu'elle et décrochait de 2 m) | Corrigé par une règle générale demandée par le propriétaire, « rejoindre » : la tenue de roue sert aussi pour un coureur qui le passe (il règle sa vitesse sur la sienne, sans freiner) ; le relais n'en garde que s'écarter et faire signe ; écart en fin de relais 1,09 m au plus (2,3 m avant) ; 531 tests, 49 critères sur 49 ; noté pour le chantier 5 (rejoindre un groupe) ; version 0.4.5 inchangée ; validation du propriétaire en attente |
 | 2026-12-09 | UF 4.5 — chantier 4 | UF 4.5 et jalon de fin de chantier validés par le propriétaire (« C'est merveilleux. Je valide ») ; chantier 4 terminé | Noté pour plus tard (chantier 5) : le signe de passer dessiné, le coude levé de celui qui a fait son tour |
+| 2026-12-09 | Chantier 4 — chantier 5 | Note de fin du chantier 4 écrite ; version 0.5.0 | Découpage du chantier 5 proposé (UF 5.1 à 5.6) avec trois questions (cumul des sillages, tailles des essais, formes des coureurs) ; validation du propriétaire en attente |
