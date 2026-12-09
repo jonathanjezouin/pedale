@@ -809,6 +809,29 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 - [visuel] Visualisation du sillage (curseur d'aspiration), cohérente avec les chiffres.
 - [valid] Je vois deux coureurs se relayer ou se laisser dépasser de façon crédible.
 
+### UF 4.1 — Le coureur dessiné  *(première UF du chantier, avant l'aspiration)*
+
+**Pourquoi d'abord.** Jusqu'ici le coureur est un triangle de 9 px (`apps/jeu/src/defilement/rendu.ts`), sans rapport avec sa taille réelle. L'aspiration se joue sur la distance entre roues, à quelques dizaines de centimètres près : avec deux triangles, ni le critère [visuel] du sillage ni le critère [valid] « deux coureurs se relaient de façon crédible » ne peuvent être jugés à l'œil, et il faut distinguer les deux coureurs. Au chantier 5, l'absence de chevauchement ne se juge qu'avec les vraies dimensions. Cette UF se fait avec un seul coureur, dans le banc d'essai actuel.
+
+**Contenu.** Reprise du cycliste vu de dessus de l'archive (`archives/v0.1.2/apps/game/src/riders.ts`), revérifié et adapté :
+- dessiné en mètres, aux proportions réelles (vélo 1,75 m, épaules 0,43 m, casque 0,32 m), orienté selon le cap de la route et placé à sa position latérale sur la chaussée ;
+- tenues (palettes de l'archive) et teintes de peau, attribuées par coureur ;
+- jambes qui pédalent ; quatre postures, signes visibles de l'effort (sur les cocottes, en bas du cintre, en danseuse, écrasé de fatigue) ;
+- en dessous d'une échelle donnée (vue très éloignée), retour à un marqueur simple et lisible.
+
+**Ce qui change par rapport à l'archive.** L'archive passait par des textures PixiJS ; ici le rendu est en Canvas 2D (UF 2.6). Le choix entre dessin vectoriel direct, ancré dans le monde par la matrice de la caméra, et images pré-dessinées en cache se fait sur mesure du coût de dessin.
+
+**Règle de l'affichage.** L'affichage ne fait que lire la simulation (§1, règle 6). La posture se déduit de ce que l'instantané expose déjà (pente, puissance, explosion, fond). La cadence de pédalage n'est pas simulée : la phase des jambes est un effet purement visuel, déduit de la distance parcourue, sans effet sur la simulation ; à documenter comme tel.
+
+**Critères**
+- [auto] Dimensions à l'échelle réelle à 1 % près, quel que soit le zoom ; orientation conforme au cap et position conforme au décalage latéral.
+- [auto] Posture choisie de façon déterministe à partir de l'instantané (même instantané, même posture) ; aucune lecture de l'affichage par la simulation (règles automatiques existantes).
+- [auto, navigateur] Coût de dessin mesuré pour 1, 2 et 50 coureurs (en vue du chantier 5), dans le budget de l'UF 2.6 ; les critères de défilement et de fluidité du banc (`tools/mesure-banc.mjs`) restent tenus, mouvement à ×1 sans saut (interpolation existante).
+- [visuel] Captures : chaque posture (plat, montée, descente, fin d'étape fatigué), et la vue éloignée avec le marqueur.
+- [valid] Je regarde le coureur rouler dans le banc d'essai : il est crédible, à la bonne taille par rapport à la route et au décor.
+
+Les autres critères du chantier seront déclinés en UF (4.2 et suivantes) au démarrage du chantier.
+
 ## 9. Chantier 5 — Le groupe
 
 **Critères (à décliner en UF au démarrage)**
