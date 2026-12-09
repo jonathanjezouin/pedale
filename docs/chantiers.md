@@ -812,7 +812,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 
 ---
 
-## 8. Chantier 4 — Deux coureurs : aspiration  *(en cours)*
+## 8. Chantier 4 — Deux coureurs : aspiration  *(terminé, validé par le propriétaire le 2026-12-09)*
 
 **Critères du chantier entier**
 - [auto] La puissance économisée dans la roue d'un autre suit la loi documentée (voir `archives/v0.1.2/docs/v0.0.2-aspiration.md`) en fonction de la distance entre roues, et disparaît au-delà d'une distance donnée.
@@ -829,7 +829,7 @@ Un module pur (il ne connaît ni vitesse ni coureur) qui donne, pour chacune des
 | **4.2 Deux coureurs dans le monde** *(validée, 0.4.2)* | Moteur, banc d'essai et Observation à N coureurs ; chacun perçoit les autres par l'Observation (position, vitesse), jamais par le monde ; pas encore d'aspiration |
 | **4.3 L'aspiration dans la physique** *(validée, 0.4.3)* | Modèle en cloche de l'archive (distance entre roues, décalage latéral, portée de 14 m ; 38 % à 0,5 m ; cumul multiplicatif, plafond 48 %) ; tests de la loi, de la portée, « le meneur seul garde sa puissance » |
 | **4.4 La prise de roue** *(validée, 0.4.4)* | Vouloir choisit la roue à suivre, Agir la tient (écart visé 0,5 m, effort borné pour revenir) ; revenir sans oscillation ni dépassement brutal, rester dans la roue à moindre puissance |
-| **4.5 Sillage visible et relais** *(réalisée, 0.4.5)* | Curseur d'aspiration, « abri x % » par coureur ; relais à deux dans une forme minimale (le meneur se décale quand il fatigue) ; jalon de fin de chantier |
+| **4.5 Sillage visible et relais** *(validée, 0.4.5)* | Curseur d'aspiration, « abri x % » par coureur ; relais à deux dans une forme minimale (le meneur se décale quand il fatigue) ; jalon de fin de chantier |
 
 Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chantier 5).
 
@@ -968,7 +968,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 **[valid] À faire par le propriétaire.** `npm run dev`, « Banc d'essai », Coureurs : 2, écart 20 m, forme 0 %, plaine, zoom ×4, temps ×1 (puis ×4) : le premier revient sur le second en ralentissant à l'approche, se cale dans sa roue sans la passer et y reste ; la lecture « Roue » dit ce qu'il fait, « Effort planifié ici » montre qu'il pédale moins que son plan. Essayer aussi forme −20 % (il le passe par le côté) et +15 % (il ne peut pas suivre et lâche la roue). Critère : « il revient sur la roue et y reste de façon crédible, sans oscillation ni dépassement brutal ».
 
-### UF 4.5 — Sillage visible et relais  *(réalisée : charge des jambes et durée en tête dans `esprit/interpreter/interpreter.ts`, « céder le relais » dans `esprit/vouloir/roue.ts` et la Manœuvre (`niveaux.ts`), `RELAIS` dans `esprit/parametres.ts`, `RelaisCede` (`Volontes.relais`), signe de passer dans les Commandes, le monde (`monde/physique.ts`) et l'Observation (`monde/observation.ts`), sillage dessiné dans `apps/jeu/src/coureurs/sillage.ts`, curseur « Sillage », étiquettes d'abri et lectures « Abri de chacun » et « Relais » du banc, `test/relais.test.ts` (10 tests) et `apps/jeu/test/sillage.test.ts` (6 tests), section 16 de `tools/mesure-banc.mjs` ; version 0.4.5 ; validation du propriétaire en attente)*
+### UF 4.5 — Sillage visible et relais  *(réalisée : charge des jambes et durée en tête dans `esprit/interpreter/interpreter.ts`, « céder le relais » dans `esprit/vouloir/roue.ts` et la Manœuvre (`niveaux.ts`), `RELAIS` dans `esprit/parametres.ts`, `RelaisCede` (`Volontes.relais`), signe de passer dans les Commandes, le monde (`monde/physique.ts`) et l'Observation (`monde/observation.ts`), sillage dessiné dans `apps/jeu/src/coureurs/sillage.ts`, curseur « Sillage », étiquettes d'abri et lectures « Abri de chacun » et « Relais » du banc, `test/relais.test.ts` (10 tests) et `apps/jeu/test/sillage.test.ts` (6 tests), section 16 de `tools/mesure-banc.mjs` ; version 0.4.5 ; validée par le propriétaire, avec le jalon de fin de chantier)*
 
 **Contenu.** On voit enfin l'aspiration : derrière chaque coureur, le cône d'air réduit, dessiné d'après la loi même de la physique, et l'abri de chacun. Et deux coureurs se relaient : celui qui mène, quand ses jambes ont chargé, fait signe à celui qui est dans sa roue et s'écarte ; l'autre passe et mène à son tour. Pour reprendre sa roue sans décrocher, il se sert d'une règle générale, « rejoindre » : régler sa vitesse sur celle du coureur qu'il veut suivre, qu'il soit devant lui (il revient dessus, UF 4.4) ou qu'il le passe (il se laisse rejoindre).
 
@@ -1020,7 +1020,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 | [visuel] Sillage visible (curseur), cohérent avec les chiffres | UF 4.5 : `sillage.test.ts`, section 16, `uf-4-5-sillage.png` |
 | [valid] Deux coureurs qui se relaient ou se laissent dépasser de façon crédible | UF 4.5 : scénario ci-dessus (relais), UF 4.2 et 4.4 (dépassement par le côté), à valider par le propriétaire |
 
-Le chantier est terminé une fois l'UF 4.5 et ce jalon validés.
+**Validé par le propriétaire** le 2026-12-09 (« C'est merveilleux. Je valide ») : l'UF 4.5, le jalon et le chantier.
 
 ## 9. Chantier 5 — Le groupe
 
@@ -1029,6 +1029,7 @@ Le chantier est terminé une fois l'UF 4.5 et ce jalon validés.
 - [auto] Vent de côté : formation d'éventails et de bordures cohérents avec la direction du vent.
 - [auto] Aucune collision ni chevauchement de coureurs ; placement continu et stable.
 - [auto] Rejoindre un groupe, ou s'en laisser rejoindre, sans relance ni décrochage : c'est rejoindre sa dernière roue, avec la règle « rejoindre » de l'UF 4.5 (demande du propriétaire).
+- [visuel] *(noté par le propriétaire à l'UF 4.5)* Le signe de passer dessiné : en cyclisme, celui qui a fait son tour lève un peu le coude pour dire au suivant qu'il le laisse travailler. Une animation du coureur à part entière, déduite du signe (`signeDePasser`, à exposer dans l'instantané), comme la posture (UF 4.1) ; sans effet sur la simulation.
 - [auto] Les statistiques de course (écart, vitesse moyenne, nombre de changements de tête) restent dans des fourchettes plausibles, avec un batch sans affichage.
 - [visuel] Capture d'un groupe en file, en éventail et en peloton.
 
@@ -1105,3 +1106,4 @@ Le chantier est terminé une fois l'UF 4.5 et ce jalon validés.
 | 2026-12-09 | UF 4.4 | Validée par le propriétaire | — |
 | 2026-12-09 | UF 4.5 | Critères [auto] passés : 527 tests, relais sur le plat (tours de 37 à 78 s, chacun sous 92 % de sa puissance seul), signe passé par l'Observation, sillage conforme à la loi de la physique ; aucun chevauchement sur 12 h ; non-régression à 0,000 % ; 48 critères sur 48 en navigateur ; captures | Charge des jambes (pleine en 60 s à son seuil, vidée en 20 s), au moins 30 s en tête et plus de 25 km/h pour céder ; signe facultatif dans Commandes et Observation ; trois tests de l'UF 4.4 courent « sans relais » ; jalon de fin de chantier ; version 0.4.5 ; validation du propriétaire en attente |
 | 2026-12-09 | UF 4.5 | Essai du propriétaire : effet « yoyo » en fin de relais (le meneur levait trop le pied, se remettait dans la roue moins vite qu'elle et décrochait de 2 m) | Corrigé par une règle générale demandée par le propriétaire, « rejoindre » : la tenue de roue sert aussi pour un coureur qui le passe (il règle sa vitesse sur la sienne, sans freiner) ; le relais n'en garde que s'écarter et faire signe ; écart en fin de relais 1,09 m au plus (2,3 m avant) ; 531 tests, 49 critères sur 49 ; noté pour le chantier 5 (rejoindre un groupe) ; version 0.4.5 inchangée ; validation du propriétaire en attente |
+| 2026-12-09 | UF 4.5 — chantier 4 | UF 4.5 et jalon de fin de chantier validés par le propriétaire (« C'est merveilleux. Je valide ») ; chantier 4 terminé | Noté pour plus tard (chantier 5) : le signe de passer dessiné, le coude levé de celui qui a fait son tour |
