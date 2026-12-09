@@ -3,9 +3,9 @@ export { creerMonde, departsComplets, departsEnPaquet, idParDefaut, FORME_MAX_RA
 export type { DepartCoureur } from './depart.ts';
 export { reconnaitreProfil } from './reconnaissance.ts';
 export { observer } from './observation.ts';
-export { appliquerPhysique } from './physique.ts';
+export { appliquerPhysique, separer } from './physique.ts';
 export { abris, cumulSillages, decalageEffectif, extensionsMur, reductionSillage } from './aspiration.ts';
-export { ASPIRATION, PHYSIQUE, EXPLOSION, FOND, TRAJECTOIRE, VIRAGE, ETAPE_PAR_DEFAUT, VENT_CALME, RECONNAISSANCE } from './parametres.ts';
+export { ASPIRATION, EMPRISE, PHYSIQUE, EXPLOSION, FOND, TRAJECTOIRE, VIRAGE, ETAPE_PAR_DEFAUT, VENT_CALME, RECONNAISSANCE } from './parametres.ts';
 export { creerRoute } from './route.ts';
 export type { SegmentRoute, DepartRoute, Vecteur, PointRoute, Route } from './route.ts';
 export { genererTrace } from './generation.ts';

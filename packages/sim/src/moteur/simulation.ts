@@ -27,6 +27,8 @@ export interface Instantane {
     readonly arrivee_s: number | null;
     /** Abri du dernier pas (UF 4.3) : part de la traînée de l'air évitée dans le sillage des autres. Vérité du monde, pour les diagnostics. */
     readonly abri_ratio: number;
+    /** Fois où la physique l'a retenu de rentrer dans un autre (UF 5.2). */
+    readonly contacts_n: number;
   }[];
 }
 
@@ -94,6 +96,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         ralentiParSecurite_m_s: c.ralentiParSecurite_m_s,
         arrivee_s: c.arrivee_s,
         abri_ratio: c.abri_ratio,
+        contacts_n: c.contacts_n,
       })),
     }),
   };

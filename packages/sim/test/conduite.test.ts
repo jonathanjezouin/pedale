@@ -35,7 +35,7 @@ function croyances(v: number, r: EchantillonRoute[], t = 0): Croyances {
     etage: 'croyances', instant_s: t,
     soi: { vitesse_m_s: v, fondEstime_ratio: 1, explosionEstimee_ratio: 1, seuilCru_w: 270, fondMaxCru_j: 7_000_000, explosionMaxCru_j: 18_000, abriEstime_ratio: 0, decalage_m: 0, chargeJambes_ratio: 0, enTeteDepuis_s: 0, ventDeFace_m_s: 0, ventDeTravers_m_s: 0 },
     resteAParcourir: { distance_m: 9_000, tempsEstime_s: 900, profil: null, position_m: 1_000, finCrue_m: 10_000 },
-    routeDevant: r, routeConnue: enTete(r), virages: croireVirages(r), autres: [],
+    routeDevant: r, routeConnue: enTete(r), virages: croireVirages(r), autres: [], places: [],
   };
 }
 const viseeDe = (v: Volontes, g: string): number => v.manoeuvre.visees.find((x) => x.grandeur === g)?.valeur ?? NaN;

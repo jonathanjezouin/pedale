@@ -3,7 +3,7 @@ import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
 import { abris } from './aspiration.ts';
 import { seuilEffectif_w, usureFond_j } from './fond.ts';
-import { EXPLOSION, PHYSIQUE, VIRAGE } from './parametres.ts';
+import { EMPRISE, EXPLOSION, PHYSIQUE, VIRAGE } from './parametres.ts';
 import { vitesseSecurite_m_s } from './securite.ts';
 import { airRelatif, type VentReel } from './vent.ts';
 
@@ -109,10 +109,7 @@ export function appliquerPhysique(
   const L = monde.etape.longueur_m;
   // l'abri de chacun se lit sur les positions au début du pas, les mêmes pour tous (l'ordre des coureurs n'y change rien)
   const abri = monde.coureurs.length > 1 ? abris(monde) : null;
-  return {
-    ...monde,
-    instant_s: monde.instant_s + dt_s,
-    coureurs: monde.coureurs.map((c) => {
+  const apres = monde.coureurs.map((c) => {
       // Un coureur arrivé ne court plus (UF 4.2) : il reste où il a franchi la ligne, arrêté.
       if (c.arrivee_s !== null) return c.vitesse_m_s === 0 && c.puissanceDelivree_w === 0 && c.abri_ratio === 0 ? c : { ...c, vitesse_m_s: 0, puissanceDelivree_w: 0, vitesseLaterale_m_s: 0, abri_ratio: 0, signeDePasser: false };
       const n = avancerCoureur(c, commandes.get(c.id), monde.etape, monde.vent, dt_s, abri?.get(c.id) ?? 0);
@@ -120,6 +117,52 @@ export function appliquerPhysique(
       // il franchit la ligne pendant ce pas : l'instant d'arrivée est interpolé sur l'avancée du pas
       const part = (L - c.position.s_m) / Math.max(n.position.s_m - c.position.s_m, 1e-9);
       return { ...n, arrivee_s: monde.instant_s + dt_s * Math.min(1, Math.max(0, part)) };
-    }),
-  };
+  });
+  return { ...monde, instant_s: monde.instant_s + dt_s, coureurs: apres.length > 1 ? separer(monde.coureurs, apres) : apres };
+}
+
+const chevauchent = (a: CoureurReel, b: CoureurReel): boolean =>
+  Math.abs(a.position.s_m - b.position.s_m) < EMPRISE.longueur_m && Math.abs(a.position.d_m - b.position.d_m) < EMPRISE.largeur_m;
+
+/**
+ * Le filet des emprises (UF 5.2) : deux coureurs qui viennent d'entrer l'un dans l'autre pendant le pas sont retenus, et chaque retenue est comptée.
+ * S'ils étaient déjà à hauteur l'un de l'autre, c'est un écart de côté : celui qui s'est le plus rapproché de l'autre garde son décalage d'avant.
+ * Sinon, celui de derrière est rentré dans la roue de devant : il reste juste derrière, à la vitesse de l'autre s'il allait plus vite.
+ * Deux coureurs déjà l'un dans l'autre au début du pas sont laissés à eux-mêmes (ils ne se créent pas en roulant, seulement par un départ mal posé).
+ * Pas de chute ; l'ordre des coureurs n'y change rien : on va de l'avant vers l'arrière.
+ */
+export function separer(avant: readonly CoureurReel[], apres: readonly CoureurReel[]): CoureurReel[] {
+  const sortie = [...apres];
+  const ordre = sortie.map((_, i) => i).sort((i, j) => (sortie[j] as CoureurReel).position.s_m - (sortie[i] as CoureurReel).position.s_m || i - j);
+  for (let a = 0; a < ordre.length; a++) {
+    for (let b = a + 1; b < ordre.length; b++) {
+      const i = ordre[a] as number, j = ordre[b] as number;
+      const ci = sortie[i] as CoureurReel, cj = sortie[j] as CoureurReel;
+      if (ci.position.s_m - cj.position.s_m >= EMPRISE.longueur_m + 1) break;
+      if (ci.arrivee_s !== null || cj.arrivee_s !== null || !chevauchent(ci, cj)) continue;
+      const ai = avant[i] as CoureurReel, aj = avant[j] as CoureurReel;
+      if (chevauchent(ai, aj)) continue;
+      if (Math.abs(ai.position.s_m - aj.position.s_m) < EMPRISE.longueur_m) {
+        // écart de côté : celui qui s'est le plus rapproché garde son décalage d'avant (les deux, s'il le faut)
+        const rapprochement = (n: CoureurReel, v: CoureurReel, o: CoureurReel): number =>
+          Math.abs(v.position.d_m - o.position.d_m) - Math.abs(n.position.d_m - o.position.d_m);
+        const ri = rapprochement(ci, ai, cj), rj = rapprochement(cj, aj, ci);
+        const retenir = (k: number, v: CoureurReel): void => {
+          const n = sortie[k] as CoureurReel;
+          sortie[k] = { ...n, position: { ...n.position, d_m: v.position.d_m }, vitesseLaterale_m_s: 0, contacts_n: n.contacts_n + 1 };
+        };
+        if (ri >= rj) retenir(i, ai); else retenir(j, aj);
+        if (chevauchent(sortie[i] as CoureurReel, sortie[j] as CoureurReel)) { if (ri >= rj) retenir(j, aj); else retenir(i, ai); }
+      } else {
+        // dans la roue : celui de derrière (j) reste derrière
+        sortie[j] = {
+          ...cj,
+          position: { ...cj.position, s_m: ci.position.s_m - EMPRISE.longueur_m },
+          vitesse_m_s: Math.min(cj.vitesse_m_s, ci.vitesse_m_s),
+          contacts_n: cj.contacts_n + 1,
+        };
+      }
+    }
+  }
+  return sortie;
 }

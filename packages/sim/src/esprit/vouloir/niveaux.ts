@@ -1,9 +1,10 @@
-import type { Cadre, CoureurId, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { CONDUITE, EFFORT, LIGNE, ROUE, VOULOIR } from '../parametres.ts';
+import type { Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import { ABRI, CONDUITE, EFFORT, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
+import { choisirPlace } from './place.ts';
 import { aPasser, cederLeRelais, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, seLaisserRejoindre, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
@@ -164,6 +165,21 @@ function raisonsDeLaManoeuvre(cause: string, conduite: Conduite, plan: PlanEffor
 }
 
 /**
+ * Il ne se rabat jamais sur un coureur à sa hauteur (UF 5.2) : vers un côté où un vélo est à côté du sien (à moins d'une longueur et d'une marge,
+ * devant ou derrière), il ne va pas à moins d'une emprise de lui ; s'il en est déjà plus près, il ne s'en approche pas davantage.
+ */
+export function eviterLesVoisins(c: Croyances, cible_m: number): number {
+  const soi_m = c.soi.decalage_m;
+  let min = -Infinity, max = Infinity;
+  for (const a of c.autres) {
+    if (Math.abs(a.ecartDevant_m) >= ABRI.longueurVelo_m + PLACE.marge_m) continue;
+    if (a.ecartLateral_m > 0) max = Math.min(max, soi_m + Math.max(0, a.ecartLateral_m - PLACE.emprise_m));
+    else if (a.ecartLateral_m < 0) min = Math.max(min, soi_m + Math.min(0, a.ecartLateral_m + PLACE.emprise_m));
+  }
+  return min > max ? soi_m : Math.min(max, Math.max(min, cible_m));
+}
+
+/**
  * Impossibilité réelle : son plan veut sortir du seuil, son cadre le lui permet, mais il croit son explosion vide (à son plancher) : il ne peut pas tenir
  * ce qu'il veut. Être simplement plafonné par le cadre n'est pas une impossibilité, ni freiner volontairement.
  */
@@ -181,6 +197,7 @@ export interface Manoeuvre {
   readonly volonte: Volonte;
   readonly roue: RoueTenue | null;
   readonly relais: RelaisCede | null;
+  readonly place: PlaceChoisie | null;
 }
 
 /**
@@ -191,7 +208,7 @@ export interface Manoeuvre {
  */
 export function evaluerManoeuvre(
   c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null, tenue: CoureurId | null = null,
-  relaisPrecedent: RelaisCede | null = null,
+  relaisPrecedent: RelaisCede | null = null, placePrecedente: PlaceChoisie | null = null,
 ): Manoeuvre {
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
@@ -210,7 +227,16 @@ export function evaluerManoeuvre(
     : null;
   // la roue qu'il vise : celle de devant qu'il rattrape ou tient (UF 4.4) ; sinon, celle d'un coureur qui le passe, ou de celui à qui il cède le relais,
   // dont il se laisse rejoindre (UF 4.5) ; la même tenue de roue dans les deux sens
-  const devant = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
+  const roueDevant = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
+  // dans un groupe, il ne prend pas seulement la roue droit devant : il choisit sa place, la plus abritée qu'il peut prendre (UF 5.2), et tient
+  // l'écart au coureur qu'il y a devant lui
+  const choixPlace = roueDevant.roue ? choisirPlace(c, placePrecedente, roueDevant.roue) : null;
+  const enPlace = choixPlace?.vue ? c.autres.find((a) => a.id === choixPlace.vue?.devant) ?? null : null;
+  const devant: ChoixRoue = !enPlace || !choixPlace ? roueDevant : {
+    roue: enPlace,
+    raison: choixPlace.raison ?? (enPlace.id === roueDevant.roue?.id ? roueDevant.raison
+      : { code: 'tenir_ma_place', explication: `Je garde ma place derrière ${enPlace.id} : j'y crois trouver ${Math.round((choixPlace.vue?.abri_ratio ?? 0) * 100)} % d'air en moins.` }),
+  };
   const pente_ratio = c.routeDevant[0]?.pente_ratio ?? 0;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
   const rejoint = devant.roue ? null : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais?.id ?? null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
@@ -220,10 +246,16 @@ export function evaluerManoeuvre(
   const decalagePassage_m = passage ? cotePassage(passage, bornerD) : 0;
   const attend = passage !== null && Math.abs(passage.autre.ecartLateral_m) < ROUE.ecartLateralLibre_m && ecartRoues_m(passage.autre) < ROUE.attentePassage_m;
   const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
-  const autre = choix.roue ?? (attend ? passage?.autre ?? null : null);
+  // quoi qu'il fasse, il ne rentre pas dans le coureur juste devant lui, dans son couloir (UF 5.2) : il en tient l'écart, s'il est plus près que la roue qu'il vise
+  const bouchon = c.autres
+    .filter((a) => a.ecartDevant_m > 0 && Math.abs(a.ecartLateral_m) < PLACE.emprise_m && ecartRoues_m(a) < ROUE.attentePassage_m)
+    .sort((a, b) => a.ecartDevant_m - b.ecartDevant_m)[0] ?? null;
+  const voulue = choix.roue ?? (attend ? passage?.autre ?? null : null);
+  const autre = relais || !bouchon ? voulue : !voulue || bouchon.ecartDevant_m < voulue.ecartDevant_m ? bouchon : voulue;
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
   const positionVisee_m = relais ? relais.decalage_m
-    : choix.roue ? c.soi.decalage_m + (ecartRoues_m(choix.roue) >= 0 ? choix.roue.ecartLateral_m : 0)
+    : choix.roue ? (ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m
+      : enPlace && choix.roue === enPlace && choixPlace?.vue ? choixPlace.vue.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
       : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
@@ -239,7 +271,7 @@ export function evaluerManoeuvre(
   };
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
-    { grandeur: 'positionLateraleVisee_m', valeur: borner(positionVisee_m, 'positionLateraleVisee_m', intention.cadre) },
+    { grandeur: 'positionLateraleVisee_m', valeur: eviterLesVoisins(c, borner(positionVisee_m, 'positionLateraleVisee_m', intention.cadre)) },
     { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
     ...(roue ? [{ grandeur: 'ecartRoueProche_m' as const, valeur: roue.ecartVise_m }] : []),
   ];
@@ -255,5 +287,5 @@ export function evaluerManoeuvre(
     declencheurs: [],
     impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
-  return { volonte, roue, relais };
+  return { volonte, roue, relais, place: enPlace && choix.roue === enPlace ? choixPlace?.place ?? null : null };
 }

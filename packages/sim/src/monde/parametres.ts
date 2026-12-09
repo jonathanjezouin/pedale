@@ -77,6 +77,15 @@ export const OBSERVATION = {
  * UF 5.1 (recalage de l'archive v0.1.2a, sans toucher à l'axe) : le sillage s'élargit deux fois plus vite en aval (0,06 m par m au lieu de 0,03) et tous les sillages
  * comptent : une file abrite à 38 / 49 / 54 / 57 % aux rangs 2, 3, 4 et 8 (littérature : ~50 % aux rangs 3 et 4), un bloc de 8 à 45 % en moyenne (62 % au mieux).
  */
+/**
+ * L'emprise d'un coureur sur la route (UF 5.2) : son vélo (1,75 m) et ses épaules ou son guidon (0,5 m). Deux emprises ne sont jamais l'une dans l'autre :
+ * le coureur l'évite de lui-même (Vouloir) ; s'il s'y trompe, la physique le retient (`separer`) et le compte. Pas de chute.
+ */
+export const EMPRISE = {
+  longueur_m: 1.75,
+  largeur_m: 0.5,
+} as const;
+
 export const ASPIRATION = {
   base_ratio: 0.45,
   longueur_m: 3,

@@ -29,7 +29,7 @@ function courir(graine, n, vent) {
   while (partie.monde.instant_s < duree_s) {
     partie = pas(partie, DEPENDANCES).partie; k++;
     mesure.ajouter(partie.monde.instant_s, partie.monde.coureurs.map((c) => ({
-      id: c.id, s_m: c.position.s_m, d_m: c.position.d_m, vitesse_m_s: c.vitesse_m_s, abri_ratio: c.abri_ratio, travail_j: c.travail_j, arrivee_s: c.arrivee_s,
+      id: c.id, s_m: c.position.s_m, d_m: c.position.d_m, vitesse_m_s: c.vitesse_m_s, abri_ratio: c.abri_ratio, travail_j: c.travail_j, arrivee_s: c.arrivee_s, contacts_n: c.contacts_n,
     })));
   }
   return { ...mesure.bilan(), msParPas: (performance.now() - t0) / k };
@@ -52,9 +52,12 @@ const lignes = [
   ['Pertes de roue par course', (r) => f(moy(r.map((x) => x.pertesDeRoue_n)), 1)],
   ['Chevauchements par course (pas × paires)', (r) => `${f(moy(r.map((x) => x.chevauchements_n)), 1)} (${f(moy(r.map((x) => x.pasChevauches_n)))})`],
   ['Frôlements par course', (r) => f(moy(r.map((x) => x.frolements_n)), 1)],
+  ['Retenues de la physique par course', (r) => f(moy(r.map((x) => x.contacts_n)), 1)],
   ['Abri moyen hors tête', (r) => pc(moy(r.map((x) => x.abriHorsTete_ratio)))],
   ['Temps à moins de 10 % d’abri (hors tête)', (r) => pc(moy(r.map((x) => x.abriFaible_ratio)))],
   ['Longueur du groupe principal (m)', (r) => f(moy(r.map((x) => x.longueurGroupe_m)), 1)],
+  ['Largeur du groupe principal (m, d’axe à axe)', (r) => f(moy(r.map((x) => x.largeurGroupe_m)), 1)],
+  ['Coureurs côte à côte (hors tête)', (r) => pc(moy(r.map((x) => x.coteACote_ratio)))],
   ['Groupes à la fin / coureurs dans le principal', (r) => `${f(moy(r.map((x) => x.groupesFin_n)), 1)} / ${f(moy(r.map((x) => x.principalFin_n)), 1)}`],
   ['Écart du premier au dernier à la fin (m)', (r) => f(med(r.map((x) => x.ecartFin_m)))],
   ['Coût d’un pas (ms)', (r) => f(moy(r.map((x) => x.msParPas)), 2)],

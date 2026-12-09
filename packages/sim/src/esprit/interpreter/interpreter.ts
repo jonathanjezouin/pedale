@@ -1,6 +1,7 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
-import { EFFORT, RELAIS } from '../parametres.ts';
+import { CONDUITE, EFFORT, RELAIS } from '../parametres.ts';
 import { abriEstime } from './abri.ts';
+import { placesVues } from './places.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
 
@@ -50,6 +51,21 @@ export const interpreter: Interpreter = (percu, memoire) => {
   const quelqunDevant = percu.coureursVisibles.some((c) => c.ecartDevant_m > 0 && c.ecartDevant_m <= RELAIS.porteeEnTete_m);
   const enTeteDepuis_s = quelqunDevant ? null : memoire.enTeteDepuis_s ?? percu.instant_s;
   const chargeJambes_ratio = chargerJambes(memoire.chargeJambes_ratio, percu.corps.puissanceDelivree_w / seuilCru_w, dtLecture_s);
+  // la chaussée qu'il s'autorise là où il est (UF 5.2 : il ne cherche pas de place au bord)
+  const ici = percu.routeDevant[0];
+  const utile_m = ici ? Math.max(0, Math.min(ici.demiLargeurGauche_m, ici.demiLargeurDroite_m) - CONDUITE.margeBordVoulue_m) : Infinity;
+  const autres = percu.coureursVisibles.map((c) => {
+    const avant = memoire.autresVus.find((x) => x.id === c.id);
+    return {
+      id: c.id,
+      ecartDevant_m: c.ecartDevant_m,
+      ecartLateral_m: c.ecartLateral_m,
+      vitesse_m_s: c.vitesse_m_s,
+      acceleration_m_s2: avant && dtLecture_s > 0 ? (c.vitesse_m_s - avant.vitesse_m_s) / dtLecture_s : 0,
+      signeDePasser: c.signeDePasser ?? false,
+      fatigueEstimee_ratio: 0,
+    };
+  });
   return {
     sortie: {
       etage: 'croyances',
@@ -79,18 +95,8 @@ export const interpreter: Interpreter = (percu, memoire) => {
       routeDevant: percu.routeDevant,
       routeConnue,
       virages: croireVirages(percu.routeDevant),
-      autres: percu.coureursVisibles.map((c) => {
-        const avant = memoire.autresVus.find((x) => x.id === c.id);
-        return {
-          id: c.id,
-          ecartDevant_m: c.ecartDevant_m,
-          ecartLateral_m: c.ecartLateral_m,
-          vitesse_m_s: c.vitesse_m_s,
-          acceleration_m_s2: avant && dtLecture_s > 0 ? (c.vitesse_m_s - avant.vitesse_m_s) / dtLecture_s : 0,
-          signeDePasser: c.signeDePasser ?? false,
-          fatigueEstimee_ratio: 0,
-        };
-      }),
+      autres,
+      places: placesVues(autres, percu.position.d_m, utile_m),
     },
     memoire: {
       ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue,

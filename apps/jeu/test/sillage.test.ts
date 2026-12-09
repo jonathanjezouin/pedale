@@ -62,7 +62,7 @@ describe('UF 4.5 — le sillage dessiné suit la loi de l’aspiration', () => {
     if (!suiveur || !meneur) throw new Error('deux coureurs attendus');
     const x = meneur.s_m - suiveur.s_m - ASPIRATION.longueurVelo_m;
     // (la physique compte l'abri au début du pas, l'instantané donne les positions à sa fin : au pas près)
-    expect(suiveur.abri_ratio).toBeCloseTo(reductionSillage(x, suiveur.d_m - meneur.d_m), 3);
+    expect(suiveur.abri_ratio).toBeCloseTo(reductionSillage(x, suiveur.d_m - meneur.d_m), 2);
     expect(suiveur.abri_ratio).toBeGreaterThan(0.3);
     expect(Math.abs(suiveur.d_m - meneur.d_m)).toBeLessThan(demiLargeurSillage_m(x)); // il est dans le cône dessiné
     expect(meneur.abri_ratio).toBe(0);

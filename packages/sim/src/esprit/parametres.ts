@@ -134,6 +134,27 @@ export const ABRI = {
 } as const;
 
 /**
+ * Sa place dans le groupe (UF 5.2). Ce sont SES réglages. Il regarde les couloirs que lui ouvrent les coureurs devant lui (l'axe de chacun, le milieu de
+ * deux coureurs côte à côte), et dans chacun, la place derrière le plus proche ; il garde celles qui sont libres et qu'il peut atteindre, et prend la plus
+ * abritée, moins ce que lui coûte d'y aller (se décaler, remonter, se laisser glisser). Il n'en change que pour une nettement meilleure.
+ */
+export const PLACE = {
+  emprise_m: 0.6, // deux coureurs à moins de 0,6 m de côté (milieu à milieu) sont dans le même couloir : épaules et guidons se touchent
+  portee_m: 30, // il regarde les coureurs jusqu'à 30 m devant lui (entre les roues, comme pour une roue à prendre)
+  coteACote_m: 1.75, // deux coureurs à moins d'une longueur de vélo l'un de l'autre sont côte à côte...
+  murMin_m: 0.6, // ... et, entre 0,6 et 1,6 m de côté, ouvrent un couloir entre eux
+  murMax_m: 1.6,
+  memeCouloir_m: 0.15, // deux couloirs à moins de 15 cm l'un de l'autre n'en font qu'un
+  marge_m: 0.2, // il ne prend pas une place où il serait à moins de 20 cm d'un vélo (devant ou derrière)
+  coutLateral_par_m: 0.02, // se décaler d'un mètre lui coûte 2 points d'abri...
+  coutAvance_par_m: 0.004, // ... remonter d'un mètre, 0,4 point (il faut appuyer)...
+  coutRecul_par_m: 0.008, // ... se laisser glisser d'un mètre, 0,8 point (il perd sa place)
+  reculMax_m: 1, // il ne se laisse pas glisser de plus d'un mètre pour une place : dans une file, ceux de derrière lui rentreraient dedans
+  gainChangement_ratio: 0.03, // il ne change de place que pour 3 points d'abri de plus...
+  tenueMini_s: 3, // ... et pas avant d'avoir tenu la sienne 3 s
+} as const;
+
+/**
  * Imperfections du coureur (UF 3.8 : branchées, mais NULLES par défaut). Décision du propriétaire : le comportement de référence est celui d'un coureur parfaitement
  * juste ; les erreurs de jugement (sur sa forme, sur le reste) et l'irrégularité de l'effort viendront avec les profils (chantier 6) et le brouillard (chantier 7).
  * Elles se donnent par `Connaissance` (moteur) ; ces périodes règlent seulement la forme de l'irrégularité.

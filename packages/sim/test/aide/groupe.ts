@@ -9,6 +9,8 @@ export interface CoureurMesure {
   readonly abri_ratio: number;
   readonly travail_j: number;
   readonly arrivee_s: number | null;
+  /** Fois où la physique l'a retenu de rentrer dans un autre, depuis le départ (UF 5.2 ; absent : non compté). */
+  readonly contacts_n?: number;
 }
 
 /** Les définitions, en un seul endroit (elles sont reprises dans `chantiers.md`, UF 5.1). */
@@ -26,6 +28,9 @@ export const DEFINITIONS = {
   frolement_m: 0.2,
   /** Abri faible : moins de 10 %. */
   abriFaible_ratio: 0.1,
+  /** Côte à côte (UF 5.2) : un autre à moins d'une longueur de vélo devant ou derrière, et à 0,5-1,6 m de côté (un rang de deux ou plus). */
+  coteACoteMin_m: 0.5,
+  coteACoteMax_m: 1.6,
 } as const;
 
 /** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
@@ -79,6 +84,11 @@ export interface BilanGroupe {
   readonly abriHorsTete_ratio: number;
   readonly abriFaible_ratio: number;
   readonly longueurGroupe_m: number;
+  /** L'évasement (UF 5.2) : part des coureurs du groupe principal, meneur exclu, qui ont un autre côte à côte ; largeur moyenne du groupe (m, d'axe à axe). */
+  readonly coteACote_ratio: number;
+  readonly largeurGroupe_m: number;
+  /** Fois où la physique a retenu un coureur de rentrer dans un autre (UF 5.2). */
+  readonly contacts_n: number;
   readonly vitesseMoyenne_kmh: number;
   /** Partage de l'effort : travail du coureur qui en a fait le plus sur celui qui en a fait le moins, sur la fenêtre de mesure. */
   readonly travailMaxSurMin_ratio: number;
@@ -111,7 +121,7 @@ export function creerMesureGroupe(debut_s = 60) {
   let pertes = 0;
   const chevauche = new Set<string>(), frole = new Set<string>();
   let chevauchements = 0, pasChevauches = 0, frolements = 0;
-  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0;
+  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0;
 
   return {
     ajouter(t: number, cs: readonly CoureurMesure[]): void {
@@ -138,6 +148,11 @@ export function creerMesureGroupe(debut_s = 60) {
         }
         const queue = g[g.length - 1] as CoureurMesure;
         longueurSomme += devant.s_m - queue.s_m + D.longueurVelo_m; longueurN++;
+        largeurSomme += Math.max(...g.map((c) => c.d_m)) - Math.min(...g.map((c) => c.d_m));
+        for (const c of g.slice(1)) {
+          if (g.some((o) => o !== c && Math.abs(o.s_m - c.s_m) < D.longueurVelo_m
+            && Math.abs(o.d_m - c.d_m) >= D.coteACoteMin_m && Math.abs(o.d_m - c.d_m) <= D.coteACoteMax_m)) coteACoteN++;
+        }
       }
       // roues tenues et perdues : la roue est celle du coureur le plus proche devant
       for (const c of enCourse) {
@@ -189,6 +204,9 @@ export function creerMesureGroupe(debut_s = 60) {
         chevauchements_n: chevauchements, pasChevauches_n: pasChevauches, frolements_n: frolements,
         abriHorsTete_ratio: abriN ? abriSomme / abriN : NaN, abriFaible_ratio: abriN ? abriFaibleN / abriN : NaN,
         longueurGroupe_m: longueurN ? longueurSomme / longueurN : NaN,
+        coteACote_ratio: abriN ? coteACoteN / abriN : NaN,
+        largeurGroupe_m: longueurN ? largeurSomme / longueurN : NaN,
+        contacts_n: d.cs.reduce((a, c) => a + (c.contacts_n ?? 0) - (p.cs.get(c.id)?.contacts_n ?? 0), 0),
         vitesseMoyenne_kmh: duree > 0 ? (distances.reduce((a, b) => a + b, 0) / distances.length / duree) * 3.6 : NaN,
         travailMaxSurMin_ratio: Math.max(...travaux) / Math.max(Math.min(...travaux), 1e-9),
         groupesFin_n: gs.length, principalFin_n: groupePrincipal(enCourse).length,
