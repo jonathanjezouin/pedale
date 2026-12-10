@@ -10,6 +10,8 @@ export type GrandeurCadree =
   | 'decelerationVisee_m_s2'
   | 'positionLateraleVisee_m'
   | 'ecartRoueProche_m'
+  /** La puissance la plus haute qu'il s'accorde sur un effort court, pour ne pas perdre un groupe (UF 5.3). */
+  | 'puissanceEffortCourt_w'
   | 'abriMinimal_ratio';
 
 /** Une borne simple : min et/ou max (null = pas de borne de ce côté). */
@@ -115,6 +117,8 @@ export interface Volontes {
   readonly relais: RelaisCede | null;
   /** La place qu'il a choisie dans le groupe (UF 5.2 ; null : il n'en cherche pas, il mène, roule seul ou passe quelqu'un). */
   readonly place?: PlaceChoisie | null;
+  /** Ce que la brique « décider » a arbitré à ce pas (UF 5.3 ; null : rien à arbitrer, il ne tient pas de place). */
+  readonly arbitrage?: Arbitrage | null;
 }
 
 /** La place qu'il a choisie (UF 5.2) : il s'en souvient d'un pas à l'autre, et n'en change que pour une nettement meilleure. */
@@ -124,4 +128,29 @@ export interface PlaceChoisie {
   readonly abri_ratio: number;
   /** Depuis quand il l'a choisie. */
   readonly depuis_s: number;
+  /** L'effort qu'il s'accorde pour la tenir (UF 5.3) : une part de son seuil, ou null pour la puissance de son plan. */
+  readonly pousse_ratio?: number | null;
+}
+
+/** La note d'une envie pour un choix (UF 5.3). */
+export interface NoteEnvieTrace {
+  readonly nom: string;
+  readonly poids_ratio: number;
+  readonly note_ratio: number;
+}
+
+/** Un choix arbitré, lisible, et ses notes. */
+export interface ChoixArbitre {
+  readonly choix: string;
+  readonly notes: readonly NoteEnvieTrace[];
+  /** La somme pondérée des notes. */
+  readonly total_ratio: number;
+}
+
+/** L'arbitrage d'un niveau (UF 5.3) : le choix retenu, le meilleur autre, et s'il a gardé son choix d'avant. */
+export interface Arbitrage {
+  readonly niveau: NiveauVouloir;
+  readonly retenu: ChoixArbitre;
+  readonly autre: ChoixArbitre | null;
+  readonly garde: boolean;
 }

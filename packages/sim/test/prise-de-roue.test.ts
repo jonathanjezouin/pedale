@@ -186,14 +186,22 @@ describe('UF 4.4 — il revient sur un autre et reste dans sa roue', () => {
     expect(Math.abs((r.at(-1)?.roues ?? 0) - 0.5)).toBeLessThan(0.05);
   }, 60_000);
 
-  it('effort borné pour revenir : derrière un bien plus fort, il ne dépasse jamais ce qu’il s’accorde, puis lâche la roue au-delà de 40 m', () => {
-    const r = courir(3, PLAINE, [{ s_m: 0, d_m: -1 }, { s_m: 5, d_m: 1, forme_ratio: 0.15 }], 900);
+  it('effort borné pour revenir : derrière un bien plus fort, il ne dépasse jamais ce qu’il s’accorde ; en montagne (presque pas d’abri), il lâche la roue au-delà de 40 m', () => {
+    // UF 5.3 : sur le plat, il pousse un peu au départ pour ne pas perdre la roue, puis la tient abrité (voir le test suivant) ; c'est en montagne qu'il lâche
+    const r = courir(3, { type: 'montagne', longueur_m: 30_000 }, [{ s_m: 0, d_m: -1 }, { s_m: 5, d_m: 1, forme_ratio: 0.15 }], 900);
     const tenus = r.filter((x) => x.roue !== null);
     expect(tenus.length).toBeGreaterThan(100);
     for (const x of tenus) expect(x.commande_w).toBeLessThanOrEqual((x.roue?.puissanceMax_w ?? 0) + 1e-9);
-    expect(Math.max(...tenus.map((x) => x.roue?.puissanceMax_w ?? 0))).toBeLessThan(1.1 * 270 * 1.25); // 110 % de son seuil (ou la puissance de son plan)
+    expect(Math.max(...tenus.map((x) => x.roue?.puissanceMax_w ?? 0))).toBeLessThan(1.1 * 270 * 1.25); // 130 % de son seuil au plus (UF 5.3), ou la puissance de son plan
     expect(r.at(-1)?.roue).toBeNull();
     expect(r.at(-1)?.roues ?? 0).toBeGreaterThan(ROUE.porteeLacher_m);
+  }, 60_000);
+
+  it('UF 5.3 — sur le plat, dans la roue d’un bien plus fort, il reste : abrité, il lui faut moins que son seuil', () => {
+    const r = courir(3, PLAINE, [{ s_m: 0, d_m: -1 }, { s_m: 5, d_m: 1, forme_ratio: 0.15 }], 900, false);
+    const fin = r.slice(-200);
+    expect(fin.every((x) => x.roue !== null && x.roues < 2)).toBe(true);
+    expect(moyenne(fin.map((x) => x.commande_w))).toBeLessThan(0.95 * 270);
   }, 60_000);
 
   it.each([['vallonne', 3], ['vallonne', 4], ['montagne', 3], ['montagne', 4]] as const)(

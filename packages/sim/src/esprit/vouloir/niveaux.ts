@@ -1,10 +1,10 @@
-import type { Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, CONDUITE, EFFORT, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
+import type { Arbitrage, Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import { ABRI, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
-import { choisirPlace } from './place.ts';
+import { deciderManoeuvre, situation } from './place.ts';
 import { aPasser, cederLeRelais, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, seLaisserRejoindre, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
@@ -77,6 +77,8 @@ export function evaluerIntention(
   const cible_m_s = plan ? vitessePlanifiee(plan, ici_m) : c.soi.vitesse_m_s;
   let but: string;
   let plafond_w: number;
+  let enGroupe = false;
+  let effortCourt_w = 0;
   if (remontee?.code === 'explosion_vide') {
     but = 'tenir_mon_seuil';
     plafond_w = seuil_w;
@@ -84,10 +86,13 @@ export function evaluerIntention(
   } else if (plan) {
     but = 'suivre_mon_plan';
     plafond_w = Math.max(seuil_w * VOULOIR.plancherCadreIntention_ratio, puissanceMaxDevant(plan, ici_m, EFFORT.horizonCadre_m) * EFFORT.margePlan_ratio);
+    enGroupe = c.autres.some((a) => Math.abs(a.ecartDevant_m) - ABRI.longueurVelo_m <= ROUE.porteePrise_m);
+    effortCourt_w = Math.max(plafond_w, seuil_w * Math.max(...ENVIES.efforts_ratio));
     raisons.push({
       code: 'suivre_le_plan',
       explication: `Je suis mon plan : ici je compte donner ${puissancePlanifiee(plan, ici_m).toFixed(0)} W et rouler vers ${(cible_m_s * 3.6).toFixed(0)} km/h.`,
     });
+    if (enGroupe) raisons.push({ code: 'marge_en_groupe', explication: `Je roule avec d'autres : sur un effort court, je me laisse jusqu'à ${effortCourt_w.toFixed(0)} W pour ne pas perdre le groupe.` });
   } else {
     but = 'laisser_rouler';
     plafond_w = seuil_w * VOULOIR.plancherCadreIntention_ratio;
@@ -99,6 +104,8 @@ export function evaluerIntention(
     : null;
   const propre: Cadre = [
     { grandeur: 'puissanceVisee_w', min: 0, max: plafond_w },
+    // en groupe (UF 5.3), il se laisse de quoi pousser un peu, peu de temps, pour ne pas le perdre : sa Manœuvre en décide, contre son envie de suivre son plan
+    ...(enGroupe ? [{ grandeur: 'puissanceEffortCourt_w' as const, min: 0, max: effortCourt_w }] : []),
     ...(utile_m === null ? [] : [{ grandeur: 'positionLateraleVisee_m' as const, min: -utile_m, max: utile_m }]),
   ];
   const vide = c.soi.fondEstime_ratio <= VOULOIR.seuilReserveVide_ratio;
@@ -198,6 +205,7 @@ export interface Manoeuvre {
   readonly roue: RoueTenue | null;
   readonly relais: RelaisCede | null;
   readonly place: PlaceChoisie | null;
+  readonly arbitrage: Arbitrage | null;
 }
 
 /**
@@ -230,15 +238,15 @@ export function evaluerManoeuvre(
   const roueDevant = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
   // dans un groupe, il ne prend pas seulement la roue droit devant : il choisit sa place, la plus abritée qu'il peut prendre (UF 5.2), et tient
   // l'écart au coureur qu'il y a devant lui
-  const choixPlace = roueDevant.roue ? choisirPlace(c, placePrecedente, roueDevant.roue) : null;
-  const enPlace = choixPlace?.vue ? c.autres.find((a) => a.id === choixPlace.vue?.devant) ?? null : null;
-  const devant: ChoixRoue = !enPlace || !choixPlace ? roueDevant : {
-    roue: enPlace,
-    raison: choixPlace.raison ?? (enPlace.id === roueDevant.roue?.id ? roueDevant.raison
-      : { code: 'tenir_ma_place', explication: `Je garde ma place derrière ${enPlace.id} : j'y crois trouver ${Math.round((choixPlace.vue?.abri_ratio ?? 0) * 100)} % d'air en moins.` }),
-  };
   const pente_ratio = c.routeDevant[0]?.pente_ratio ?? 0;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
+  // la brique « décider » arbitre ses envies (UF 5.3) : m'abriter, rester dans le groupe, suivre mon plan ; elle choisit sa place et l'effort qu'il
+  // s'accorde pour la tenir, dans le cadre de son intention
+  const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) : 0;
+  const cadreMax_w = borneDe(intention.cadre, 'puissanceEffortCourt_w')?.max ?? borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
+  const decision = roueDevant.roue ? deciderManoeuvre(c, placePrecedente, roueDevant.roue, situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w)) : null;
+  const enPlace = decision?.choix?.devant ?? null;
+  const devant: ChoixRoue = !enPlace || !decision ? roueDevant : { roue: enPlace, raison: decision.raison };
   const rejoint = devant.roue ? null : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais?.id ?? null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
   const choix: ChoixRoue = rejoint?.roue ? rejoint : devant;
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
@@ -255,7 +263,7 @@ export function evaluerManoeuvre(
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
   const positionVisee_m = relais ? relais.decalage_m
     : choix.roue ? (ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m
-      : enPlace && choix.roue === enPlace && choixPlace?.vue ? choixPlace.vue.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
+      : enPlace && choix.roue === enPlace && decision?.choix ? decision.choix.place.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
       : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
@@ -267,7 +275,7 @@ export function evaluerManoeuvre(
     vitesse_m_s: c.soi.vitesse_m_s,
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0,
     abri_ratio: c.soi.abriEstime_ratio,
-    puissanceMax_w,
+    puissanceMax_w: enPlace && autre === enPlace && decision ? decision.puissanceMax_w : puissanceMax_w,
   };
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
@@ -287,5 +295,6 @@ export function evaluerManoeuvre(
     declencheurs: [],
     impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
-  return { volonte, roue, relais, place: enPlace && choix.roue === enPlace ? choixPlace?.place ?? null : null };
+  const tient = enPlace !== null && choix.roue === enPlace;
+  return { volonte, roue, relais, place: tient ? decision?.place ?? null : null, arbitrage: tient ? decision?.arbitrage ?? null : null };
 }

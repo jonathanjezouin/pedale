@@ -155,6 +155,22 @@ export const PLACE = {
 } as const;
 
 /**
+ * Ses envies dans la Manœuvre (UF 5.3) : leurs poids (les mêmes pour tous au chantier 5 ; les objectifs et les profils les feront varier au chantier 6), les
+ * efforts qu'il envisage pour tenir sa place, et comment il juge de garder le contact. Ce sont SES réglages.
+ */
+export const ENVIES = {
+  poids: { abri: 1, groupe: 1, plan: 1 },
+  efforts_ratio: [1, 1.1, 1.3], // pour tenir sa place, il envisage, en plus de la puissance de son plan, son seuil, 110 % et 130 % de son seuil
+  horizon_s: 20, // il juge s'il garde le contact d'ici 20 s...
+  accelerationVue_s: 5, // ... en croyant que la roue garde 5 s l'accélération qu'il lui voit...
+  contactPlein_m: 2, // ... pleinement s'il serait à moins de 2 m de la roue (entre les roues)...
+  contactNul_m: 10, // ... plus du tout au-delà de 10 m
+  excesPlanNul_ratio: 0.3, // « suivre mon plan » ne lui trouve plus rien à 30 % de son seuil au-dessus de son plan...
+  partExplosion_ratio: 0.5, // ... et lui retire jusqu'à la moitié de sa note selon la part de son explosion qu'il y laisserait
+  stabilite: { tenueMini_s: 3, gainChangement: 0.03 }, // il garde son choix 3 s au moins, et n'en change que pour 0,03 de plus
+} as const;
+
+/**
  * Imperfections du coureur (UF 3.8 : branchées, mais NULLES par défaut). Décision du propriétaire : le comportement de référence est celui d'un coureur parfaitement
  * juste ; les erreurs de jugement (sur sa forme, sur le reste) et l'irrégularité de l'effort viendront avec les profils (chantier 6) et le brouillard (chantier 7).
  * Elles se donnent par `Connaissance` (moteur) ; ces périodes règlent seulement la forme de l'irrégularité.

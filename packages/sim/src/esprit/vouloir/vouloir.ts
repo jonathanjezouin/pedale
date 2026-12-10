@@ -1,4 +1,4 @@
-import type { PlaceChoisie, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
+import type { Arbitrage, PlaceChoisie, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
 import { memeCadre } from './cadre.ts';
 import { detecterEvenements } from './evenements.ts';
 import { evaluerIntention, evaluerManoeuvre, evaluerObjectif } from './niveaux.ts';
@@ -54,11 +54,13 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   // la place qu'il avait dans le groupe (UF 5.2) : il la garde, sauf pour une nettement meilleure
   const placePrecedente = prev?.place ?? null;
   let place: PlaceChoisie | null = placePrecedente;
+  let arbitrage: Arbitrage | null = prev?.arbitrage ?? null;
   const manoeuvrer = (cause_: string): Volonte => {
     const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, relaisPrecedent, placePrecedente);
     roue = m.roue;
     relais = m.relais;
     place = m.place;
+    arbitrage = m.arbitrage;
     return m.volonte;
   };
   let manoeuvre = causeM || !prev ? manoeuvrer(causeM ?? 'premiere_evaluation') : prev.manoeuvre;
@@ -84,7 +86,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     }
   }
 
-  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, place };
+  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, place, arbitrage };
   const visee_w = manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? 0;
   const raisons: Raison[] = [objectif, intention, manoeuvre].flatMap((n) =>
     n.raisons.map((r) => ({ code: `${n.niveau}:${r.code}`, explication: `[${n.niveau}] ${r.explication}` })),

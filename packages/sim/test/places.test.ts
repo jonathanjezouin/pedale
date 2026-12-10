@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CroyanceAutre, Croyances, PlaceChoisie } from '../src/contrats/index.ts';
 import { placesVues } from '../src/esprit/interpreter/places.ts';
 import { abriEn } from '../src/esprit/interpreter/abri.ts';
-import { choisirPlace } from '../src/esprit/vouloir/place.ts';
+import { deciderManoeuvre, situation } from '../src/esprit/vouloir/place.ts';
 import { eviterLesVoisins } from '../src/esprit/vouloir/niveaux.ts';
 import { PLACE } from '../src/esprit/parametres.ts';
 import { creerMonde, EMPRISE, separer, type CoureurReel } from '../src/monde/index.ts';
@@ -53,24 +53,25 @@ describe('UF 5.2 — les places qu’il voit', () => {
   });
 });
 
-describe('UF 5.2 — la place qu’il choisit', () => {
+describe('UF 5.2 — la place qu’il choisit (arbitrée par « décider », UF 5.3)', () => {
   const groupe = [autre('a', 3, 0.4), autre('b', 3, -0.4)];
+  const choisir = (c: Croyances, prec: PlaceChoisie | null, roue: CroyanceAutre) => deciderManoeuvre(c, prec, roue, situation(c, 200, Infinity));
   it('il prend la plus abritée : entre deux coureurs côte à côte plutôt que derrière l’un d’eux', () => {
-    const c = croyances(groupe);
-    const choix = choisirPlace(c, null, groupe[0] ?? null);
-    expect(choix.place?.decalage_m).toBeCloseTo(0, 9);
-    expect(choix.raison?.code).toBe('changer_de_place');
+    const d = choisir(croyances(groupe), null, groupe[0] as CroyanceAutre);
+    expect(d.place?.decalage_m).toBeCloseTo(0, 9);
+    expect(d.arbitrage?.retenu.choix).toContain('creux');
   });
   it('il garde la sienne tant qu’une autre ne vaut pas nettement mieux, et pas avant de l’avoir tenue quelques secondes', () => {
     const c = croyances(groupe, 100);
-    const sienne: PlaceChoisie = { decalage_m: 0.4, devant: 'a', abri_ratio: 0, depuis_s: 99 };
-    expect(choisirPlace(c, sienne, groupe[0] ?? null).place?.decalage_m).toBeCloseTo(0.4, 9); // tenue depuis 1 s : il la garde
+    const sienne: PlaceChoisie = { decalage_m: 0.4, devant: 'a', abri_ratio: 0, depuis_s: 99, pousse_ratio: null };
+    expect(choisir(c, sienne, groupe[0] as CroyanceAutre).place?.decalage_m).toBeCloseTo(0.4, 9); // tenue depuis 1 s : il la garde
     const ancienne: PlaceChoisie = { ...sienne, depuis_s: 100 - PLACE.tenueMini_s - 1 };
-    expect(choisirPlace(c, ancienne, groupe[0] ?? null).place?.decalage_m).toBeCloseTo(0, 9); // le milieu vaut nettement mieux
+    expect(choisir(c, ancienne, groupe[0] as CroyanceAutre).place?.decalage_m).toBeCloseTo(0, 9); // le milieu vaut nettement mieux
   });
-  it('derrière un coureur qui lui fait signe de passer, il ne prend pas de place', () => {
-    const c = croyances([{ ...autre('a', 3, 0), signeDePasser: true }]);
-    expect(choisirPlace(c, null, groupe[0] ?? null).place).toBeNull();
+  it('il ne prend pas la place derrière un coureur qui lui fait signe de passer', () => {
+    const a = { ...autre('a', 3, 0), signeDePasser: true };
+    const b = autre('b', 3, 0.9);
+    expect(choisir(croyances([a, b]), null, b).place?.devant).toBe('b');
   });
 });
 
