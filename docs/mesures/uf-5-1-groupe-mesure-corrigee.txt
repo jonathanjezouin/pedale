@@ -1,0 +1,25 @@
+# Mesure recalculée le 2026-12-10 avec la définition corrigée des pertes de roue (UF 5.3) : une perte ne compte que si la roue tenue s'en va (encore en course, plus de 6 m devant), pas quand il la dépasse.
+Banc de groupe : 20 courses de 1500 s par colonne, plaine, formes tirées (±10 %)
+
+| Mesure | 4, sans vent | 4, vent d’est 20 km/h | 8, sans vent | 8, vent d’est 20 km/h | 20, sans vent | 20, vent d’est 20 km/h |
+|---|---|---|---|---|---|---|
+| Vitesse moyenne (km/h) | 38.6 | 28.0 | 38.5 | 28.0 | 38.1 | 27.6 |
+| Changements de tête par course | 29.2 | 20.2 | 28.6 | 32.4 | 29.1 | 57.5 |
+| Durée médiane d’un tour (10e-90e centile) | 54 s (36-61) | 40 s (14-75) | 57 s (36-62) | 37 s (8-64) | 51 s (36-61) | 19 s (5-44) |
+| Tours de moins de 10 s | 3 % | 8 % | 3 % | 19 % | 4 % | 33 % |
+| Meneurs distincts par course | 2.9 | 3.4 | 3.6 | 6.7 | 4.5 | 16.6 |
+| Temps en tête : le plus / le moins présent | 50 % / 1 % | 59 % / 2 % | 46 % / 0 % | 40 % / 1 % | 44 % / 0 % | 20 % / 0 % |
+| Travail : le plus / le moins chargé | 1.44 | 1.13 | 1.64 | 1.16 | 1.71 | 1.18 |
+| Pertes de roue par course | 0.8 | 3.3 | 1.3 | 13.7 | 8.1 | 67.5 |
+| Chevauchements par course (pas × paires) | 17.4 (264) | 6.5 (51) | 22.1 (331) | 22.8 (194) | 59.0 (758) | 107.9 (1023) |
+| Frôlements par course | 51.3 | 15.3 | 63.5 | 52.3 | 195.0 | 230.8 |
+| Efforts au-dessus du seuil : par coureur et par heure, durée médiane (90e centile) | 24.8, 4 s (20 s) | 211.0, 0 s (0 s) | 34.3, 2 s (9 s) | 356.1, 0 s (1 s) | 46.5, 2 s (10 s) | 507.3, 0 s (1 s) |
+| Retenues de la physique par course | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Abri moyen hors tête | 39 % | 9 % | 48 % | 10 % | 49 % | 14 % |
+| Temps à moins de 10 % d’abri (hors tête) | 11 % | 70 % | 5 % | 66 % | 4 % | 55 % |
+| Longueur du groupe principal (m) | 7.4 | 5.6 | 15.7 | 7.8 | 28.4 | 11.5 |
+| Largeur du groupe principal (m, d’axe à axe) | 0.4 | 0.9 | 0.4 | 1.0 | 0.4 | 1.2 |
+| Coureurs côte à côte (hors tête) | 13 % | 18 % | 6 % | 19 % | 3 % | 18 % |
+| Groupes à la fin / coureurs dans le principal | 1.6 / 3.4 | 3.0 / 1.9 | 2.0 / 6.5 | 5.8 / 2.3 | 3.5 / 11.3 | 13.1 / 3.1 |
+| Écart du premier au dernier à la fin (m) | 7 | 582 | 330 | 844 | 684 | 1024 |
+| Coût d’un pas (ms) | 0.06 | 0.06 | 0.23 | 0.22 | 0.65 | 0.65 |
