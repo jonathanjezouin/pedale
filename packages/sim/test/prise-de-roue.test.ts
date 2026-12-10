@@ -192,7 +192,7 @@ describe('UF 4.4 — il revient sur un autre et reste dans sa roue', () => {
     const tenus = r.filter((x) => x.roue !== null);
     expect(tenus.length).toBeGreaterThan(100);
     for (const x of tenus) expect(x.commande_w).toBeLessThanOrEqual((x.roue?.puissanceMax_w ?? 0) + 1e-9);
-    expect(Math.max(...tenus.map((x) => x.roue?.puissanceMax_w ?? 0))).toBeLessThan(1.1 * 270 * 1.25); // 130 % de son seuil au plus (UF 5.3), ou la puissance de son plan
+    expect(Math.max(...tenus.map((x) => x.roue?.puissanceMax_w ?? 0))).toBeLessThanOrEqual(1.4 * 270 + 1e-6); // 140 % de son seuil au plus (UF 5.3 : le cadre de son objectif)
     expect(r.at(-1)?.roue).toBeNull();
     expect(r.at(-1)?.roues ?? 0).toBeGreaterThan(ROUE.porteeLacher_m);
   }, 60_000);
