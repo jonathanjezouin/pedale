@@ -2,6 +2,8 @@
 // un trou d'une seconde entre les roues fait un nouveau groupe), le principal (le plus nombreux), qui le mène, sa longueur et l'abri de ceux qui y sont abrités.
 // Mêmes définitions que le banc de groupe sans affichage (`packages/sim/test/aide/groupe.ts`) ; c'est un diagnostic, il ne renvoie rien à la simulation.
 
+import type { Arbitrage, ChoixArbitre } from '@pedale/sim';
+
 export interface CoureurVuDuBanc {
   readonly id: string;
   readonly s_m: number;
@@ -58,4 +60,26 @@ export function groupeLisible(l: LectureGroupe, suiviId: string): string {
     : l.suivi.taille_n === 1 ? ` · ${suiviId} : seul, ${ordinal(l.suivi.groupe_n)} groupe sur la route`
       : ` · ${suiviId} : ${ordinal(l.suivi.rang_n)} sur ${l.suivi.taille_n} du ${ordinal(l.suivi.groupe_n)} groupe`;
   return `${l.groupes_n} groupe${l.groupes_n > 1 ? 's' : ''} · ${principal}${suivi}`;
+}
+
+const deux = (x: number): string => x.toFixed(2).replace('.', ',');
+const poidsLisible = (p: number): string => (Number.isInteger(p) ? String(p) : deux(p));
+
+/** Un choix arbitré en mots : le choix, chaque envie avec sa note et son poids, le total. */
+function choixLisible(c: ChoixArbitre): string {
+  const notes = c.notes.map((n) => `${n.nom} ${deux(n.note_ratio)} × ${poidsLisible(n.poids_ratio)}`).join(' + ');
+  return `${c.choix} (${notes} = ${deux(c.total_ratio)})`;
+}
+
+/**
+ * Ce que « décider » a arbitré (UF 5.3) : le choix retenu et, pour chaque envie, sa note et son poids ; le meilleur autre choix, et ce qui les sépare ;
+ * s'il a gardé son choix d'avant (la stabilité). `raison` : ce qu'il en dit lui-même (le compromis).
+ */
+export function arbitrageLisible(a: Arbitrage | null | undefined, raison: string | null): string {
+  if (!a) return 'Rien à arbitrer : il ne se cale derrière personne.';
+  const parties = [`Retenu : ${choixLisible(a.retenu)}.`];
+  if (a.autre) parties.push(`Meilleur autre : ${choixLisible(a.autre)}.`);
+  if (a.garde) parties.push('Il garde son choix.');
+  if (raison) parties.push(`« ${raison} »`);
+  return parties.join(' ');
 }

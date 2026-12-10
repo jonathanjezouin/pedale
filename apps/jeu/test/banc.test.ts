@@ -4,7 +4,7 @@ import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
   DIRECTIONS_VENT, ECART_MAX_M, FORMES, NOMBRES_COUREURS, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
-import { groupeLisible, lireGroupe } from '../src/banc/groupe.ts';
+import { arbitrageLisible, groupeLisible, lireGroupe } from '../src/banc/groupe.ts';
 import { formesTirees } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
@@ -267,5 +267,21 @@ describe('banc d’essai : fluidité du mouvement (interpolation entre deux pas)
       expect(nouvelle).toBeGreaterThanOrEqual(vue - 1e-9);
       vue = nouvelle;
     }
+  });
+});
+
+describe('banc d’essai : lecture « Envies » (UF 5.3)', () => {
+  const n = (nom: string, note: number) => ({ nom, poids_ratio: 1, note_ratio: note });
+  it('dit le choix retenu, chaque envie avec sa note et son poids, le meilleur autre, la stabilité et le compromis', () => {
+    const txt = arbitrageLisible({
+      niveau: 'manoeuvre', garde: true,
+      retenu: { choix: 'derrière C3, à la puissance de mon plan', notes: [n("m'abriter", 0.8), n('rester dans le groupe', 1), n('suivre mon plan', 1)], total_ratio: 2.8 },
+      autre: { choix: 'derrière C5, jusqu\'à 115 % de mon seuil', notes: [n("m'abriter", 0.95), n('rester dans le groupe', 1), n('suivre mon plan', 0.7)], total_ratio: 2.65 },
+    }, 'Je me mets derrière C3.');
+    expect(txt).toBe("Retenu : derrière C3, à la puissance de mon plan (m'abriter 0,80 × 1 + rester dans le groupe 1,00 × 1 + suivre mon plan 1,00 × 1 = 2,80). "
+      + "Meilleur autre : derrière C5, jusqu'à 115 % de mon seuil (m'abriter 0,95 × 1 + rester dans le groupe 1,00 × 1 + suivre mon plan 0,70 × 1 = 2,65). Il garde son choix. « Je me mets derrière C3. »");
+  });
+  it('sans arbitrage, le dit', () => {
+    expect(arbitrageLisible(null, null)).toMatch(/Rien à arbitrer/);
   });
 });

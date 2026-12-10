@@ -636,6 +636,31 @@ console.log('\n17. Banc de groupe (UF 5.1)');
   await p2.context().close();
 }
 
+// ── 18. les envies (UF 5.3) : dans un groupe de 20, la lecture « Envies » donne chaque envie, sa note et son poids, le total, le meilleur autre ──
+console.log('\n18. Les envies et leur conciliation (UF 5.3)');
+{
+  const page = await ouvrir('?type=plaine&km=40&graine=3&k=1&z=2&n=20&formes=v&sillage=40', { dpr: 2, largeur: 1000 });
+  const nombres = (t) => [...t.matchAll(/(\d+,\d+) × (\d+(?:,\d+)?)/g)].map((m) => [Number(m[1].replace(',', '.')), Number(m[2].replace(',', '.'))]);
+  const total = (t) => Number(/= (\d+,\d+)\)/.exec(t)?.[1].replace(',', '.') ?? NaN);
+  let lus = 0, complets = 0, coherents = 0, ordonnes = 0, avecAutre = 0, lu = '';
+  for (let t = 0; t < 300; t += 10) {
+    await simuler(page, 10);
+    lu = (await page.evaluate(() => window.__banc.lecture()))['Envies'];
+    if (!lu.startsWith('Retenu')) continue;
+    lus++;
+    const [retenu, autre] = lu.split('Meilleur autre');
+    const nr = nombres(retenu);
+    if (["m'abriter", 'rester dans le groupe', 'suivre mon plan'].every((e) => retenu.includes(e)) && nr.length === 3) complets++;
+    if (Math.abs(nr.reduce((a, [n, p]) => a + n * p, 0) - total(retenu)) <= 0.02) coherents++;
+    if (autre) { avecAutre++; if (total(retenu) >= total(autre) - 1e-9 || lu.includes('Il garde son choix')) ordonnes++; } else ordonnes++;
+  }
+  verdict('la lecture « Envies » nomme les trois envies, avec note et poids, et leur total', lus >= 20 && complets === lus && coherents === lus,
+    `${lus} lectures arbitrées sur 30 ; complètes ${complets}, totaux justes ${coherents} ; « ${lu.slice(0, 160)}… »`);
+  verdict('le retenu vaut au moins le meilleur autre, sauf s\'il garde son choix (stabilité)', avecAutre > 0 && ordonnes === lus, `${avecAutre} lectures avec un autre choix ; ordre respecté ${ordonnes} fois sur ${lus}`);
+  if (captures) { await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-3-envies.png', fullPage: true }); }
+  await page.context().close();
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');
