@@ -144,8 +144,13 @@ function raisonArbitrage(r: ChoixNote<ChoixManoeuvre>, autre: ChoixNote<ChoixMan
   const groupe = r.notes.find((n) => n.nom === 'rester dans le groupe')?.note ?? 1;
   const pousse = r.choix.pousse_ratio !== null && plafondDe(r.choix, s) > s.plan_w + 1;
   const autreGroupe = autre?.notes.find((n) => n.nom === 'rester dans le groupe')?.note ?? 0;
-  if (groupe < 0.5 && autre && autreGroupe > groupe + 0.2) {
-    return { code: 'laisser_filer', explication: `Je laisse filer : pour garder la roue de ${r.choix.devant.id}, il faudrait un effort que je ne tiendrais pas (${lisible(autre.choix, c)}).` };
+  if (groupe < 0.5) {
+    return {
+      code: 'laisser_filer',
+      explication: autre && autreGroupe > groupe + 0.2
+        ? `Je laisse filer : pour garder la roue de ${r.choix.devant.id}, il faudrait un effort que je ne tiendrais pas (${lisible(autre.choix, c)}).`
+        : `Je laisse filer : même en poussant, je ne garderais pas la roue de ${r.choix.devant.id}.`,
+    };
   }
   if (pousse && groupe >= 0.5) {
     return { code: 'pousser_pour_rester', explication: `Je m'accorde ${pc(r.choix.pousse_ratio ?? 1)} de mon seuil pour ne pas perdre le groupe (${lisible(r.choix, c)}).` };

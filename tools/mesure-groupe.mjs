@@ -1,7 +1,7 @@
 // Banc de groupe sans affichage (UF 5.1) : des groupes de 4, 8 et 20 coureurs partis en paquet, sur le plat, sans vent et avec 20 km/h de vent d'est.
 // Les mesures sont lues depuis les positions (`packages/sim/test/aide/groupe.ts`), comme le banc de l'archive.
 // Hors de `npm test` (une à deux minutes) : `npm test` en court une version réduite (`test/groupe.test.ts`).
-//   node tools/mesure-groupe.mjs [--graines 20] [--rapide] [--duree 1500] [--tailles 4,8,20] [--identiques] [--json fichier.json]
+//   node tools/mesure-groupe.mjs [--graines 20] [--rapide] [--duree 1500] [--tailles 4,8,20] [--identiques] [--sans abri|groupe|plan] [--json fichier.json]
 // Chaque course : 60 km de plaine, graines 1 et suivantes, formes tirées de la graine (±10 %) sauf `--identiques` ; mesures à partir de 60 s.
 import { writeFileSync } from 'node:fs';
 
@@ -14,6 +14,13 @@ const identiques = args.includes('--identiques');
 const racine = new URL('..', import.meta.url).pathname;
 const { creerPartie, DEPENDANCES, pas, formesTirees } = await import(`${racine}packages/sim/src/moteur/index.ts`);
 const { creerMesureGroupe } = await import(`${racine}packages/sim/test/aide/groupe.ts`);
+// retrait d'une cause (UF 5.3) : --sans abri|groupe|plan met le poids de cette envie à 0
+const sans = arg('--sans');
+if (sans) {
+  const { ENVIES } = await import(`${racine}packages/sim/src/esprit/parametres.ts`);
+  if (!(sans in ENVIES.poids)) throw new Error(`--sans ${sans} : envie inconnue (${Object.keys(ENVIES.poids).join(', ')})`);
+  ENVIES.poids[sans] = 0;
+}
 
 const VENTS = [
   { nom: 'sans vent', vent: undefined },
@@ -29,7 +36,7 @@ function courir(graine, n, vent) {
   while (partie.monde.instant_s < duree_s) {
     partie = pas(partie, DEPENDANCES).partie; k++;
     mesure.ajouter(partie.monde.instant_s, partie.monde.coureurs.map((c) => ({
-      id: c.id, s_m: c.position.s_m, d_m: c.position.d_m, vitesse_m_s: c.vitesse_m_s, abri_ratio: c.abri_ratio, travail_j: c.travail_j, arrivee_s: c.arrivee_s, contacts_n: c.contacts_n,
+      id: c.id, s_m: c.position.s_m, d_m: c.position.d_m, vitesse_m_s: c.vitesse_m_s, abri_ratio: c.abri_ratio, travail_j: c.travail_j, arrivee_s: c.arrivee_s, contacts_n: c.contacts_n, puissance_w: c.puissanceDelivree_w, seuil_w: c.seuil_w,
     })));
   }
   return { ...mesure.bilan(), msParPas: (performance.now() - t0) / k };
@@ -52,6 +59,7 @@ const lignes = [
   ['Pertes de roue par course', (r) => f(moy(r.map((x) => x.pertesDeRoue_n)), 1)],
   ['Chevauchements par course (pas × paires)', (r) => `${f(moy(r.map((x) => x.chevauchements_n)), 1)} (${f(moy(r.map((x) => x.pasChevauches_n)))})`],
   ['Frôlements par course', (r) => f(moy(r.map((x) => x.frolements_n)), 1)],
+  ['Efforts au-dessus du seuil : par coureur et par heure, durée médiane (90e centile)', (r) => `${f(moy(r.map((x) => x.effortsParHeure_n)), 1)}, ${f(med(r.map((x) => x.effortMedian_s)))} s (${f(med(r.map((x) => x.effortP90_s)))} s)`],
   ['Retenues de la physique par course', (r) => f(moy(r.map((x) => x.contacts_n)), 1)],
   ['Abri moyen hors tête', (r) => pc(moy(r.map((x) => x.abriHorsTete_ratio)))],
   ['Temps à moins de 10 % d’abri (hors tête)', (r) => pc(moy(r.map((x) => x.abriFaible_ratio)))],
@@ -72,7 +80,7 @@ for (const n of tailles) for (const v of VENTS) {
   process.stderr.write(`${n} coureurs, ${v.nom} : fait\n`);
 }
 
-console.log(`Banc de groupe : ${nbGraines} courses de ${duree_s} s par colonne, plaine, ${identiques ? 'formes identiques' : 'formes tirées (±10 %)'}\n`);
+console.log(`Banc de groupe${sans ? ` (sans l’envie « ${sans} »)` : ''} : ${nbGraines} courses de ${duree_s} s par colonne, plaine, ${identiques ? 'formes identiques' : 'formes tirées (±10 %)'}\n`);
 console.log(`| Mesure | ${colonnes.map((c) => c.titre).join(' | ')} |`);
 console.log(`|---|${colonnes.map(() => '---').join('|')}|`);
 for (const [nom, fn] of lignes) console.log(`| ${nom} | ${colonnes.map((c) => fn(c.r)).join(' | ')} |`);

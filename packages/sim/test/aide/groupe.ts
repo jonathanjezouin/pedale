@@ -11,6 +11,9 @@ export interface CoureurMesure {
   readonly arrivee_s: number | null;
   /** Fois où la physique l'a retenu de rentrer dans un autre, depuis le départ (UF 5.2 ; absent : non compté). */
   readonly contacts_n?: number;
+  /** Sa puissance et son seuil au dernier pas (UF 5.3 ; absents : efforts non mesurés). */
+  readonly puissance_w?: number;
+  readonly seuil_w?: number;
 }
 
 /** Les définitions, en un seul endroit (elles sont reprises dans `chantiers.md`, UF 5.1). */
@@ -31,6 +34,8 @@ export const DEFINITIONS = {
   /** Côte à côte (UF 5.2) : un autre à moins d'une longueur de vélo devant ou derrière, et à 0,5-1,6 m de côté (un rang de deux ou plus). */
   coteACoteMin_m: 0.5,
   coteACoteMax_m: 1.6,
+  /** Un effort : au-dessus de 105 % de son seuil (UF 5.3). */
+  effortSeuil_ratio: 1.05,
 } as const;
 
 /** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
@@ -89,6 +94,10 @@ export interface BilanGroupe {
   readonly largeurGroupe_m: number;
   /** Fois où la physique a retenu un coureur de rentrer dans un autre (UF 5.2). */
   readonly contacts_n: number;
+  /** Les efforts au-dessus du seuil (UF 5.3) : combien par coureur et par heure, leur durée médiane et au 90e centile (s). */
+  readonly effortsParHeure_n: number;
+  readonly effortMedian_s: number;
+  readonly effortP90_s: number;
   readonly vitesseMoyenne_kmh: number;
   /** Partage de l'effort : travail du coureur qui en a fait le plus sur celui qui en a fait le moins, sur la fenêtre de mesure. */
   readonly travailMaxSurMin_ratio: number;
@@ -117,8 +126,10 @@ export function creerMesureGroupe(debut_s = 60) {
   const meneurs = new Set<string>();
   const enTete = new Map<string, number>();
   let tempsMesure = 0;
-  const contact = new Map<string, { depuis: number; tenu: boolean }>();
+  const contact = new Map<string, { depuis: number; tenu: boolean; roue: string }>();
   let pertes = 0;
+  const enEffort = new Map<string, number>(); // depuis quand il est au-dessus de son seuil
+  const efforts: number[] = [];
   const chevauche = new Set<string>(), frole = new Set<string>();
   let chevauchements = 0, pasChevauches = 0, frolements = 0;
   let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0;
@@ -154,18 +165,27 @@ export function creerMesureGroupe(debut_s = 60) {
             && Math.abs(o.d_m - c.d_m) >= D.coteACoteMin_m && Math.abs(o.d_m - c.d_m) <= D.coteACoteMax_m)) coteACoteN++;
         }
       }
-      // roues tenues et perdues : la roue est celle du coureur le plus proche devant
+      // roues tenues et perdues : la roue est celle du coureur le plus proche devant ; perdue quand c'est elle qui s'en va devant (UF 5.3 : pas quand il
+      // la passe, par exemple pour prendre un relais en tête d'un sous-groupe)
       for (const c of enCourse) {
-        let ecart = Infinity;
-        for (const o of enCourse) if (o !== c && o.s_m > c.s_m) ecart = Math.min(ecart, o.s_m - c.s_m - D.longueurVelo_m);
+        let ecart = Infinity, roue: CoureurMesure | null = null;
+        for (const o of enCourse) if (o !== c && o.s_m > c.s_m && o.s_m - c.s_m - D.longueurVelo_m < ecart) { ecart = o.s_m - c.s_m - D.longueurVelo_m; roue = o; }
         const k = contact.get(c.id);
-        if (ecart < D.contactRoue_m) {
-          if (!k) contact.set(c.id, { depuis: t, tenu: false });
-          else if (!k.tenu && t - k.depuis >= D.contactTenu_s) k.tenu = true;
+        if (ecart < D.contactRoue_m && roue) {
+          if (!k) contact.set(c.id, { depuis: t, tenu: false, roue: roue.id });
+          else { k.roue = roue.id; if (!k.tenu && t - k.depuis >= D.contactTenu_s) k.tenu = true; }
         } else if (k && ecart > D.perteRoue_m) {
-          if (k.tenu && Number.isFinite(ecart)) pertes++;
+          const tenue = enCourse.find((o) => o.id === k.roue);
+          if (k.tenu && tenue && tenue.s_m - c.s_m - D.longueurVelo_m > D.perteRoue_m) pertes++;
           contact.delete(c.id);
         }
+      }
+      // efforts au-dessus du seuil (UF 5.3)
+      for (const c of enCourse) {
+        if (c.puissance_w === undefined || c.seuil_w === undefined) continue;
+        const depuis = enEffort.get(c.id);
+        if (c.puissance_w > c.seuil_w * D.effortSeuil_ratio) { if (depuis === undefined) enEffort.set(c.id, t); }
+        else if (depuis !== undefined) { efforts.push(t - depuis); enEffort.delete(c.id); }
       }
       // contacts entre coureurs
       let chev = 0;
@@ -206,6 +226,8 @@ export function creerMesureGroupe(debut_s = 60) {
         longueurGroupe_m: longueurN ? longueurSomme / longueurN : NaN,
         coteACote_ratio: abriN ? coteACoteN / abriN : NaN,
         largeurGroupe_m: longueurN ? largeurSomme / longueurN : NaN,
+        effortsParHeure_n: efforts.length / Math.max(ids.length, 1) / Math.max(duree / 3600, 1e-9),
+        effortMedian_s: centile(efforts, 0.5), effortP90_s: centile(efforts, 0.9),
         contacts_n: d.cs.reduce((a, c) => a + (c.contacts_n ?? 0) - (p.cs.get(c.id)?.contacts_n ?? 0), 0),
         vitesseMoyenne_kmh: duree > 0 ? (distances.reduce((a, b) => a + b, 0) / distances.length / duree) * 3.6 : NaN,
         travailMaxSurMin_ratio: Math.max(...travaux) / Math.max(Math.min(...travaux), 1e-9),
