@@ -91,17 +91,28 @@ Volonté(niveau n) = choisir( Croyances, Cadre reçu du niveau n-1, ma mémoire 
 - **Les priorités sont autre chose que les niveaux.** La hiérarchie « survie > consigne > objectif > opportunisme » dit *quelle raison pèse le plus* dans un choix. Elle ne dit pas *à quel niveau* le choix se fait. On ne mélange pas les deux.
 - **Chaque niveau écrit ses raisons**, ce qui donne la trace « pourquoi ? » complète : « J'attaque (intention) parce que… ; je le fais en passant à gauche (manœuvre) parce que… ».
 
-### Plusieurs envies dans un même niveau (chantier 5, UF 5.3)
+### Décider : plusieurs envies dans un même niveau (chantier 5, UF 5.3)
 
-Les niveaux disent *qui cadre qui* ; ils ne disent pas comment un niveau choisit à l'intérieur de son cadre. Jusqu'à l'UF 5.2, la Manœuvre choisissait par une **suite de priorités figée** (freiner pour un virage, céder le relais, prendre une roue ou une place, dépasser, suivre son plan) : la première qui s'applique l'emporte, l'une ou l'autre, jamais un peu des deux. Le propriétaire a relevé à l'UF 5.2 qu'un coureur veut plusieurs choses à la fois (rester dans le groupe, s'abriter, être bien placé…), parfois conciliables, parfois non. D'où, à partir de l'UF 5.3 :
+Les niveaux disent *qui cadre qui* ; ils ne disent pas comment un niveau choisit à l'intérieur de son cadre. Jusqu'à l'UF 5.2, la Manœuvre choisissait par une **suite de priorités figée** (freiner pour un virage, céder le relais, prendre une roue ou une place, dépasser, suivre son plan) : la première qui s'applique l'emporte, l'une ou l'autre, jamais un peu des deux. Le propriétaire a relevé à l'UF 5.2 qu'un coureur veut plusieurs choses à la fois, parfois conciliables, parfois non, et qu'il faut une brique qui arbitre ces vouloir, avec une entrée venue des objectifs. D'où, à partir de l'UF 5.3, une brique **« décider »**, dans Vouloir :
 
-- **Des envies**, nommées, chacune avec son **poids** : m'abriter, rester dans le groupe, être bien placé, suivre mon plan, puis faire ma part (relais). Les poids sont les mêmes pour tous au chantier 5 ; les profils du chantier 6 sont pour l'essentiel des poids différents.
-- **Des choix possibles** finis (les places vues, quelques efforts) ; chaque envie note chaque choix ; le niveau retient le meilleur compromis, **dans son cadre**. Le cadre reste une borne dure, il ne se pèse pas.
-- **Les règles dures ne sont pas des envies** : ne jamais toucher un autre coureur, rester sur la chaussée, freiner pour un virage (sécurité). Elles retirent des choix, elles ne les notent pas.
-- **La stabilité** : il garde son choix un moment et n'en change que pour nettement mieux (comme les places de l'UF 5.2), sinon deux envies presque à égalité le feraient basculer d'un pas à l'autre.
-- **La trace** dit le compromis, et les envies qu'il a sacrifiées : « je renonce à 10 % d'abri pour ne pas être en queue d'une file de 40 m ».
+```
+Percevoir → Interpréter → Vouloir                                  → Agir
+                          ┌────────────────────────────────────┐
+                          │ Objectif  : choix, envies → décider │
+                          │    ↓ cadre                          │
+                          │ Intention : choix, envies → décider │
+                          │    ↓ cadre                          │
+                          │ Manœuvre  : choix, envies → décider │──→ visées, roue, place
+                          └────────────────────────────────────┘
+```
 
-C'est le cadre où viendra la hiérarchie « survie > consigne > objectif > opportunisme » du chantier 6 : des poids, et des envies qui en écrasent d'autres quand elles deviennent pressantes.
+- **Des choix possibles**, en nombre fini, propres au niveau (pour la Manœuvre : les places vues et quelques efforts).
+- **Des envies**, nommées, qui notent chaque choix de 0 à 1 : m'abriter, rester dans le groupe, suivre mon plan (UF 5.3) ; faire ma part (relais, UF 5.4) ; être bien placé (chantier 6).
+- **Des poids** : fixes et les mêmes pour tous au chantier 5 ; au chantier 6, les objectifs (ceux du coureur, puis ceux du directeur sportif) y entrent : un objectif ne dicte pas un geste, il fait peser plus lourd certaines envies. Les profils de coureurs sont pour l'essentiel des poids différents.
+- **Les règles dures ne sont pas des envies** : ne jamais toucher un autre coureur, rester sur la chaussée, freiner pour un virage, le cadre reçu du niveau au-dessus. Elles retirent des choix avant la notation, elles ne les notent pas.
+- **Décider** retient le choix de plus haute somme pondérée, le garde un moment et n'en change que pour nettement mieux (sinon deux choix presque à égalité le feraient basculer d'un pas à l'autre).
+- **La trace** dit le choix, l'envie qui l'a emporté et celle qu'il a sacrifiée : « je pousse à 115 % de mon seuil pour ne pas perdre le groupe ».
+- **Une seule brique, générale**, utilisable à chaque niveau, chacun avec ses choix et ses envies à son échelle de temps. Branchée d'abord sur la Manœuvre (UF 5.3) ; sur l'Intention et l'Objectif au chantier 6. C'est là aussi que viendra la hiérarchie « survie > consigne > objectif > opportunisme » : des poids, et des envies qui en écrasent d'autres quand elles deviennent pressantes.
 
 Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 puis aux chantiers 5 et 6. On pourra fusionner Objectif et Intention au début si cela suffit, mais l'interface (cadre descendant, impossibilité remontante) reste la même.
 
@@ -119,8 +130,8 @@ Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 pu
 | 2 Route | `monde` | route, profil, repère `(s, d)` |
 | 3 Coureur seul | `monde` (physique, route), `interpréter`, `vouloir`, `agir` | route branchée et **Observation** : la route devant (UF 3.1) ; physique et deux réserves, observation de ses propres jambes (3.2 à 3.4) ; Manœuvre « ligne » et Commande de déplacement latéral (3.5 à 3.7) ; Croyances sur le reste à parcourir, Intention « tenir un plan d'effort » (3.8) |
 | 4 Deux coureurs : aspiration | `monde` (physique), `percevoir` ; affichage | sillage dans la physique ; observation des coureurs proches ; coureur dessiné à l'échelle (UF 4.1, `apps/jeu/src/coureurs/`, posture et jambes déduites de l'instantané, sans effet sur la simulation) ; départ et forme de chaque coureur (`DepartCoureur`), arrivée (un coureur arrivé ne court plus), les autres vus dans l'Observation (UF 4.2) ; aspiration dans la physique (`monde/aspiration.ts`) et abri cru par le coureur (`esprit/interpreter/abri.ts`, UF 4.3) ; prise de roue : la Manœuvre choisit la roue (`esprit/vouloir/roue.ts`), Agir la tient (`esprit/agir/agir.ts`), dépassement par le côté (UF 4.4) ; relais à deux : charge des jambes et durée en tête dans les croyances, « céder le relais » dans la Manœuvre (`RelaisCede`, `Volontes.relais`), « rejoindre » (la roue visée peut être devant lui ou un coureur qui le passe : la même tenue de roue dans les deux sens), signe de passer dans les Commandes, le monde et l'Observation (`signeDePasser`) ; sillage dessiné d'après la loi de la physique (`apps/jeu/src/coureurs/sillage.ts`, UF 4.5) |
-| 5 Le groupe | `monde` (physique), `interpréter`, `vouloir` | le mur et l'emprise dans la physique, places vues dans les croyances (UF 5.2) ; envies et conciliation dans la Manœuvre (UF 5.3, §4) : m'abriter, rester dans le groupe, être bien placé, suivre mon plan, faire ma part (relais) |
-| 6 La décision | `vouloir` (tous niveaux) | raisons nommées, vetos, hiérarchie complète, profils de coureurs |
+| 5 Le groupe | `monde` (physique), `interpréter`, `vouloir` | le mur et l'emprise dans la physique, places vues dans les croyances (UF 5.2) ; la brique « décider » et ses envies, branchée sur la Manœuvre (UF 5.3, §4) : m'abriter, rester dans le groupe, suivre mon plan, faire ma part (relais) |
+| 6 La décision | `vouloir` (tous niveaux) | « décider » branchée sur l'Intention et l'Objectif, objectifs entrant par les poids, être bien placé, raisons nommées, vetos, hiérarchie complète, profils de coureurs (des poids) |
 | 7 Le joueur | `percevoir`, injection | brouillard de perception, remplacement de Vouloir/Agir, radio |
 
 Le point de vigilance : **un coureur seul (chantier 3) utilise déjà la chaîne complète.** Sa décision est simple, mais elle passe par les quatre étages et laisse une trace, de sorte qu'aucun chantier n'a à « ajouter l'architecture » après coup.
