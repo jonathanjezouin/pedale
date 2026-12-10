@@ -642,12 +642,13 @@ console.log('\n18. Les envies et leur conciliation (UF 5.3)');
   const page = await ouvrir('?type=plaine&km=40&graine=3&k=1&z=2&n=20&formes=v&sillage=40', { dpr: 2, largeur: 1000 });
   const nombres = (t) => [...t.matchAll(/(\d+,\d+) × (\d+(?:,\d+)?)/g)].map((m) => [Number(m[1].replace(',', '.')), Number(m[2].replace(',', '.'))]);
   const total = (t) => Number(/= (\d+,\d+)\)/.exec(t)?.[1].replace(',', '.') ?? NaN);
-  let lus = 0, complets = 0, coherents = 0, ordonnes = 0, avecAutre = 0, lu = '';
+  let lus = 0, complets = 0, coherents = 0, ordonnes = 0, avecAutre = 0, lu = '', dernier = '', capture = false;
   for (let t = 0; t < 300; t += 10) {
     await simuler(page, 10);
     lu = (await page.evaluate(() => window.__banc.lecture()))['Envies'];
     if (!lu.startsWith('Retenu')) continue;
-    lus++;
+    lus++; dernier = lu;
+    if (captures && t >= 150 && !capture) { capture = true; await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-3-envies.png', fullPage: true }); }
     const [retenu, autre] = lu.split('Meilleur autre');
     const nr = nombres(retenu);
     if (["m'abriter", 'rester dans le groupe', 'suivre mon plan'].every((e) => retenu.includes(e)) && nr.length === 3) complets++;
@@ -655,9 +656,8 @@ console.log('\n18. Les envies et leur conciliation (UF 5.3)');
     if (autre) { avecAutre++; if (total(retenu) >= total(autre) - 1e-9 || lu.includes('Il garde son choix')) ordonnes++; } else ordonnes++;
   }
   verdict('la lecture « Envies » nomme les trois envies, avec note et poids, et leur total', lus >= 20 && complets === lus && coherents === lus,
-    `${lus} lectures arbitrées sur 30 ; complètes ${complets}, totaux justes ${coherents} ; « ${lu.slice(0, 160)}… »`);
+    `${lus} lectures arbitrées sur 30 ; complètes ${complets}, totaux justes ${coherents} ; « ${dernier.slice(0, 200)}… »`);
   verdict('le retenu vaut au moins le meilleur autre, sauf s\'il garde son choix (stabilité)', avecAutre > 0 && ordonnes === lus, `${avecAutre} lectures avec un autre choix ; ordre respecté ${ordonnes} fois sur ${lus}`);
-  if (captures) { await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-3-envies.png', fullPage: true }); }
   await page.context().close();
 }
 

@@ -1173,13 +1173,13 @@ Hors chantier : décider d'accélérer parce qu'on se relaie, attaquer, sortir d
 
 **Scénario de validation** : banc d'essai, plaine, 8 puis 20 coureurs, formes variées, ×4 ; regarder le groupe se former et rouler quelques minutes, cliquer un coureur derrière deux autres côte à côte et lire « pourquoi ? ».
 
-### UF 5.3 — Les envies et leur conciliation  *(détail validé par le propriétaire le 2026-12-10)*
+### UF 5.3 — Les envies et leur conciliation  *(détail validé par le propriétaire le 2026-12-10 ; réalisée : la brique `esprit/vouloir/decider.ts`, les choix et les trois envies de la Manœuvre dans `esprit/vouloir/place.ts` (`deciderManoeuvre`, `prevoir`), `ENVIES` dans `esprit/parametres.ts`, le cadre `puissanceEffortCourt_w` posé par l'Intention en groupe, `Volontes.arbitrage` (`Arbitrage`, `ChoixArbitre`, `NoteEnvieTrace`), mesure corrigée des pertes de roue et mesure des efforts (`test/aide/groupe.ts`, `tools/mesure-groupe.mjs --sans`), lecture « Envies » du banc d'essai (`banc/groupe.ts`), `test/decider.test.ts` (9 tests), `test/envies.test.ts` (2 tests), section 18 de `tools/mesure-banc.mjs` ; version 0.5.3 ; validation du propriétaire en attente)*
 
 **Le principe.** Une brique **« décider »**, à part entière (son fichier, ses tests, sa trace), dans Vouloir. Elle reçoit des **choix possibles**, des **envies** qui notent chaque choix de 0 (elle n'y trouve rien) à 1 (elle est pleinement satisfaite), et leurs **poids** ; les **règles dures** retirent d'abord les choix interdits ; elle retient le choix dont la somme pondérée est la plus haute, le garde au moins 3 s et n'en change que pour nettement mieux. Elle est générale : chacun des trois niveaux de Vouloir (Objectif, Intention, Manœuvre) pourra s'en servir, avec ses propres choix et envies, à son échelle de temps. **À cette UF, elle n'est branchée que sur la Manœuvre** ; l'Objectif et l'Intention restent comme aujourd'hui. Les poids sont fixes et les mêmes pour tous (`ENVIES` dans `esprit/parametres.ts`) ; au chantier 6, les objectifs (ceux du coureur, puis ceux du directeur sportif) les feront varier.
 
 **Les choix de la Manœuvre.**
 - **Où se mettre** : les places de l'UF 5.2 (derrière un coureur, dans le creux entre deux).
-- **Combien pousser** pour tenir la place choisie quand elle s'éloigne : la puissance de son plan, son seuil, 110 % ou 130 % de son seuil (au-dessus du seuil, sur son explosion), dans le cadre de son intention.
+- **Combien pousser** pour tenir la place choisie quand elle s'éloigne : la puissance de son plan, son seuil, 115 % ou 140 % de son seuil (au-dessus du seuil, sur son explosion ; d'abord 110 et 130 %, relevés en réglant : à 130 %, deux coureurs relancés ne recollaient pas), dans le cadre de son intention.
 
 **Les trois envies** (notes de 0 à 1, décision du propriétaire) :
 
@@ -1206,6 +1206,35 @@ Elles se contrarient, et c'est voulu : pousser coûte à son plan ; le creux le 
 - [auto] **Rien ne se dégrade** : toujours aucun chevauchement ; les retenues par la physique n'augmentent pas ; le coût d'un pas à 20 reste sous 2 ms.
 - [visuel] Au banc d'essai, une lecture **« Envies »** du coureur choisi : chaque envie, son poids, sa note pour le choix retenu, et le compromis en une phrase. Capture d'un groupe de 20.
 - [valid] Le propriétaire regarde un groupe de 20 au banc d'essai, demande « pourquoi ? » à un coureur qui pousse pour rester et à un qui lâche, et trouve les réponses sensées.
+
+**Résultats des critères**
+- [auto] Rien ne change à deux : **tenu**. Tests des UF 4.4 et 4.5 inchangés, sauf un, adapté avec le propriétaire : « l'effort borné » se vérifie en montagne (un coureur plus faible y lâche la roue d'un plus fort), et, en plaine, le plus faible tient maintenant la roue du plus fort, à moins de 95 % de son seuil en moyenne. Le meneur roule exactement comme seul : le cadre de l'effort court est à part de celui de la puissance du plan. Coureur seul : 129 956,0 s.
+- [auto] La brique « décider » : **tenu** (9 tests : chaque envie seule, un poids qui monte, presque-égalité stable, règle dure jamais enfreinte, garde 3 s, change pour +0,03).
+- [auto] Rester dans le groupe : **tenu à 8, non tenu à 20 (déplacé à l'UF 5.4, accord du propriétaire)**. La mesure des pertes de roue comptait aussi les roues qu'il dépassait (relais, places) : elle est corrigée (une perte : la roue tenue s'en va, encore en course, à plus de 6 m devant), et les bancs des UF 5.1 et 5.2 recalculés avec elle (`docs/mesures/uf-5-1-groupe-mesure-corrigee.txt`, `uf-5-2-…`). Sans vent : à 8, 1,6 → **0,3** par course ; à 20, 10,3 → 7,5. Efforts au-dessus du seuil courts : médiane 2 à 3 s, 90e centile 4 à 12 s. Un coureur 20 % moins en forme tient le groupe une douzaine de minutes, abrité, puis le laisse filer en gardant la moitié de son explosion, et le dit (`test/envies.test.ts`).
+- [auto] Retrait des causes : **tenu, reformulé**. Sans « rester dans le groupe » seule, presque rien ne change : « m'abriter » note l'abri qu'il aura vraiment, selon l'écart prévu, et pousse donc déjà à rester près. Sans les deux, le groupe se casse : 12 groupes à la fin sur 4 courses à 8, contre 6. Les deux envies se recouvrent ; chacune suffit presque.
+- [auto] À 20, le paquet : **mesuré, absent ; part au chantier 6** avec « être bien placé ». Largeur du groupe 0,5 m, 7 % de coureurs côte à côte (0,4 m et 6 % à l'UF 5.2) : rien ne le pousse à sortir de la file, où l'abri est le meilleur.
+- [auto] Rien ne se dégrade : aucun chevauchement (120 courses) ; coût d'un pas à 20 : 1,1 ms. **Non tenu : les retenues par la physique augmentent à 20** (5,8 → 10,3 sans vent, 34,1 → 44,6 au vent ; 0 à 0,2 à 4 et 8). Il pousse maintenant pour garder la roue, et rentre plus vite dans l'accordéon des relais (UF 5.4) ; décision du propriétaire attendue.
+- [visuel] Lecture « Envies » : le choix retenu, chaque envie avec sa note et son poids, le total, le meilleur autre, s'il garde son choix, et sa phrase (« Je m'accorde 115 % de mon seuil pour ne pas perdre le groupe… », « Je laisse filer : … »). Capture : `docs/captures/uf-5-3-envies.png`.
+
+**Banc de groupe, UF 5.2 → UF 5.3** (20 courses de 1500 s par colonne, mesure corrigée ; `docs/mesures/uf-5-2-groupe-mesure-corrigee.txt`, `docs/mesures/uf-5-3-groupe-apres.txt`)
+
+| Mesure | 4 | 4, vent | 8 | 8, vent | 20 | 20, vent |
+|---|---|---|---|---|---|---|
+| Pertes de roue par course | 0,7 → 0,1 | 0,1 → 0 | 1,6 → **0,3** | 0,6 → 0,1 | 10,3 → 7,5 | 15,8 → 14,8 |
+| Groupes à la fin / dans le principal | 1,6 / 3,3 → 1,1 / 3,8 | 1,1 / 3,9 → 1,0 / 4,0 | 2,1 / 6,2 → **1,3 / 7,6** | 1,2 / 7,7 → 1,0 / 8,0 | 4,4 / 9,8 → 3,0 / 11,1 | 2,9 / 11,2 → 2,8 / 12,6 |
+| Écart du premier au dernier à la fin (m) | 7 → 7 | 7 → 7 | 377 → **16** | 16 → 16 | 584 → 352 | 293 → 316 |
+| Efforts au-dessus du seuil par heure, médiane (90e c.) | 23, 5 s (28) → 32, 3 s (12) | 9, 3 s (6) → 9, 3 s (5) | 31, 3 s (13) → 64, 2 s (6) | 20, 2 s (5) → 28, 2 s (4) | 36, 3 s (14) → 86, 3 s (7) | 25, 3 s (11) → 60, 2 s (6) |
+| Abri moyen hors tête | 38 → 40 % | 42 → 43 % | 46 → 48 % | 50 → 50 % | 48 → 50 % | 50 → 52 % |
+| Retenues de la physique | 0,1 → 0,2 | 0 → 0 | 0,3 → 0,1 | 0 → 0 | 5,8 → **10,3** | 34,1 → **44,6** |
+| Largeur / côte à côte | 0,4 m / 20 % → 0,4 / 21 % | | 0,4 / 11 % → 0,5 / 10 % | | 0,4 / 6 % → 0,5 / 7 % | 0,3 / 4 % → 0,3 / 4 % |
+| Coût d'un pas (ms) | 0,09 → 0,11 | | 0,32 → 0,36 | | 0,90 → 1,07 | 0,88 → 1,12 |
+
+**Limites, pour la suite**
+- **À 20, les pertes et les retenues** viennent surtout de l'accordéon des relais : toute la file freine quand celui qui cède lève le pied ; celui qui pousse pour garder sa roue y rentre plus vite. UF 5.4.
+- **Le paquet** : chantier 6 (« être bien placé »).
+- **Les poids** sont tous à 1 : les envies se recouvrent assez pour que le résultat y soit peu sensible ; le chantier 6 les fera varier avec les objectifs.
+
+**Scénario de validation** : banc d'essai, plaine, 20 coureurs, formes variées, ×4 ; cliquer un coureur qui pousse pour rester, puis un qui lâche, et lire « Envies » et « pourquoi ? ».
 
 **Questions posées au propriétaire, et réponses.**
 1. Des notes de 0 à 1 plutôt que des watts : **accepté**.
@@ -1298,3 +1327,4 @@ Elles se contrarient, et c'est voulu : pousser coûte à son plan ; le creux le 
 | 2026-12-10 | UF 5.2, chantier 5 | Le propriétaire valide le découpage revu et l'UF 5.2 | Détail de l'UF 5.3 proposé (choix possibles, quatre envies notées de 0 à 1 et pondérées, règles dures à part, trace du compromis, critères) avec trois questions ; validation en attente |
 | 2026-12-10 | UF 5.3 | Réponses du propriétaire : notes de 0 à 1 acceptées ; « être bien placé » est stratégique, au chantier 6 ; il propose une couche « décider » qui arbitre les vouloir, avec une entrée venue des objectifs | Retenu : une brique « décider » dans Vouloir, générale, utilisable à chacun de ses trois niveaux, branchée d'abord sur la Manœuvre avec trois envies (m'abriter, rester dans le groupe, suivre mon plan) ; les objectifs y entreront par les poids (chantier 6). Détail de l'UF 5.3 validé ; `architecture.md` §4 mis à jour |
 | 2026-12-10 | UF 5.3 (en cours) | La brique « décider » (`esprit/vouloir/decider.ts`) et les trois envies de la Manœuvre (`place.ts`) : prévision à 20 s seconde par seconde ; « m'abriter » note l'abri qu'il aura vraiment (selon l'écart prévu) ; l'intention borne à part l'effort court en groupe (`puissanceEffortCourt_w`, jusqu'à 140 % du seuil, le cadre de l'objectif), sans toucher à la puissance du plan (le meneur roule toujours exactement comme seul). Banc rapide : pertes de roue à 8 sans vent 17 → 2 par course ; à 20, 59 → 44 | Test du chantier 4 adapté (« derrière un bien plus fort, il lâche ») : sur le plat, il pousse au départ puis tient la roue abrité (il lui faut moins que son seuil) et prend même des relais ; il lâche en montagne. À 20, les pertes viennent surtout des coups d'accordéon des relais (UF 5.4) et la mesure compte comme perte un relais pris en tête d'un sous-groupe déjà détaché |
+| 2026-12-10 | UF 5.3 | Critères [auto] passés : tests et navigateur ; mesure des pertes de roue corrigée, bancs des UF 5.1 et 5.2 recalculés ; à 8, pertes 1,6 → 0,3 et 1,3 groupe à la fin ; lecture « Envies » | Non tenus : pertes à 20 non divisées par deux (déplacé à l'UF 5.4, accord du propriétaire) ; retenues à 20 en hausse (décision attendue) ; paquet absent (chantier 6) ; version 0.5.3 ; validation du propriétaire en attente |
