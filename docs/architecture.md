@@ -107,7 +107,7 @@ Percevoir → Interpréter → Vouloir                                  → Agir
 ```
 
 - **Des choix possibles**, en nombre fini, propres au niveau (pour la Manœuvre : les places vues et quelques efforts).
-- **Des envies**, nommées, qui notent chaque choix de 0 à 1 : m'abriter, rester dans le groupe, suivre mon plan (UF 5.3) ; garder mon explosion, et la place d'où suivre coûte peu (UF 5.5) ; être bien placé, version offensive (chantier 7). Pas de « faire ma part » : on relaie parce que le groupe va moins vite que son plan (UF 5.4).
+- **Des envies**, nommées, qui notent chaque choix de 0 à 1 : m'abriter, rester dans le groupe, suivre mon plan (UF 5.3) ; me positionner dans le groupe, au prix d'abri ou d'explosion (chantier 6) ; être bien placé avant une côte, un sprint, une bordure (chantier 7). Pas de « faire ma part » : on relaie parce que le groupe va moins vite que son plan (UF 5.4).
 - **Des poids** : fixes et les mêmes pour tous au chantier 5 ; au chantier 6, les objectifs (ceux du coureur, puis ceux du directeur sportif) y entrent : un objectif ne dicte pas un geste, il fait peser plus lourd certaines envies. Les profils de coureurs sont pour l'essentiel des poids différents.
 - **Les règles dures ne sont pas des envies** : ne jamais toucher un autre coureur, rester sur la chaussée, freiner pour un virage, le cadre reçu du niveau au-dessus. Elles retirent des choix avant la notation, elles ne les notent pas.
 - **Décider** retient le choix de plus haute somme pondérée, le garde un moment et n'en change que pour nettement mieux (sinon deux choix presque à égalité le feraient basculer d'un pas à l'autre).
