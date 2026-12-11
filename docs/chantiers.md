@@ -1395,6 +1395,26 @@ Elles se contrarient, et c'est voulu : pousser coûte à son plan ; le creux le 
 
 **Scénario de validation** : banc d'essai, `#banc?type=vallonne&km=60&graine=3&k=1&z=2&n=20&faible=9` (vallonné, graine 3, 20 coureurs, coureur-9 à −20 %), ×4 jusqu'à 4 min 45 s environ ; dans la côte, coureur-9 décroche et le coureur suivi le double : lire « Envies » (« pourquoi ? »), qui dit ce qu'il lâche (l'abri) et ce qu'il dépense (au-dessus de son plan). Puis 20 coureurs, plaine, sans vent, pour voir le paquet rester groupé.
 
+### UF 5.6 — Rejoindre un groupe  *(détail validé par le propriétaire le 2026-12-11)*
+
+**Le défaut à corriger.** Au départ à 20, sans vent, un morceau de groupe reste parfois à 15 ou 20 m derrière, et personne n'y fait l'effort de recoller (UF 5.5 : 1,4 groupe à la fin). « Rester dans le groupe » ne se mesure qu'à son propre groupe, et ne voit que les petits trous (3 s au plus, UF 5.5) : un groupe juste devant ne compte pas.
+
+**Ce que fait l'UF**
+1. **On cherche toujours à recoller le groupe devant** (réponse du propriétaire) : « rester dans le groupe » vise le groupe devant soi, quelle que soit sa taille. **Pas de portée fixe** : recoller est un effort au-dessus de son plan, payé sur son explosion (UF 5.3), d'autant plus cher que le trou est grand ; c'est ce coût, et « suivre mon plan », qui font renoncer. La seule limite est ce qu'il voit (150 m, UF 4.2). Recoller encore plus loin devant, si la stratégie y pousse, est pour plus tard (chantier 6).
+2. **Recoller à plusieurs, sans règle écrite** : celui qui part chasser emmène ceux qui sont dans sa roue ; le groupe de derrière rentre ensemble, ou se scinde si certains ne peuvent pas suivre.
+3. **Se laisser rejoindre** : un isolé qui voit un groupe arriver ne relance pas ; il prend la dernière roue avec « rejoindre » (UF 4.5). S'il roule plus vite que le groupe (son plan est plus rapide), il ne l'attend pas : c'est le groupe qui le rejoint ou non ; attendre un groupe est stratégique (chantier 6).
+
+**Point d'attention.** Il juge aujourd'hui ses choix sur 20 s : pour un trou de 50 m, refermer peut demander plus. Le coût d'une chasse doit se prévoir sur le temps qu'il faut pour refermer, pas sur un horizon fixe.
+
+**Critères**
+- [auto] À 20 coureurs, sans vent : au plus 1,1 groupe à la fin en moyenne (1,4 à l'UF 5.5).
+- [auto] Un isolé qui revient sur un groupe, un groupe qui rattrape un isolé, deux groupes à 20 m l'un de l'autre : ils se rejoignent, sans relance ni décrochage (mesures de l'UF 4.5 : écart en fin de manœuvre, puissance au-dessus du plan).
+- [auto] Le coût fait renoncer : plus le trou est grand, plus il en coûte ; un trou qu'il ne peut refermer sans se cramer, il ne le chasse pas (il garde de son explosion).
+- [auto] Retrait des causes : sans le groupe devant dans « rester dans le groupe », ils ne recollent plus.
+- [auto] Rien ne se dégrade : les tests des UF 4.4, 4.5, 5.4 et 5.5 passent (s'il faut en adapter un, le propriétaire en décide d'abord) ; aucun chevauchement ; pertes de roue et retenues à 20 au plus à leur niveau de l'UF 5.5 ; coût d'un pas à 20 sous 2 ms.
+- [visuel] La lecture « Envies » dit quand il chasse le groupe devant, et ce que cela lui coûte.
+- [valid] Le propriétaire regarde le départ à 20 au banc d'essai et demande « pourquoi ? » à celui qui part chasser.
+
 ## 10. Chantier 6 — Lire la course et choisir son groupe
 
 *(Découpage des chantiers 6 et 7 décidé avec le propriétaire le 2026-12-11 : l'ancien chantier 6 « La décision » est coupé en deux ; le joueur passe au chantier 8. Les renvois « chantier 6 » écrits avant cette date désignent les chantiers 6 et 7.)* La **stratégie individuelle** : des coureurs sans équipe, qui se comparent.
@@ -1508,3 +1528,4 @@ Les actions stratégiques. À la fin de ce chantier : **une course simulée de b
 | 2026-12-11 | UF 5.5 | L'abri décalé (le sillage part du corps) dans le monde et dans leur tête, le mur qui ne s'élargit plus de celui qu'il abrite ; voir celui qui décroche et le passer pour rester dans le groupe ; ne pas garder un choix qui fait perdre le groupe ; prévoir la roue qui revient sans s'emballer. Revu en cours d'UF avec le propriétaire (tests des UF 4.3, 5.3, 5.4 adaptés ; critères « sans se cramer » et décrochages réécrits). Places à la hanche essayées, retirées (le groupe casse). Banc complet : à 20 sans vent, 1,9 → 1,4 groupe à la fin, principal 16,4 → 19,1 ; temps décalé 0 %. 592 tests, banc navigateur 57/57 | Version 0.5.5 ; à valider par le propriétaire. Reste : les coupures du départ (UF 5.6), la mi-roue jamais prise (chantier 6, UF 5.7) |
 | 2026-12-11 | UF 5.5 | Validation ; le propriétaire note qu'il n'accepterait pas d'être dernier d'une file de 20 (la moindre cassure le décroche) : un ajout à « me positionner dans le groupe » ? | **Validée par le propriétaire** (0.5.5). Question ouverte : où ranger « ne pas être exposé aux cassures » (chantier 6) |
 | 2026-12-11 | Chantier 5 | Le propriétaire : le risque d'être en queue relève de « rester dans le groupe » (satisfait même au fond), pas de « me positionner » (qui pousse déjà vers l'avant) ; il dépend du nombre de coureurs devant et de la distance à la tête, rapportés à la taille et à la densité du groupe (au fond d'un peloton dense, pas de risque ; dernier d'un groupe de 20 compact, acceptable ; dernier d'une file de 10 en ayant encore de la force, non) | Validé : UF 5.7 « le risque d'être en queue » insérée après « rejoindre » (version simple, la place seule) ; la version qui lit qui est devant au chantier 6 ; éventail et peloton deviennent 5.8 et 5.9. Prochaine étape : proposer le détail de l'UF 5.6 |
+| 2026-12-11 | UF 5.6 | Détail proposé (le groupe devant dans « rester dans le groupe », recoller à plusieurs, se laisser rejoindre ; critères ; trois questions : portée, quel groupe viser, l'isolé plus rapide). Réponses : pas de portée, le coût sur l'explosion suffit ; toujours le groupe devant (plus loin : stratégie, plus tard) ; l'isolé plus rapide n'attend pas | Validé par le propriétaire ; UF 5.6 en cours |
