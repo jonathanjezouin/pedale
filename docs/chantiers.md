@@ -1307,6 +1307,36 @@ Elles se contrarient, et c'est voulu : pousser coûte à son plan ; le creux le 
 
 **Scénario de validation** : banc d'essai, plaine, 8 coureurs, formes variées, zoom ×2, ×4 ; regarder la file tourner, cliquer celui qui cède (« pourquoi ? » : il a fait son tour, il s'écarte sans ralentir, il glisse jusqu'à sa dernière roue) puis celui qui passe devant ; puis 20 coureurs, avec et sans vent.
 
+### UF 5.5 — Le groupe plutôt que la roue  *(détail proposé le 2026-12-11, à valider par le propriétaire)*
+
+**Le défaut à corriger.** Le coureur tient une roue, pas le groupe. Si la roue devant lui décroche, il décroche avec elle, et ceux qui le suivent aussi. Au départ à 20, sans vent, le paquet se coupe parfois en deux dans les 40 premières secondes (UF 5.4 : 1,9 groupe à la fin en moyenne) : chacun garde sa roue, personne ne bouche le trou qui s'ouvre devant sa roue. Et l'abri s'annule dès que les roues se chevauchent, même décalé d'un demi-mètre : la place à la hanche de l'autre, très courue en course, ne vaut rien dans le modèle.
+
+**Ce que dit la littérature sur l'abri décalé** (résumés ; les articles complets n'étaient pas accessibles d'ici) :
+- Kyle (1979), cité par Belloli et al. (2016, soufflerie) : derrière un coureur, 44 % de résistance de l'air en moins quand les roues sont alignées ; **de 0 à 30 %** selon le chevauchement et l'écart de côté. L'abri décalé existe, il est plus faible.
+- Belloli et al. et l'étude sur site qui suit (« Ring of Fire », 2020-2021) : le gain du coureur abrité va de 27 % à 66 % selon la position. **L'écart de côté compte plus que l'écart en long.** Côte à côte, la traînée augmente de plus de 6 %.
+- Blocken et al. (2013, simulation numérique validée en soufflerie) et Barry et al. (2014) : celui de derrière gagne jusqu'à 49 % environ ; celui de devant, 2 à 5 %, que le modèle néglige.
+
+**Ce que fait l'UF**
+1. **L'abri en position décalée, dans le monde et dans leur tête** (piste du propriétaire). Le sillage part du corps du coureur de devant, pas de sa roue arrière. Une roue avant qui arrive à hauteur de sa roue arrière, décalée d'un demi-mètre, reçoit encore une part d'abri. Calage : aligné, rien ne change ; à mi-roue, décalé de 0,5 m, autour de 20 à 30 % ; côte à côte, rien ; l'écart de côté y pèse plus que l'écart en long. Le coureur en a la même idée, comme pour le mur (UF 5.2). La proximité suit : à mi-roue, décalé, on peut être plus près que dans l'axe, puisque les roues ne se touchent pas. Les emprises (UF 5.2) le permettent déjà.
+2. **Viser une zone, pas une roue.** « Rester dans le groupe » se mesure au groupe : à l'écart qui s'ouvre entre lui et ceux qui sont devant la roue qu'il tient. Si cette roue décroche, il la double et referme le trou, tant que c'est encore un petit trou (quelques secondes au plus). Rejoindre un groupe déjà parti relève de l'UF 5.6.
+3. **Garder mon explosion**, une envie à part. Aujourd'hui, « rester dans le groupe » se pénalise elle-même selon l'explosion qu'elle coûte (UF 5.3). Cette part en sort et devient sa propre envie. Une place moins abritée est acceptable tant qu'elle ne consomme pas d'explosion. Refermer un trou en coûte : il la mettra en balance avec « rester dans le groupe ».
+4. **La place d'où suivre coûte peu.** Les places décalées, à mi-roue, entrent dans le choix (UF 5.2, 5.3). Elles sont notées comme les autres : l'abri qu'elles donnent, et ce que coûterait une accélération du coureur de devant. Plus près en long, il y a moins de trou à refermer. C'est la version défensive de « être bien placé » ; l'offensive est au chantier 7. On ne force pas ces places : on mesure si elles sont prises.
+
+**Critères**
+- [auto] **L'abri décalé suit la littérature** : aligné, la loi ne change pas (tests des UF 4.3 et 5.2) ; à mi-roue, décalé de 0,4 à 0,6 m, entre 15 et 30 % ; côte à côte, rien ; la baisse est plus rapide en écart de côté qu'en écart en long. Tableau avant / après dans les résultats. Le coureur estime le même abri que le monde.
+- [auto] **Doubler celui qui décroche** : dans une file de 8, un coureur nettement plus faible au milieu (forme −20 %) ; quand il décroche, ceux qui le suivent le doublent et restent avec le groupe. Lui finit seul derrière. À l'UF 5.4, ils partent avec lui (mesuré avant, pour comparer).
+- [auto] **Une nouvelle mesure, les décrochages du groupe** : un coureur qui sort du groupe principal encore en course, plutôt qu'une roue perdue. À 20, sans vent : le départ ne se coupe plus en deux (au plus 1,2 groupe à la fin en moyenne, contre 1,9) ; décrochages au moins divisés par deux par rapport à l'UF 5.4 (mesurés avant).
+- [auto] **Garder mon explosion** : retrait des causes. Sans cette envie, ils dépensent plus d'explosion pour suivre ; avec elle seule, sans « rester dans le groupe », ils laissent filer. Le test de l'UF 5.3 « un coureur 20 % moins en forme tient puis lâche, en gardant de son explosion » passe toujours.
+- [auto] **Mesuré sans être forcé** : la part du temps passé en position décalée ; sous une accélération du meneur, le groupe s'étire et les plus faibles se retrouvent en queue (longueur du groupe et rang des plus faibles, avant et pendant).
+- [auto] **Rien ne se dégrade** : les tests des UF 4.4, 4.5 et 5.4 passent (s'il faut en adapter un, le propriétaire en décide d'abord) ; aucun chevauchement ; pertes de roue et retenues à 20 au plus à leur niveau de l'UF 5.4 ; coût d'un pas à 20 sous 2 ms.
+- [visuel] La lecture « Envies » montre « garder mon explosion » ; captures d'un coureur à mi-roue, décalé, et d'un coureur qui en double un qui décroche.
+- [valid] Le propriétaire regarde un groupe de 20 au banc d'essai, avec un coureur faible au milieu, et demande « pourquoi ? » à celui qui le double.
+
+**Questions au propriétaire**
+1. Changer la loi de l'abri dans le monde (le sillage part du corps du coureur de devant), calée sur ces ordres de grandeur : d'accord ?
+2. Refermer un trou : seulement s'il est encore petit (quelques secondes) dans cette UF, et un vrai trou à l'UF 5.6 « rejoindre » : d'accord sur ce partage ?
+3. La place décalée : choisie par les envies si elle est bien notée, jamais imposée ; et si elle n'est presque jamais prise, on le mesure et on en cherche la raison, sans la forcer : d'accord ?
+
 ## 10. Chantier 6 — Lire la course et choisir son groupe
 
 *(Découpage des chantiers 6 et 7 décidé avec le propriétaire le 2026-12-11 : l'ancien chantier 6 « La décision » est coupé en deux ; le joueur passe au chantier 8. Les renvois « chantier 6 » écrits avant cette date désignent les chantiers 6 et 7.)* La **stratégie individuelle** : des coureurs sans équipe, qui se comparent.
@@ -1413,3 +1443,4 @@ Les actions stratégiques. À la fin de ce chantier : **une course simulée de b
 | 2026-12-11 | UF 5.4 | Détail proposé (céder sans freiner la file, on passe devant parce que le groupe va moins vite que son plan, file simple, coude levé ; critères) | Validé par le propriétaire ; UF 5.4 en cours |
 | 2026-12-11 | UF 5.4 | Céder sans freiner la file, glisser jusqu'à sa dernière roue ; une tenue de roue sans accordéon (ne pas ralentir plus fort que la roue tant qu'il a de la marge, ne freiner que s'il le faut) ; garder l'allure à la relève ; céder pour s'abriter, d'après la vitesse de l'air ; coude levé. Sauter son tour, essayé, abandonné (la file de 20 se désorganise). Banc complet : à 20, pertes de roue 7,5 → 0,3 et 14,8 → 0,1, retenues 10,3 → 0,1 et 44,6 → 0 ; tous mènent ; temps en tête selon la forme 0,11 à 0,51 ; creux en queue à la relève 0,2 à 0,7 km/h. 585 tests, banc navigateur 56/56 | Version 0.5.4 ; à valider par le propriétaire. Reste : le départ à 20 qui se coupe en deux (UF 5.5, 5.6) |
 | 2026-12-11 | UF 5.4 | Validation : la lecture du retrait « plan plus lent que le groupe » et les deux tests changés de forme seulement | **Validée par le propriétaire** (0.5.4). Prochaine étape : proposer le détail de l'UF 5.5 |
+| 2026-12-11 | UF 5.5 | Détail proposé : l'abri décalé (le sillage part du corps, calé sur Kyle 1979, Belloli 2016, Blocken 2013, Barry 2014), viser le groupe et doubler celui qui décroche, « garder mon explosion » à part, la place décalée notée comme les autres ; critères ; trois questions | À valider par le propriétaire |
