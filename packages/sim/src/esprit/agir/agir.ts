@@ -56,17 +56,25 @@ function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number,
   // il se laisse rejoindre (la roue n'est pas encore devant lui) : il lève le pied en douceur, comme il arrive sur une roue par l'arrière
   const rejoint = seLaisseRejoindre(r);
   const decelerationMax_m_s2 = rejoint ? ROUE.decelerationApproche_m_s2 : ROUE.decelerationMax_m_s2;
-  const voulue_m_s2 = borner(roueAccelere_m_s2 + (vitesseDeTenue_m_s(r) - v) / ROUE.tempsReponse_s, -decelerationMax_m_s2, ROUE.accelerationMax_m_s2);
+  const brute_m_s2 = borner(roueAccelere_m_s2 + (vitesseDeTenue_m_s(r) - v) / ROUE.tempsReponse_s, -decelerationMax_m_s2, ROUE.accelerationMax_m_s2);
+  // dans une file (UF 5.4) : quand la roue ralentit, tant qu'il a de la marge, il ne ralentit pas plus fort qu'elle ; l'écart se resserre un peu,
+  // mais le ralentissement ne grandit pas de roue en roue jusqu'en queue de la file (quand elle ne ralentit pas, en descente, il garde l'écart)
+  const enFile = !rejoint && Math.abs(v - r.vitesseRoue_m_s) < ROUE.enFile_m_s && r.ecartRoues_m < r.ecartVise_m + ROUE.enFile_m;
+  const marge = enFile && r.ecartRoues_m - Math.max(0, v - r.vitesseRoue_m_s) * ROUE.delaiFile_s > ROUE.ecartViseMin_m + ROUE.margeFile_m;
+  const voulue_m_s2 = marge && roueAccelere_m_s2 < -ROUE.roueRalentit_m_s2 ? Math.max(brute_m_s2, roueAccelere_m_s2) : brute_m_s2;
   const force_N = forceResistante_N(r, ecart_m_s2);
   const vForce = Math.max(v, 1);
   const puissance_w = freinVirage_ratio > 0 ? 0 : borner(vForce * (EFFORT.masse_kg * voulue_m_s2 + force_N), 0, r.puissanceMax_w);
   const sansFrein_m_s2 = (puissance_w / vForce - force_N) / EFFORT.masse_kg;
   const manque_m_s2 = sansFrein_m_s2 - voulue_m_s2;
   // il se laisse rejoindre (la roue n'est pas encore devant lui) : roue libre, sans freiner
-  // dans une roue, il ne freine que s'il le faut vraiment (UF 5.4) : il se laisse d'abord rouler, l'écart se resserre un peu, et il ne freine que
-  // s'il va toucher la roue dans la seconde ; freiner pour rien fait freiner toute la file derrière lui, de plus en plus fort
-  const vaToucher = r.ecartRoues_m - (v - r.vitesseRoue_m_s) * ROUE.delaiFreinage_s < ROUE.ecartViseMin_m;
-  const freinRoue_ratio = puissance_w === 0 && !rejoint && vaToucher && manque_m_s2 > CONDUITE.decelerationNegligeable_m_s2 ? borner(manque_m_s2 / CONDUITE.freinageMaxCorps_m_s2, 0, 1) : 0;
+  // dans une roue, il ne freine que s'il le faut (UF 5.4) : quand, en roue libre, il ne cesserait pas de se rapprocher de la roue avant d'en être
+  // à `ecartViseMin_m`, ou qu'il y est déjà ; sinon il se laisse rouler et l'écart se resserre un peu. Freiner pour un rien fait freiner toute la file derrière lui, de plus en plus fort
+  const approche_m_s = v - r.vitesseRoue_m_s;
+  const reste_m = Math.max(r.ecartRoues_m - ROUE.ecartViseMin_m - ROUE.margeFile_m, 0.01);
+  const vaToucher = approche_m_s > 0 && (approche_m_s * approche_m_s) / (2 * reste_m) > ROUE.prudence_ratio * (roueAccelere_m_s2 - sansFrein_m_s2);
+  const tropPres = r.ecartRoues_m < ROUE.ecartViseMin_m; // déjà trop près (la roue le retient) : il freine pour reprendre de l'air
+  const freinRoue_ratio = puissance_w === 0 && !rejoint && (!enFile || vaToucher || tropPres) && manque_m_s2 > CONDUITE.decelerationNegligeable_m_s2 ? borner(manque_m_s2 / CONDUITE.freinageMaxCorps_m_s2, 0, 1) : 0;
   const freinage_ratio = Math.max(freinVirage_ratio, freinRoue_ratio);
   // il n'apprend rien d'un pas où il freine pour un virage : la route peut le retenir plus que ses freins (filet de sécurité du monde)
   const prevue_m_s2 = freinVirage_ratio > 0 ? NaN : sansFrein_m_s2 - freinage_ratio * CONDUITE.freinageMaxCorps_m_s2;
