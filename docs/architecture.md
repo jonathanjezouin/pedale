@@ -22,7 +22,7 @@ Un coureur est une **chaîne de quatre fonctions**, et rien d'autre ne décide �
 Trois conséquences qui évitent de « partir dans tous les sens » :
 
 1. **Seule la physique modifie la position et l'énergie d'un coureur.** Les étages de décision produisent des données, jamais des effets.
-2. **Un étage ne lit que la sortie de l'étage précédent** (plus sa propre mémoire explicite). En particulier, *Vouloir* et *Agir* ne voient jamais la vérité du monde, seulement les croyances. C'est ce qui rend possible le brouillard de perception (chantier 7) sans rien réécrire.
+2. **Un étage ne lit que la sortie de l'étage précédent** (plus sa propre mémoire explicite). En particulier, *Vouloir* et *Agir* ne voient jamais la vérité du monde, seulement les croyances. C'est ce qui rend possible le brouillard de perception (chantier 8) sans rien réécrire.
 3. **Tout ce qu'une fonctionnalité ajoute a une place prévue** : elle s'ajoute à un étage, pas à côté. Le tableau du §6 indique laquelle.
 
 ## 2. Les cinq couches du code
@@ -107,12 +107,12 @@ Percevoir → Interpréter → Vouloir                                  → Agir
 ```
 
 - **Des choix possibles**, en nombre fini, propres au niveau (pour la Manœuvre : les places vues et quelques efforts).
-- **Des envies**, nommées, qui notent chaque choix de 0 à 1 : m'abriter, rester dans le groupe, suivre mon plan (UF 5.3) ; faire ma part (relais, UF 5.4) ; être bien placé (chantier 6).
+- **Des envies**, nommées, qui notent chaque choix de 0 à 1 : m'abriter, rester dans le groupe, suivre mon plan (UF 5.3) ; garder mon explosion, et la place d'où suivre coûte peu (UF 5.5) ; être bien placé, version offensive (chantier 7). Pas de « faire ma part » : on relaie parce que le groupe va moins vite que son plan (UF 5.4).
 - **Des poids** : fixes et les mêmes pour tous au chantier 5 ; au chantier 6, les objectifs (ceux du coureur, puis ceux du directeur sportif) y entrent : un objectif ne dicte pas un geste, il fait peser plus lourd certaines envies. Les profils de coureurs sont pour l'essentiel des poids différents.
 - **Les règles dures ne sont pas des envies** : ne jamais toucher un autre coureur, rester sur la chaussée, freiner pour un virage, le cadre reçu du niveau au-dessus. Elles retirent des choix avant la notation, elles ne les notent pas.
 - **Décider** retient le choix de plus haute somme pondérée, le garde un moment et n'en change que pour nettement mieux (sinon deux choix presque à égalité le feraient basculer d'un pas à l'autre).
 - **La trace** dit le choix, l'envie qui l'a emporté et celle qu'il a sacrifiée : « je pousse à 115 % de mon seuil pour ne pas perdre le groupe ».
-- **Une seule brique, générale**, utilisable à chaque niveau, chacun avec ses choix et ses envies à son échelle de temps. Branchée d'abord sur la Manœuvre (UF 5.3) ; sur l'Intention et l'Objectif au chantier 6. C'est là aussi que viendra la hiérarchie « survie > consigne > objectif > opportunisme » : des poids, et des envies qui en écrasent d'autres quand elles deviennent pressantes.
+- **Une seule brique, générale**, utilisable à chaque niveau, chacun avec ses choix et ses envies à son échelle de temps. Branchée d'abord sur la Manœuvre (UF 5.3) ; sur l'Intention et l'Objectif aux chantiers 6 et 7. C'est là aussi que viendra la hiérarchie « survie > consigne > objectif > opportunisme » : des poids, et des envies qui en écrasent d'autres quand elles deviennent pressantes.
 
 Ce découpage est une **hypothèse de départ à affiner** dans le chantier 1 puis aux chantiers 5 et 6. On pourra fusionner Objectif et Intention au début si cela suffit, mais l'interface (cadre descendant, impossibilité remontante) reste la même.
 
@@ -151,7 +151,7 @@ Statut : **retenu pour démarrer**, à réviser aux chantiers 5 et 6 si l'expér
 1. **Niveaux de Vouloir** : trois (Objectif, Intention, Manœuvre) dès le début. *(décidé)*
 2. **Cadre descendant** : *par défaut*, un cadre est une liste de **bornes simples** sur des grandeurs que le niveau inférieur produit ou observe (ex. « puissance visée ≤ X W », « écart à la roue la plus proche ≤ 10 m »). Le niveau inférieur choisit librement à l'intérieur ; un test peut vérifier qu'il n'en sort jamais.
 3. **Remontée d'impossibilité** : *par défaut*, **immédiate** : dès qu'un niveau constate qu'il ne peut plus respecter son cadre, le niveau juste au-dessus (et lui seul) se réévalue au pas suivant, sans attendre sa cadence normale.
-4. **Point d'injection du joueur** : un point unique, placé **après Interpréter**. La source externe reçoit `{ percu, croyances }` (type `EntreePilote`, sans aucun champ pour le monde) et rend soit des **Volontés** (Agir les traduit), soit des **Commandes** (Vouloir et Agir sont alors contournés). *(retenu, réalisé à l'UF 1.6 ; à confirmer au chantier 7)*
+4. **Point d'injection du joueur** : un point unique, placé **après Interpréter**. La source externe reçoit `{ percu, croyances }` (type `EntreePilote`, sans aucun champ pour le monde) et rend soit des **Volontés** (Agir les traduit), soit des **Commandes** (Vouloir et Agir sont alors contournés). *(retenu, réalisé à l'UF 1.6 ; à confirmer au chantier 8)*
 5. **Mémoire du coureur** : *par défaut*, **un bloc de mémoire par étage**, passé en entrée et rendu en sortie de la fonction (fonctions pures), et visible dans la trace.
 
 ### Précisions apprises en construisant l'UF 1.4
@@ -168,7 +168,7 @@ Statut : **retenu pour démarrer**, à réviser aux chantiers 5 et 6 si l'expér
 Le chantier 3 bis a remis le coureur seul en conformité avec ce document (aucune fonction nouvelle). Ce qui en découle pour la suite :
 
 1. **Un coureur IA est autonome.** Rien ne lui impose une puissance ni une ligne : le moteur ne modifie jamais une sortie d'étage (un test le vérifie : la physique reçoit exactement les Commandes produites par Agir). Le seul court-circuit est le point d'injection du §8.4, réservé au joueur et aux scripts de test.
-2. **Ce que le coureur sait du monde lui arrive par l'Observation.** Le profil de l'étape reconnu avant le départ est un fait du monde (`parcoursReconnu` sur le coureur réel), exposé à chaque pas (même objet, sans copie), transmis tel quel par Percevoir et gardé par Interpréter à sa première lecture. Le moteur ne place dans la mémoire initiale que les **traits propres** du coureur (graine de son penchant, erreurs d'estimation), jamais une connaissance du monde. Un futur brouillard de perception (chantier 7) pourra donc déformer le profil comme le reste.
+2. **Ce que le coureur sait du monde lui arrive par l'Observation.** Le profil de l'étape reconnu avant le départ est un fait du monde (`parcoursReconnu` sur le coureur réel), exposé à chaque pas (même objet, sans copie), transmis tel quel par Percevoir et gardé par Interpréter à sa première lecture. Le moteur ne place dans la mémoire initiale que les **traits propres** du coureur (graine de son penchant, erreurs d'estimation), jamais une connaissance du monde. Un futur brouillard de perception (chantier 8) pourra donc déformer le profil comme le reste.
 3. **La ligne est celle du coureur.** L'Observation n'expose que la route ; Interpréter tient une carte locale de ce qu'il voit et de ce qu'il vient de voir (`routeConnue`) ; Vouloir y trace sa ligne. Les lignes calculées par le monde sur l'étape entière ne servent qu'à l'affichage et de référence aux tests.
 4. **Constantes.** Les constantes de comportement vivent dans `monde/parametres.ts` et `esprit/parametres.ts`. Restent dans la logique, assumés : les garde-fous numériques (division par zéro, rayon minimal de 5 % dans le calcul d'un rayon décalé, epsilon de comparaison, vitesse minimale de 0,1 m/s pour un temps estimé) et les réglages d'algorithme (nombre d'itérations d'une dichotomie, taille d'une table).
 5. **Hasard.** Tout tirage passe par le générateur seedé (`creerAlea`), y compris le penchant propre de chaque coureur, tiré de sa graine.
