@@ -1247,6 +1247,25 @@ Elles se contrarient, et c'est voulu : pousser coûte à son plan ; le creux le 
 2. « Être bien placé » dès cette UF : **non**, c'est de la stratégie (se placer pour ne pas décrocher sur une accélération, pour réagir à une attaque) : chantier 6.
 3. Des poids qui changent avec l'objectif : **chantier 6**. Le propriétaire a demandé à la place une couche « décider » qui arbitre les vouloir, avec une entrée venue des objectifs : c'est la brique ci-dessus, dans Vouloir, utilisable à chacun de ses niveaux ; les objectifs y entreront par les poids.
 
+### UF 5.4 — La file et ses relais  *(détail validé par le propriétaire le 2026-12-11)*
+
+**Le défaut à corriger : l'accordéon.** Celui qui a fait son tour lève le pied avant que le suivant l'ait passé ; toute la file freine, l'onde grandit en remontant la file : d'où une grande part des pertes de roue et des retenues à 20 (UF 5.2, 5.3). En course, c'est l'inverse : il s'écarte d'abord, sans ralentir ; la file ne freine pas.
+
+**Ce que fait l'UF**
+1. **Céder sans freiner la file** : il s'écarte d'abord, à la même vitesse ; hors de la file, il lève le pied et glisse le long de la file jusqu'à **sa dernière roue**, qu'il prend avec « rejoindre » (UF 4.5) ; celui qui se retrouve devant garde l'allure du groupe.
+2. **On passe devant parce que le groupe va moins vite que son plan** : pas d'envie « faire ma part » (rester abrité est le défaut, décision du propriétaire) ; c'est « suivre mon plan » et le dépassement « trop lent » de l'UF 4.4, vérifié dans un groupe.
+3. **File simple** (le tourniquet : UF 5.7).
+4. **Le coude levé** : le signe de passer exposé dans l'instantané, dessiné comme une posture, sans effet sur la simulation.
+
+**Critères**
+- [auto] Rotations émergentes à 4, 8 et 20 coureurs, sur 20 courses ; le temps en tête croît avec la forme ; personne ne fait tout le travail (un nettement plus faible peut ne jamais mener).
+- [auto] Plus d'accordéon (nouvelle mesure du banc) : à chaque relève, la vitesse de la file baisse de moins d'environ 1 km/h, et la baisse ne grandit pas en remontant la file.
+- [auto] Venus de l'UF 5.3, à 20 coureurs : pertes de roue au moins divisées par deux (sous 3,8 sans vent, 7,4 au vent) ; retenues par la physique sous 5,8 et 34,1 (UF 5.2).
+- [auto] Retrait des causes : sans la charge des jambes, plus de rotation ; sans aspiration, plus de relais ; avec un plan plus lent que le groupe, personne ne passe devant.
+- [auto] Rien ne change à deux : les tests de l'UF 4.5 passent (s'il faut en adapter un, le propriétaire en décide d'abord).
+- [visuel] Le coude levé au banc d'essai ; capture d'une file de 8 qui tourne.
+- [valid] Le propriétaire regarde une file de 8 puis de 20 tourner au banc d'essai, et demande « pourquoi ? » à celui qui cède et à celui qui passe devant.
+
 ## 10. Chantier 6 — Lire la course et choisir son groupe
 
 *(Découpage des chantiers 6 et 7 décidé avec le propriétaire le 2026-12-11 : l'ancien chantier 6 « La décision » est coupé en deux ; le joueur passe au chantier 8. Les renvois « chantier 6 » écrits avant cette date désignent les chantiers 6 et 7.)* La **stratégie individuelle** : des coureurs sans équipe, qui se comparent.
@@ -1350,3 +1369,4 @@ Les actions stratégiques. À la fin de ce chantier : **une course simulée de b
 | 2026-12-10 | UF 5.3 | Critères [auto] passés : tests et navigateur ; mesure des pertes de roue corrigée, bancs des UF 5.1 et 5.2 recalculés ; à 8, pertes 1,6 → 0,3 et 1,3 groupe à la fin ; lecture « Envies » | Non tenus : pertes à 20 non divisées par deux (déplacé à l'UF 5.4, accord du propriétaire) ; retenues à 20 en hausse (décision attendue) ; paquet absent (chantier 6) ; version 0.5.3 ; validation du propriétaire en attente |
 | 2026-12-10 | UF 5.3 | Le propriétaire reporte la hausse des retenues à 20 à l'UF 5.4 et valide l'UF 5.3 | UF 5.4 : pertes à 20 et retenues ajoutées à ses critères ; détail à proposer |
 | 2026-12-11 | Chantiers 5 à 8 | Le propriétaire précise : rester dans le groupe est le défaut, prendre un relais est volontaire ; viser une zone plutôt qu'une roue, doubler celui qui décroche, accepter moins d'abri sans consommer son explosion, la place décalée d'où suivre coûte peu (le sillage partirait plus près du coureur) ; se comparer, être mécontent, collaborer, suivre ou attaquer est stratégique ; éventail et peloton doivent émerger | Validé : la frontière non stratégique / stratégique ; chantier 5 revu (UF 5.4 relais sans « faire ma part », UF 5.5 « le groupe plutôt que la roue » insérée, 5.7 et 5.8 deviennent des vérifications) ; chantier 6 coupé en deux (6 « Lire la course et choisir son groupe », 7 « Attaquer ») ; le joueur au chantier 8 ; les équipes après. Détail de l'UF 5.4 à proposer |
+| 2026-12-11 | UF 5.4 | Détail proposé (céder sans freiner la file, on passe devant parce que le groupe va moins vite que son plan, file simple, coude levé ; critères) | Validé par le propriétaire ; UF 5.4 en cours |

@@ -36,6 +36,11 @@ export const DEFINITIONS = {
   coteACoteMax_m: 1.6,
   /** Un effort : au-dessus de 105 % de son seuil (UF 5.3). */
   effortSeuil_ratio: 1.05,
+  /**
+   * L'accordéon à la relève (UF 5.4) : à chaque changement de meneur, la vitesse de référence de chacun est celle qu'il avait 10 s avant le changement ;
+   * le creux, la baisse jusqu'à sa vitesse la plus basse entre ces 10 s avant et 20 s après. Mesuré pour le nouveau meneur (tête) et le dernier du groupe (queue).
+   */
+  releveAvant_s: 10, releveApres_s: 20,
 } as const;
 
 /** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
@@ -80,6 +85,8 @@ export interface BilanGroupe {
   /** Part du temps en tête du groupe principal : le coureur le plus présent, et le moins présent. */
   readonly tempsEnTeteMax_ratio: number;
   readonly tempsEnTeteMin_ratio: number;
+  /** Part du temps en tête de chacun (UF 5.4). */
+  readonly tempsEnTete_ratio: Readonly<Record<string, number>>;
   readonly pertesDeRoue_n: number;
   /** Chevauchements : épisodes (une paire qui commence à se chevaucher) et pas × paires. */
   readonly chevauchements_n: number;
@@ -98,6 +105,10 @@ export interface BilanGroupe {
   readonly effortsParHeure_n: number;
   readonly effortMedian_s: number;
   readonly effortP90_s: number;
+  /** L'accordéon à la relève (UF 5.4) : creux de vitesse médian (km/h) de la tête et de la queue du groupe principal, et au 90e centile. */
+  readonly creuxTete_kmh: number;
+  readonly creuxQueue_kmh: number;
+  readonly creuxQueueP90_kmh: number;
   readonly vitesseMoyenne_kmh: number;
   /** Partage de l'effort : travail du coureur qui en a fait le plus sur celui qui en a fait le moins, sur la fenêtre de mesure. */
   readonly travailMaxSurMin_ratio: number;
@@ -132,6 +143,9 @@ export function creerMesureGroupe(debut_s = 60) {
   const efforts: number[] = [];
   const chevauche = new Set<string>(), frole = new Set<string>();
   let chevauchements = 0, pasChevauches = 0, frolements = 0;
+  const histoire: { t: number; v: ReadonlyMap<string, number> }[] = []; // les vitesses des dernières secondes
+  const releves: { fin: number; tete: string; queue: string; ref: Map<string, number>; min: Map<string, number> }[] = [];
+  const creuxTete: number[] = [], creuxQueue: number[] = [];
   let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0;
 
   return {
@@ -150,7 +164,21 @@ export function creerMesureGroupe(debut_s = 60) {
         enTete.set(devant.id, (enTete.get(devant.id) ?? 0) + dt);
         if (devant.id !== candidat) { candidat = devant.id; candidatDepuis = t; }
         if (candidat !== meneur && t - candidatDepuis >= D.maintienMeneur_s) {
-          if (meneur !== null) { changements++; if (Number.isFinite(debutTour)) tours.push(candidatDepuis - debutTour); }
+          if (meneur !== null) {
+            changements++; if (Number.isFinite(debutTour)) tours.push(candidatDepuis - debutTour);
+            const queue = g[g.length - 1] as CoureurMesure;
+            const avant = histoire.find((h) => h.t >= candidatDepuis - D.releveAvant_s);
+            if (avant && g.length >= 3) {
+              const ids = [devant.id, queue.id], ref = new Map<string, number>(), min = new Map<string, number>();
+              for (const id of ids) {
+                const v0 = avant.v.get(id);
+                if (v0 === undefined) continue;
+                ref.set(id, v0);
+                min.set(id, Math.min(...histoire.filter((h) => h.t >= avant.t).map((h) => h.v.get(id) ?? Infinity)));
+              }
+              if (ref.size === 2) releves.push({ fin: candidatDepuis + D.releveApres_s, tete: devant.id, queue: queue.id, ref, min });
+            }
+          }
           meneur = candidat; meneurs.add(meneur); debutTour = candidatDepuis;
         }
         for (const c of g.slice(1)) {
@@ -163,6 +191,19 @@ export function creerMesureGroupe(debut_s = 60) {
         for (const c of g.slice(1)) {
           if (g.some((o) => o !== c && Math.abs(o.s_m - c.s_m) < D.longueurVelo_m
             && Math.abs(o.d_m - c.d_m) >= D.coteACoteMin_m && Math.abs(o.d_m - c.d_m) <= D.coteACoteMax_m)) coteACoteN++;
+        }
+      }
+      // l'accordéon (UF 5.4)
+      const vitesses = new Map(enCourse.map((c) => [c.id, c.vitesse_m_s]));
+      histoire.push({ t, v: vitesses });
+      while (histoire.length && (histoire[0] as { t: number }).t < t - D.releveAvant_s - D.maintienMeneur_s - 1) histoire.shift();
+      for (let k = releves.length - 1; k >= 0; k--) {
+        const r = releves[k] as (typeof releves)[number];
+        for (const [id, m] of r.min) { const v = vitesses.get(id); if (v !== undefined && v < m) r.min.set(id, v); }
+        if (t >= r.fin) {
+          creuxTete.push(((r.ref.get(r.tete) as number) - (r.min.get(r.tete) as number)) * 3.6);
+          creuxQueue.push(((r.ref.get(r.queue) as number) - (r.min.get(r.queue) as number)) * 3.6);
+          releves.splice(k, 1);
         }
       }
       // roues tenues et perdues : la roue est celle du coureur le plus proche devant ; perdue quand c'est elle qui s'en va devant (UF 5.3 : pas quand il
@@ -220,6 +261,7 @@ export function creerMesureGroupe(debut_s = 60) {
         toursCourts_ratio: tours.length ? tours.filter((x) => x < 10).length / tours.length : NaN,
         meneursDistincts_n: meneurs.size,
         tempsEnTeteMax_ratio: Math.max(...parts), tempsEnTeteMin_ratio: Math.min(...parts),
+        tempsEnTete_ratio: Object.fromEntries(ids.map((id, k) => [id, parts[k] as number])),
         pertesDeRoue_n: pertes,
         chevauchements_n: chevauchements, pasChevauches_n: pasChevauches, frolements_n: frolements,
         abriHorsTete_ratio: abriN ? abriSomme / abriN : NaN, abriFaible_ratio: abriN ? abriFaibleN / abriN : NaN,
@@ -229,6 +271,7 @@ export function creerMesureGroupe(debut_s = 60) {
         effortsParHeure_n: efforts.length / Math.max(ids.length, 1) / Math.max(duree / 3600, 1e-9),
         effortMedian_s: centile(efforts, 0.5), effortP90_s: centile(efforts, 0.9),
         contacts_n: d.cs.reduce((a, c) => a + (c.contacts_n ?? 0) - (p.cs.get(c.id)?.contacts_n ?? 0), 0),
+        creuxTete_kmh: centile(creuxTete, 0.5), creuxQueue_kmh: centile(creuxQueue, 0.5), creuxQueueP90_kmh: centile(creuxQueue, 0.9),
         vitesseMoyenne_kmh: duree > 0 ? (distances.reduce((a, b) => a + b, 0) / distances.length / duree) * 3.6 : NaN,
         travailMaxSurMin_ratio: Math.max(...travaux) / Math.max(Math.min(...travaux), 1e-9),
         groupesFin_n: gs.length, principalFin_n: groupePrincipal(enCourse).length,

@@ -89,17 +89,24 @@ export interface RoueTenue {
   readonly abri_ratio: number;
   /** L'effort le plus fort qu'il s'accorde pour revenir ou tenir cette roue. */
   readonly puissanceMax_w: number;
+  /** Quand elle est derrière lui (il se laisse rejoindre) : de combien au plus il roule moins vite qu'elle (UF 5.4 ; absent : la marge ordinaire). */
+  readonly margeRejoindre_m_s?: number;
 }
 
 /**
- * Le relais qu'il cède (UF 4.5) : il a fait son tour, il fait signe à celui qui est dans sa roue, s'écarte et lève le pied jusqu'à ce que l'autre l'ait passé.
- * Agir en tire le signe ; Vouloir s'en souvient d'un pas à l'autre (le côté où il s'est écarté ne change pas en cours de route).
+ * Le relais qu'il cède (UF 4.5, UF 5.4) : il a fait son tour, il fait signe à celui qui est dans sa roue et s'écarte, sans ralentir ; une fois hors de
+ * la file, il lève le pied et glisse le long de la file jusqu'à sa dernière roue, qu'il prend. Agir en tire le signe ; Vouloir s'en souvient d'un pas
+ * à l'autre (le côté où il s'est écarté ne change pas en cours de route).
  */
 export interface RelaisCede {
   /** Celui à qui il cède le relais. */
   readonly id: CoureurId;
   /** Le décalage (à l'axe de la route) où il s'est mis pour le laisser passer. */
   readonly decalage_m: number;
+  /** La dernière roue de la file, vers laquelle il glisse (UF 5.4 ; null : personne derrière lui). */
+  readonly derniere?: CoureurId | null;
+  /** Il est sorti de la file et glisse (UF 5.4) ; avant, il s'écarte sans ralentir. */
+  readonly glisse?: boolean;
 }
 
 /** Sortie de VOULOIR : la pile des trois niveaux. */

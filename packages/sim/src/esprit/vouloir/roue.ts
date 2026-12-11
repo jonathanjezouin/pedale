@@ -103,19 +103,63 @@ export interface ChoixRelais {
 }
 
 /**
- * Céder le relais (UF 4.5) : il a fait son tour (ses jambes ont chargé) et quelqu'un est dans sa roue ; il lui fait signe, s'écarte du côté du centre
- * de la chaussée s'il y a la place (de l'autre sinon) et attend que l'autre l'ait passé d'une longueur de vélo. Si l'autre n'est plus à portée, il
- * reprend sa route. `precedent` : le relais qu'il cédait au pas d'avant (il garde son côté).
+ * Sa dernière roue (UF 5.4) : la file derrière lui (et à côté de lui, une fois écarté), de roue en roue tant que deux coureurs qui se suivent sont à moins
+ * de `trouFile_m` entre les roues ; le dernier. Null : personne derrière lui.
+ */
+export function derniereRoue(c: Croyances): CroyanceAutre | null {
+  const L = ABRI.longueurVelo_m;
+  const derriere = c.autres.filter((a) => a.ecartDevant_m < L).sort((x, y) => y.ecartDevant_m - x.ecartDevant_m);
+  let dernier: CroyanceAutre | null = null, avant_m: number = L;
+  for (const a of derriere) {
+    if (avant_m - a.ecartDevant_m - L > RELAIS.trouFile_m) break;
+    dernier = a; avant_m = a.ecartDevant_m;
+  }
+  return dernier;
+}
+
+/**
+ * Où il glisse (UF 5.4) : à `ecartCote_m` de côté du coureur de la file le plus près de sa hauteur, du côté où il s'est écarté ; la file serpente, il
+ * la longe. Personne à sa hauteur : le décalage où il s'était écarté.
+ */
+export function decalageLeLongDeLaFile(c: Croyances, relais: RelaisCede): number {
+  const L = ABRI.longueurVelo_m;
+  const voisin = c.autres.filter((a) => Math.abs(a.ecartDevant_m) < 2 * L).sort((x, y) => Math.abs(x.ecartDevant_m) - Math.abs(y.ecartDevant_m))[0];
+  if (!voisin) return relais.decalage_m;
+  const axe_m = c.soi.decalage_m + voisin.ecartLateral_m;
+  const cote = relais.decalage_m >= axe_m ? 1 : -1;
+  return axe_m + cote * RELAIS.ecartCote_m;
+}
+
+/**
+ * Céder le relais (UF 4.5, UF 5.4) : il a fait son tour (ses jambes ont chargé) et quelqu'un est dans sa roue ; il lui fait signe et s'écarte du côté du
+ * centre de la chaussée s'il y a la place (de l'autre sinon), **sans ralentir** : la file ne freine pas derrière lui. Une fois hors de la file, il glisse
+ * le long d'elle jusqu'à sa dernière roue, et la prend quand elle arrive devant lui. Si celui à qui il cédait n'est pas venu, il reprend sa route.
+ * `precedent` : le relais qu'il cédait au pas d'avant (il garde son côté).
  */
 export function cederLeRelais(c: Croyances, precedent: RelaisCede | null, borner: (d_m: number) => number): ChoixRelais {
+  const L = ABRI.longueurVelo_m;
   if (precedent) {
     const a = c.autres.find((x) => x.id === precedent.id);
-    if (a && a.ecartDevant_m < ABRI.longueurVelo_m && a.ecartDevant_m > -(ABRI.longueurVelo_m + RELAIS.porteeRelais_m)) {
-      return { relais: precedent, raison: { code: 'ceder_le_relais', explication: `J'ai fait mon tour : je me suis écarté, j'attends que ${a.id} me passe.` } };
+    const glisse = precedent.glisse === true || Math.abs(c.soi.decalage_m - precedent.decalage_m) <= RELAIS.horsDeLaFile_m;
+    if (!glisse) {
+      if (a && a.ecartDevant_m < L && a.ecartDevant_m > -(L + RELAIS.porteeRelais_m)) {
+        return { relais: { ...precedent, glisse: false }, raison: { code: 'ceder_le_relais', explication: `J'ai fait mon tour : je fais signe à ${a.id} de passer et je m'écarte, sans ralentir pour ne pas freiner la file.` } };
+      }
+      if (!a || a.ecartDevant_m <= -(L + RELAIS.porteeRelais_m)) {
+        return { relais: null, raison: { code: 'relais_abandonne', explication: `${precedent.id} n'est pas venu prendre le relais : je reprends ma route.` } };
+      }
     }
-    return a && a.ecartDevant_m >= ABRI.longueurVelo_m
-      ? { relais: null, raison: { code: 'relais_passe', explication: `${a.id} m'a passé : il mène, je vais dans sa roue.` } }
-      : { relais: null, raison: { code: 'relais_abandonne', explication: `${precedent.id} n'est pas venu prendre le relais : je reprends ma route.` } };
+    const derniere = derniereRoue(c);
+    if (derniere) {
+      return {
+        relais: { ...precedent, glisse: true, derniere: derniere.id },
+        raison: { code: 'ceder_le_relais', explication: `J'ai fait mon tour : je glisse le long de la file jusqu'à sa dernière roue, celle de ${derniere.id}.` },
+      };
+    }
+    const devant = precedent.derniere ? c.autres.find((x) => x.id === precedent.derniere) : a;
+    return devant && devant.ecartDevant_m >= L
+      ? { relais: null, raison: { code: 'relais_passe', explication: `Je suis au bout de la file : je prends la roue de ${devant.id}.` } }
+      : { relais: null, raison: { code: 'relais_abandonne', explication: 'Plus personne derrière moi : je reprends ma route.' } };
   }
   if (c.soi.chargeJambes_ratio < RELAIS.chargeTour_ratio || c.soi.enTeteDepuis_s < RELAIS.tourMini_s
     || c.soi.vitesse_m_s < RELAIS.vitesseMinRelais_m_s) return { relais: null, raison: null };
@@ -127,8 +171,8 @@ export function cederLeRelais(c: Croyances, precedent: RelaisCede | null, borner
   const second = borner(soi_m - cote * RELAIS.ecartCote_m);
   const decalage_m = Math.abs(premier - soi_m) >= ROUE.ecartLateralLibre_m || Math.abs(premier - soi_m) >= Math.abs(second - soi_m) ? premier : second;
   return {
-    relais: { id: suiveur.id, decalage_m },
-    raison: { code: 'ceder_le_relais', explication: `Mes jambes chargent : j'ai fait mon tour. Je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.` },
+    relais: { id: suiveur.id, decalage_m, derniere: null, glisse: false },
+    raison: { code: 'ceder_le_relais', explication: `Mes jambes chargent : j'ai fait mon tour. Je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}, sans ralentir.` },
   };
 }
 
@@ -145,7 +189,7 @@ export function seLaisserRejoindre(
   if (allureSeul_m_s === null || c.soi.vitesse_m_s < ROUE.vitesseMiniTenue_m_s) return { roue: null, raison: null };
   const L = ABRI.longueurVelo_m;
   const pasEncorePasse = (a: CroyanceAutre): boolean => a.ecartDevant_m < L && -a.ecartDevant_m - 2 * L <= ROUE.porteeRejoindre_m;
-  const candidats = c.autres.filter((a) => pasEncorePasse(a) && (a.id === cible || (
+  const candidats = c.autres.filter((a) => (a.id === cible ? a.ecartDevant_m < L : pasEncorePasse(a)) && (a.id === cible || (
     Math.abs(a.ecartLateral_m) >= ROUE.ecartLateralRejoindre_m
     && (a.id === tenue || a.vitesse_m_s >= c.soi.vitesse_m_s + ROUE.vitesseRejoindre_m_s)
     && a.vitesse_m_s >= ROUE.vitesseMinPrise_ratio * allureSeul_m_s

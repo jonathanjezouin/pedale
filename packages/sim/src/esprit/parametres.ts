@@ -140,6 +140,7 @@ export const ABRI = {
  */
 export const PLACE = {
   emprise_m: 0.6, // deux coureurs à moins de 0,6 m de côté (milieu à milieu) sont dans le même couloir : épaules et guidons se touchent
+  longer_m: 0.5, // celui qui glisse le long de la file en faisant signe (UF 5.4) : on le longe à 0,5 m d'axe à axe (deux emprises côte à côte), sans le prendre pour un bouchon
   portee_m: 30, // il regarde les coureurs jusqu'à 30 m devant lui (entre les roues, comme pour une roue à prendre)
   coteACote_m: 1.75, // deux coureurs à moins d'une longueur de vélo l'un de l'autre sont côte à côte...
   murMin_m: 0.6, // ... et, entre 0,6 et 1,6 m de côté, ouvrent un couloir entre eux
@@ -217,6 +218,11 @@ export const ROUE = {
   porteeRejoindre_m: 10, // un coureur à moins de 10 m derrière lui (entre les roues), ou à sa hauteur...
   ecartLateralRejoindre_m: 0.8, // ... décalé d'au moins 0,8 m (il est en train de passer, pas de se mettre dans sa roue)...
   vitesseRejoindre_m_s: 0.2, // ... et plus rapide que lui de 0,2 m/s au moins (ou qu'il se laisse déjà rejoindre)
+  // UF 5.4 : l'accordéon. Dans une roue, freiner pour un rien fait freiner celui de derrière un peu plus fort, et ainsi de suite : en queue d'une
+  // file de 20, un ralentissement de 0,1 km/h en tête en devenait un de 8 km/h. Il se laisse d'abord rouler, l'écart se resserre un peu, et il ne
+  // freine que s'il va toucher la roue.
+  ecartViseMin_m: 0.2, // toucher la roue : à moins de 0,2 m d'elle
+  delaiFreinage_s: 1, // dans une roue, il ne freine que si, à ce train, il serait à moins de 0,2 m de la roue dans 1 s ; sinon il se laisse rouler
   margeRejoindre_m_s: 0.5, // il roule au plus 0,5 m/s moins vite que lui, de moins en moins à mesure qu'il passe ; sans freiner
 } as const;
 
@@ -236,4 +242,9 @@ export const RELAIS = {
   ecartLateralRoueSuivie_m: 0.6, // ... et à moins de 0,6 m de son axe
   ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer ; puis il se laisse rejoindre par l'autre (`ROUE`), pour prendre sa roue quand elle passe
   porteeRelais_m: 10, // il attend que l'autre l'ait passé ; s'il n'est plus à 10 m derrière lui, il reprend sa route
+  // UF 5.4 : céder sans freiner la file
+  horsDeLaFile_m: 0.2, // il glisse une fois arrivé à 0,2 m du décalage où il s'écarte : avant, il roule comme en tête (la file ne freine pas derrière lui)
+  trouFile_m: 3, // la file derrière lui : de roue en roue, tant que deux coureurs qui se suivent sont à moins de 3 m entre les roues ; sa dernière roue est au bout
+  porteeGlisse_m: 50, // en tête, il garde sa ligne tant qu'il voit, à moins de 50 m derrière lui, un coureur qui a fait signe de passer (il glisse le long de la file)
+  glisse_m_s: 1, // il glisse le long de la file à 1 m/s (3,6 km/h) de moins qu'elle au plus, de moins en moins à mesure que sa dernière roue arrive
 } as const;

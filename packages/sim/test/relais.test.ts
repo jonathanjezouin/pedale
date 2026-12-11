@@ -67,7 +67,7 @@ describe('UF 4.5 — céder le relais (Vouloir, d’après ce qu’il croit)', (
   const suiveur = autre(-(VELO + 0.5), { id: 's' });
   it('ses jambes ont chargé, il a mené au moins 30 s, il roule à plus de 25 km/h et quelqu’un est dans sa roue : il lui cède le relais et s’écarte de 1,2 m vers le centre', () => {
     const r = cederLeRelais(croyances([suiveur], { decalage_m: -1 }), null, libre);
-    expect(r.relais).toEqual({ id: 's', decalage_m: -1 + RELAIS.ecartCote_m });
+    expect(r.relais).toMatchObject({ id: 's', decalage_m: -1 + RELAIS.ecartCote_m });
     expect(r.raison?.code).toBe('ceder_le_relais');
     expect(r.raison?.explication).toMatch(/j'ai fait mon tour/);
     expect(cederLeRelais(croyances([suiveur], { decalage_m: 1 }), null, libre).relais?.decalage_m).toBeCloseTo(1 - RELAIS.ecartCote_m, 9);
@@ -85,8 +85,8 @@ describe('UF 4.5 — céder le relais (Vouloir, d’après ce qu’il croit)', (
   it('il garde son côté jusqu’à ce que l’autre l’ait passé d’une longueur de vélo ; s’il n’est plus à 10 m, il reprend sa route', () => {
     const cede = { id: 's', decalage_m: 0.4 };
     const c = (ecart: number): Croyances => croyances([autre(ecart, { id: 's' })], { chargeJambes_ratio: 0.2, enTeteDepuis_s: 0, decalage_m: 1.5 });
-    expect(cederLeRelais(c(0.5), cede, libre).relais).toEqual(cede); // il est à sa hauteur
-    expect(cederLeRelais(c(-8), cede, libre).relais).toEqual(cede);
+    expect(cederLeRelais(c(0.5), cede, libre).relais).toMatchObject(cede); // il est à sa hauteur
+    expect(cederLeRelais(c(-8), cede, libre).relais).toMatchObject(cede);
     expect(cederLeRelais(c(VELO + 0.1), cede, libre)).toMatchObject({ relais: null, raison: { code: 'relais_passe' } });
     expect(cederLeRelais(c(-(VELO + 11)), cede, libre)).toMatchObject({ relais: null, raison: { code: 'relais_abandonne' } });
   });

@@ -171,7 +171,7 @@ describe('UF 5.1 — le banc de groupe (version réduite)', () => {
   it('8 coureurs en paquet, sur le plat sans vent, 10 min : même graine, même bilan ; ils roulent ensemble, abrités', () => {
     const a = courir(2, 8, 600);
     expect(courir(2, 8, 600)).toEqual(a);
-    for (const v of Object.values(a)) expect(Number.isFinite(v) || Number.isNaN(v)).toBe(true);
+    for (const v of Object.values(a)) if (typeof v === 'number') expect(Number.isFinite(v) || Number.isNaN(v)).toBe(true);
     expect(a.coureurs_n).toBe(8);
     expect(a.principalFin_n).toBeGreaterThanOrEqual(7);
     expect(a.abriHorsTete_ratio).toBeGreaterThan(0.35);

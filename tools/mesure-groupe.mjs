@@ -39,9 +39,20 @@ function courir(graine, n, vent) {
       id: c.id, s_m: c.position.s_m, d_m: c.position.d_m, vitesse_m_s: c.vitesse_m_s, abri_ratio: c.abri_ratio, travail_j: c.travail_j, arrivee_s: c.arrivee_s, contacts_n: c.contacts_n, puissance_w: c.puissanceDelivree_w, seuil_w: c.seuil_w,
     })));
   }
-  return { ...mesure.bilan(), msParPas: (performance.now() - t0) / k };
+  const b = mesure.bilan();
+  // le temps en tête croît-il avec la forme ? (UF 5.4) corrélation de rang, formes tirées seulement
+  const ids = partie.monde.coureurs.map((c) => c.id);
+  const correlationForme = formes.length === n ? spearman(formes, ids.map((id) => b.tempsEnTete_ratio[id] ?? 0)) : NaN;
+  return { ...b, correlationForme, msParPas: (performance.now() - t0) / k };
 }
 
+function rangs(xs) { const o = xs.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]), r = new Array(xs.length); let i = 0; while (i < o.length) { let j = i; while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++; for (let k = i; k <= j; k++) r[o[k][1]] = (i + j) / 2; i = j + 1; } return r; }
+function spearman(a, b) {
+  const ra = rangs(a), rb = rangs(b), n = a.length, ma = (n - 1) / 2;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) { num += (ra[i] - ma) * (rb[i] - ma); da += (ra[i] - ma) ** 2; db += (rb[i] - ma) ** 2; }
+  return da > 0 && db > 0 ? num / Math.sqrt(da * db) : NaN;
+}
 const moy = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const med = (xs) => { const t = xs.filter(Number.isFinite).sort((a, b) => a - b); return t.length ? t[Math.floor((t.length - 1) / 2)] : NaN; };
 const f = (x, d = 0) => (Number.isFinite(x) ? x.toFixed(d) : '–');
@@ -55,6 +66,8 @@ const lignes = [
   ['Tours de moins de 10 s', (r) => pc(moy(r.map((x) => x.toursCourts_ratio).filter(Number.isFinite)))],
   ['Meneurs distincts par course', (r) => f(moy(r.map((x) => x.meneursDistincts_n)), 1)],
   ['Temps en tête : le plus / le moins présent', (r) => `${pc(moy(r.map((x) => x.tempsEnTeteMax_ratio)))} / ${pc(moy(r.map((x) => x.tempsEnTeteMin_ratio)))}`],
+  ['Temps en tête selon la forme (corrélation de rang, −1 à 1)', (r) => f(moy(r.map((x) => x.correlationForme).filter(Number.isFinite)), 2)],
+  ['Creux de vitesse à la relève, tête / queue (km/h ; queue au 90e centile)', (r) => `${f(med(r.map((x) => x.creuxTete_kmh)), 1)} / ${f(med(r.map((x) => x.creuxQueue_kmh)), 1)} (${f(med(r.map((x) => x.creuxQueueP90_kmh)), 1)})`],
   ['Travail : le plus / le moins chargé', (r) => f(moy(r.map((x) => x.travailMaxSurMin_ratio)), 2)],
   ['Pertes de roue par course', (r) => f(moy(r.map((x) => x.pertesDeRoue_n)), 1)],
   ['Chevauchements par course (pas × paires)', (r) => `${f(moy(r.map((x) => x.chevauchements_n)), 1)} (${f(moy(r.map((x) => x.pasChevauches_n)))})`],

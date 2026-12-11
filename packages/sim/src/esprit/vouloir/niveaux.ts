@@ -1,11 +1,11 @@
 import type { Arbitrage, Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
+import { ABRI, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
 import { deciderManoeuvre, situation } from './place.ts';
-import { aPasser, cederLeRelais, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, seLaisserRejoindre, type ChoixRoue } from './roue.ts';
+import { aPasser, cederLeRelais, choisirRoue, cotePassage, decalageLeLongDeLaFile, ecartRoues_m, raisonPassage, seLaisserRejoindre, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -247,7 +247,9 @@ export function evaluerManoeuvre(
   const decision = roueDevant.roue ? deciderManoeuvre(c, placePrecedente, roueDevant.roue, situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w)) : null;
   const enPlace = decision?.choix?.devant ?? null;
   const devant: ChoixRoue = !enPlace || !decision ? roueDevant : { roue: enPlace, raison: decision.raison };
-  const rejoint = devant.roue ? null : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais?.id ?? null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
+  // il cède le relais (UF 5.4) : tant qu'il s'écarte, il roule comme en tête, sans viser personne ; puis il glisse jusqu'à sa dernière roue
+  const rejoint = devant.roue || (relais && !relais.glisse) ? null
+    : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais ? relais.derniere ?? null : null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
   const choix: ChoixRoue = rejoint?.roue ? rejoint : devant;
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
   const passage = choix.roue || relais ? null : aPasser(c);
@@ -256,15 +258,18 @@ export function evaluerManoeuvre(
   const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
   // quoi qu'il fasse, il ne rentre pas dans le coureur juste devant lui, dans son couloir (UF 5.2) : il en tient l'écart, s'il est plus près que la roue qu'il vise
   const bouchon = c.autres
-    .filter((a) => a.ecartDevant_m > 0 && Math.abs(a.ecartLateral_m) < PLACE.emprise_m && ecartRoues_m(a) < ROUE.attentePassage_m)
+    // celui qui a fait signe de passer et glisse le long de la file (UF 5.4), on le longe : il ne bouche que s'il est vraiment dans sa trajectoire
+    .filter((a) => a.ecartDevant_m > 0 && Math.abs(a.ecartLateral_m) < (a.signeDePasser ? PLACE.longer_m : PLACE.emprise_m) && ecartRoues_m(a) < ROUE.attentePassage_m)
     .sort((a, b) => a.ecartDevant_m - b.ecartDevant_m)[0] ?? null;
   const voulue = choix.roue ?? (attend ? passage?.autre ?? null : null);
   const autre = relais || !bouchon ? voulue : !voulue || bouchon.ecartDevant_m < voulue.ecartDevant_m ? bouchon : voulue;
+  // en tête, tant qu'un coureur qui a fait son tour glisse le long de la file derrière lui (UF 5.4), il garde sa ligne : la file ne se rabat pas sur lui
+  const glisseurDerriere = c.autres.some((a) => a.signeDePasser && a.ecartDevant_m < 0 && a.ecartDevant_m > -RELAIS.porteeGlisse_m);
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
-  const positionVisee_m = relais ? relais.decalage_m
+  const positionVisee_m = relais ? (relais.glisse ? decalageLeLongDeLaFile(c, relais) : relais.decalage_m)
     : choix.roue ? (ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m
       : enPlace && choix.roue === enPlace && decision?.choix ? decision.choix.place.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
-      : passage ? decalagePassage_m : conduite.positionVisee_m;
+      : passage ? decalagePassage_m : glisseurDerriere ? c.soi.decalage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
     // il laisse de la place avant un virage où il devra freiner
@@ -276,6 +281,8 @@ export function evaluerManoeuvre(
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0,
     abri_ratio: c.soi.abriEstime_ratio,
     puissanceMax_w: enPlace && autre === enPlace && decision ? decision.puissanceMax_w : puissanceMax_w,
+    // il glisse le long d'une file (UF 5.4) ; si sa dernière roue est celle à qui il a cédé (à deux), il la laisse venir comme à l'UF 4.5
+    ...(relais?.glisse && autre.id === relais.derniere && relais.derniere !== relais.id ? { margeRejoindre_m_s: RELAIS.glisse_m_s } : {}),
   };
   const visees: Visee[] = [
     { grandeur: 'puissanceVisee_w', valeur: visee_w },
