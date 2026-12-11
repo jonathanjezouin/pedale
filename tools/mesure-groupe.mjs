@@ -80,6 +80,8 @@ const lignes = [
   ['Temps à moins de 10 % d’abri (hors tête)', (r) => pc(moy(r.map((x) => x.abriFaible_ratio)))],
   ['Longueur du groupe principal (m)', (r) => f(moy(r.map((x) => x.longueurGroupe_m)), 1)],
   ['Largeur du groupe principal (m, d’axe à axe)', (r) => f(moy(r.map((x) => x.largeurGroupe_m)), 1)],
+  ['Coureurs par rang dans le groupe principal (une file : 1)', (r) => f(moy(r.map((x) => x.coureursParRang_n)), 2)],
+  ['Longueur du groupe principal par coureur (m ; une file serrée : ≈ 2,2)', (r) => f(moy(r.map((x) => x.longueurParCoureur_m)), 2)],
   ['Coureurs côte à côte (hors tête)', (r) => pc(moy(r.map((x) => x.coteACote_ratio)))],
   ['Groupes à la fin / coureurs dans le principal', (r) => `${f(moy(r.map((x) => x.groupesFin_n)), 1)} / ${f(moy(r.map((x) => x.principalFin_n)), 1)}`],
   ['Écart du premier au dernier à la fin (m)', (r) => f(med(r.map((x) => x.ecartFin_m)))],

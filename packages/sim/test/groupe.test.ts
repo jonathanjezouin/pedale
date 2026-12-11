@@ -4,7 +4,7 @@ import { abriEstime } from '../src/esprit/interpreter/abri.ts';
 import { abris, creerMonde, departsEnPaquet, extensionsMur, PAQUET, reductionSillage, type EtatMonde } from '../src/monde/index.ts';
 import { ASPIRATION, COUREUR_REFERENCE } from '../src/monde/parametres.ts';
 import { creerEtape, creerPartie, DEPENDANCES, formesTirees, pas } from '../src/moteur/index.ts';
-import { creerMesureGroupe, distanceEmprises, groupePrincipal, groupes, type BilanGroupe, type CoureurMesure } from './aide/groupe.ts';
+import { creerMesureGroupe, distanceEmprises, groupePrincipal, groupes, rangs, type BilanGroupe, type CoureurMesure } from './aide/groupe.ts';
 
 // UF 5.1 — Le banc de groupe : départ en paquet, formes tirées de la graine, abri à plusieurs (tous les sillages), mesures lues depuis les positions.
 
@@ -129,6 +129,14 @@ describe('UF 5.1 — les mesures, depuis les positions seulement', () => {
     const cs = [c('a', 100), c('b', 100 - VELO - 9), c('c', 100 - 2 * VELO - 9 - 11), c('d', 50), c('e', 50 - VELO - 0.5)];
     expect(groupes(cs).map((g) => g.map((x) => x.id))).toEqual([['a', 'b'], ['c'], ['d', 'e']]);
     expect(groupePrincipal([...cs, c('f', 50 - 2 * G)]).map((x) => x.id)).toEqual(['d', 'e', 'f']);
+  });
+  it('en file ou en paquet (UF 5.7) : une file fait un coureur par rang ; un quinconce de 3 et 2, 2,5 ; un coureur à mi-roue est du rang de celui qu’il longe', () => {
+    const c = (s_m: number, d_m = 0): CoureurMesure => ({ id: `${s_m}|${d_m}`, s_m, d_m, vitesse_m_s: 11, abri_ratio: 0, travail_j: 0, arrivee_s: null });
+    expect(rangs(Array.from({ length: 20 }, (_, i) => c(-i * G)))).toBe(20);
+    const q: CoureurMesure[] = [];
+    for (let r = 0; r < 8; r++) for (let j = 0; j < (r % 2 ? 2 : 3); j++) q.push(c(-r * 2.05, (j - (r % 2 ? 0.5 : 1)) * 0.6));
+    expect(q.length / rangs(q)).toBe(2.5);
+    expect(rangs([c(0), c(-G), c(-G - 0.9, 0.45)])).toBe(2);
   });
   it('les emprises : 1,75 m de long, 0,5 m de large ; négatif quand elles se chevauchent', () => {
     expect(distanceEmprises(c('a', 0), c('b', VELO + 0.3))).toBeCloseTo(0.3, 12);

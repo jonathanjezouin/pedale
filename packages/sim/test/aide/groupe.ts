@@ -50,6 +50,11 @@ export const DEFINITIONS = {
   decaleMin_m: 0.25, decaleMax_m: 1,
   /** Compté dès 20 s de course, avant le début des autres mesures : la coupure du départ est un décrochage. */
   debutDecrochages_s: 20,
+  /**
+   * Un rang (UF 5.7) : du plus avancé au moins avancé, un coureur ouvre un rang ; ceux qui sont à moins d'une longueur de vélo derrière lui (en abscisse,
+   * de milieu à milieu) en sont. Une file serrée fait un coureur par rang ; un paquet en quinconce, deux ou trois.
+   */
+  rang_m: 1.75,
 } as const;
 
 /** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
@@ -71,6 +76,14 @@ export function groupePrincipal(cs: readonly CoureurMesure[]): CoureurMesure[] {
   let best: CoureurMesure[] = [];
   for (const g of groupes(cs)) if (g.length > best.length) best = g;
   return best;
+}
+
+/** Les rangs d'un groupe (UF 5.7, `DEFINITIONS` : un rang commence à un coureur et prend ceux à moins d'une longueur de vélo derrière lui). */
+export function rangs(g: readonly CoureurMesure[]): number {
+  const s = g.map((c) => c.s_m).sort((a, b) => b - a);
+  let n = 0, ouvre = Infinity;
+  for (const x of s) if (ouvre - x >= DEFINITIONS.rang_m) { n++; ouvre = x; }
+  return n;
 }
 
 /** Distance entre les emprises de deux coureurs (m) ; négative : elles se chevauchent. */
@@ -112,6 +125,9 @@ export interface BilanGroupe {
   /** L'évasement (UF 5.2) : part des coureurs du groupe principal, meneur exclu, qui ont un autre côte à côte ; largeur moyenne du groupe (m, d'axe à axe). */
   readonly coteACote_ratio: number;
   readonly largeurGroupe_m: number;
+  /** En file ou en paquet (UF 5.7) : coureurs par rang dans le groupe principal (une file : 1), et sa longueur par coureur (m ; une file serrée : ≈ 2,2). */
+  readonly coureursParRang_n: number;
+  readonly longueurParCoureur_m: number;
   /** Fois où la physique a retenu un coureur de rentrer dans un autre (UF 5.2). */
   readonly contacts_n: number;
   /** Les efforts au-dessus du seuil (UF 5.3) : combien par coureur et par heure, leur durée médiane et au 90e centile (s). */
@@ -161,7 +177,7 @@ export function creerMesureGroupe(debut_s = 60) {
   const histoire: { t: number; v: ReadonlyMap<string, number> }[] = []; // les vitesses des dernières secondes
   const releves: { fin: number; tete: string; queue: string; ref: Map<string, number>; min: Map<string, number> }[] = [];
   const creuxTete: number[] = [], creuxQueue: number[] = [];
-  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0, decaleN = 0;
+  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0, decaleN = 0, parRangSomme = 0, parCoureurSomme = 0;
 
   return {
     ajouter(t: number, cs: readonly CoureurMesure[]): void {
@@ -219,6 +235,7 @@ export function creerMesureGroupe(debut_s = 60) {
         }
         const queue = g[g.length - 1] as CoureurMesure;
         longueurSomme += devant.s_m - queue.s_m + D.longueurVelo_m; longueurN++;
+        parRangSomme += g.length / rangs(g); parCoureurSomme += (devant.s_m - queue.s_m + D.longueurVelo_m) / g.length;
         largeurSomme += Math.max(...g.map((c) => c.d_m)) - Math.min(...g.map((c) => c.d_m));
         for (const c of g.slice(1)) {
           if (g.some((o) => o.s_m > c.s_m && o.s_m - c.s_m < D.longueurVelo_m
@@ -306,6 +323,8 @@ export function creerMesureGroupe(debut_s = 60) {
         longueurGroupe_m: longueurN ? longueurSomme / longueurN : NaN,
         coteACote_ratio: abriN ? coteACoteN / abriN : NaN,
         largeurGroupe_m: longueurN ? largeurSomme / longueurN : NaN,
+        coureursParRang_n: longueurN ? parRangSomme / longueurN : NaN,
+        longueurParCoureur_m: longueurN ? parCoureurSomme / longueurN : NaN,
         effortsParHeure_n: efforts.length / Math.max(ids.length, 1) / Math.max(duree / 3600, 1e-9),
         effortMedian_s: centile(efforts, 0.5), effortP90_s: centile(efforts, 0.9),
         contacts_n: d.cs.reduce((a, c) => a + (c.contacts_n ?? 0) - (p.cs.get(c.id)?.contacts_n ?? 0), 0),

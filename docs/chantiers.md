@@ -1453,6 +1453,56 @@ Elles se contrarient, et c'est voulu : pousser coûte à son plan ; le creux le 
 
 **Scénario de validation** : banc d'essai, `#banc?type=plaine&km=60&graine=3&k=1&z=2&n=20&formes=v` (le départ qui se coupait en 0.5.5), ×4 : regarder le morceau de derrière revenir dans les premières minutes ; puis `#banc?type=vallonne&km=60&graine=39&k=1&z=2&n=20&formes=v`, vers 6 min 10 s : le coureur suivi chasse le groupe devant ; lire « Envies » (« pourquoi ? »).
 
+### UF 5.7 — Le risque d'être en queue  *(détail : points 1 et 2 validés par le propriétaire le 2026-12-11 ; points 3 à 5 validés le 2026-12-11 après la fiche « l'aspiration en cyclisme » du propriétaire ; la mesure d'abord, le comportement ensuite)*
+
+**Le défaut à corriger.** À 20 coureurs, le groupe reste une file : 42 m de long, soit 2,1 m par coureur (une longueur de vélo et un demi-mètre), 1,1 m de large, 12 % des coureurs côte à côte (UF 5.6). Un vrai groupe de 20 à allure modérée est un paquet ; il ne s'étire en file qu'à très haute vitesse.
+
+**Ce que dit la fiche du propriétaire, et ce qu'en fait la loi actuelle.** La fiche (sources : Kyle 1979 ; Blocken et al. 2013 et 2018 ; Barry et al. 2015 ; TU Delft) et la loi de l'UF 5.5, comparées le 2026-12-11 :
+
+| | Fiche | Loi actuelle (`monde/aspiration.ts`) |
+|---|---|---|
+| File, rangs 2 / 3 / 4 | 45 / 55 / 57 % | 38 / 49 / 54 %, puis 55 à 57 % jusqu'au 20e |
+| Paquet compact, au cœur | 90 à 95 % (121 coureurs) | jusqu'à 85 % (le plafond) ; 73 % en moyenne hors premier rang, sur un quinconce de 20 (rangs de 3 et 2, axes à 0,6 m) |
+| La vitesse | énorme sur le plat, presque rien dans un col | déjà là : la réduction porte sur la traînée de l'air, en v² |
+| Le meneur gagne 2 à 3 % | oui | non (négligé) |
+| Décalé d'une demi-largeur | « perd l'essentiel » | à mi-roue du 6e d'une file : 46 % à 0,3 m, 38 % à 0,45 m, 29 % à 0,6 m, 18 % à 0,8 m (56 % dans la file) |
+
+**Diagnostic.** La physique n'est pas en cause : un paquet formé abrite bien mieux qu'une file (73 % contre 55 %). C'est un **piège de coordination** : le paquet ne vaut que si d'autres y sont déjà ; celui qui sort seul de la file perd de 10 à 40 points d'abri. Chacun prenant la meilleure place qu'il voit, la file est un équilibre stable. Trois choses l'entretiennent dans les vouloirs :
+- les places vues (`esprit/interpreter/places.ts`) ne sont que l'axe d'un coureur devant ou le creux entre deux coureurs déjà côte à côte : dans une file, il n'y a qu'un couloir, et le creux n'apparaît qu'une fois que quelqu'un a fait le premier pas ;
+- « m'abriter » compte des points d'abri : dix points valent autant à 30 km/h qu'à 50 km/h, la file est donc toujours aussi attirante ;
+- rien ne pousse à sortir de la roue : être au fond d'une file ne coûte rien (c'est le risque de l'UF 5.7).
+
+On ne touche pas à la loi du sillage : la fiche le dit plutôt plus étroit que le nôtre, et l'élargir n'aiderait pas. Relever le plafond de 85 % vers 90 % est laissé au peloton (UF 5.9).
+
+**Ce que fait l'UF**
+1. **Le risque d'une place** *(validé)* : il se compte en coureurs devant moi qui roulent seuls sur leur ligne, les maillons où une cassure me décrocherait ; nul jusqu'à 3, il baisse « rester dans le groupe » jusqu'à la moitié vers 10. Dans un paquet, une cassure se referme par les côtés : les coureurs qui ont un voisin ne comptent pas. Seule la place compte (la version qui lit qui est devant moi est au chantier 6).
+2. **Remonter se paie** *(validé)* : en abri (le long de la file, on prend de l'air) et en effort (il faut passer les autres) ; il ne remonte que tant qu'il a encore de la force. Le réglage peut être adapté si les résultats sont mauvais (le propriétaire).
+3. **Des places le long de la file** : à mi-roue d'un coureur devant, à 0,3 et 0,45 m de son axe (l'abri décalé de l'UF 5.5 : 46 % et 38 % à mi-roue du 6e d'une file), offertes à celui dont la place est risquée. Ce ne sont pas des ordres : ce sont des choix de plus, que « décider » note comme les autres et peut refuser. Le paquet doit en naître sans règle écrite : le premier qui remonte le long de la file fait, avec le coureur à côté de lui, un rang de deux ; le suivant y voit un creux (le mur, UF 5.2), plus abrité que la file. Les places à la hanche avaient cassé le groupe à l'UF 5.5 ; elles n'étaient alors justifiées par rien.
+4. **« M'abriter » en watts** : ce que la place lui épargne, en watts, rapporté à son seuil, plutôt qu'en points d'abri. Comme la puissance contre l'air croît en v³, l'écart entre la file et le côté pèse moitié moins à 30 km/h qu'à 40 km/h, et presque rien dans un col : à allure modérée, les autres envies l'emportent et le groupe se resserre ; à très haute vitesse, il s'étire de lui-même en file, comme le dit la fiche, sans règle « file ». C'est aussi la base des profils du chantier 6 (un coureur qui tient plus à son abri).
+5. **La mesure d'abord** : avant tout changement de comportement, le banc de groupe chiffre « en file » : **coureurs par rang** dans le groupe principal (un rang : les coureurs à moins d'une longueur de vélo de celui qui l'ouvre ; une file : 1) et **longueur par coureur** (une file serrée : environ 2,2 m). Les chiffres d'avant sont figés.
+
+**La mesure d'avant** (point 5, fait le 2026-12-11 : `rangs` et `coureursParRang_n`, `longueurParCoureur_m` dans `test/aide/groupe.ts`, deux lignes de `tools/mesure-groupe.mjs`, un test dans `test/groupe.test.ts` ; 20 courses de 1500 s par colonne, `docs/mesures/uf-5-7-groupe-avant.txt` ; les autres chiffres sont ceux de l'UF 5.6, inchangés)
+
+| Mesure | 4 | 4, vent | 8 | 8, vent | 20 | 20, vent |
+|---|---|---|---|---|---|---|
+| Coureurs par rang dans le groupe principal (une file : 1) | 1,06 | 1,06 | 1,05 | 1,05 | 1,05 | 1,05 |
+| Longueur du groupe principal par coureur (m ; une file serrée : ≈ 2,2) | 2,06 | 2,05 | 2,10 | 2,10 | 2,13 | 2,13 |
+| Largeur du groupe principal (m, d'axe à axe) | 0,3 | 0,3 | 0,6 | 0,5 | 1,1 | 1,1 |
+| Part du temps en position décalée | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+
+C'est une file pure, à toutes les tailles et par tous les vents : 1,05 coureur par rang (les rares rangs de deux sont des relais qui glissent le long de la file), 2,1 m par coureur. Pour comparaison, le quinconce de 20 du tableau ci-dessus (rangs de 3 et 2, 2,05 m entre les rangs) fait 2,5 coureurs par rang et 0,85 m par coureur.
+
+**Critères** *(les seuils chiffrés se fixent avec le propriétaire une fois la mesure faite)*
+- [auto] La mesure (point 5) : coureurs par rang et longueur par coureur dans le banc de groupe, chiffres d'avant figés (`docs/mesures/`) : **fait** (ci-dessus).
+- [auto] À 20, sans vent : le groupe n'est plus une file (coureurs par rang et longueur par coureur nettement au-dessus et au-dessous de ceux d'une file ; seuils à fixer).
+- [auto] La vitesse : à allure plus élevée, le même groupe est plus étiré (moins de coureurs par rang) qu'à allure modérée.
+- [auto] La place selon la forme : les plus faibles plus souvent en queue que les plus frais ; une part de temps décalé (à mi-roue) qui n'est plus nulle.
+- [auto] Le groupe reste stable : pas d'agitation sans fin (changements de place par coureur et par minute mesurés).
+- [auto] Retrait des causes : sans le risque, ou sans les places le long de la file, ils restent en file.
+- [auto] Rien ne se dégrade : les tests des UF 4.4 à 5.6 passent (s'il faut en adapter un, le propriétaire en décide d'abord) ; aucun chevauchement ; décrochages, pertes de roue et retenues à 20 au plus à leur niveau de l'UF 5.6 ; coût d'un pas à 20 sous 2 ms.
+- [visuel] La lecture « Envies » dit pourquoi il remonte : « 8 coureurs devant moi en file : je remonte le long d'elle, à mi-roue de coureur-4. »
+- [valid] Le propriétaire regarde un groupe de 20 au banc d'essai et demande « pourquoi ? » à celui qui remonte.
+
 ## 10. Chantier 6 — Lire la course et choisir son groupe
 
 *(Découpage des chantiers 6 et 7 décidé avec le propriétaire le 2026-12-11 : l'ancien chantier 6 « La décision » est coupé en deux ; le joueur passe au chantier 8. Les renvois « chantier 6 » écrits avant cette date désignent les chantiers 6 et 7.)* La **stratégie individuelle** : des coureurs sans équipe, qui se comparent.
@@ -1570,3 +1620,4 @@ Les actions stratégiques. À la fin de ce chantier : **une course simulée de b
 | 2026-12-11 | UF 5.6 | Prévoir une chasse jusqu'à être de nouveau à l'abri ; la roue qui recolle se cale sur celui qu'elle rejoint ; chasser le groupe devant quand personne n'est à portée de roue (pas si son plan le ramène). Tests adaptés à la décision du propriétaire : UF 4.2 (l'autre hors de vue), UF 5.3 (« il a lâché avant la fin ») ; banc navigateur, sections 18 (30 lectures sur 60 relevés) et 20 (`faible=12`). Banc complet : à 20, 1,4 → 1,1 groupe à la fin, principal 19,1 → 19,9 ; pertes de roue au vent 0,1 → 0,3. 597 tests, banc navigateur 58/58 | Version 0.5.6 ; à valider par le propriétaire |
 | 2026-12-11 | UF 5.6 | Validation, avec la hausse des pertes de roue au vent (0,1 → 0,3) notée comme limite | **Validée par le propriétaire** (0.5.6). Prochaine étape : proposer le détail de l'UF 5.7 « le risque d'être en queue » |
 | 2026-12-11 | UF 5.7 | Détail proposé : le risque d'une place compté en coureurs devant moi qui roulent seuls sur leur ligne (maillons où une cassure me décrocherait), nul jusqu'à 3, baissant « rester dans le groupe » jusqu'à moitié vers 10 ; remonter en payant de l'abri et de l'effort ; offrir des places à côté de la file seulement à celui dont la place est risquée ; critères ; trois questions | 1 et 2 d'accord (le réglage peut être adapté si les résultats sont mauvais). 3 : le propriétaire y réfléchit (proposer une place précise lui semble un comportement forcé). UF 5.7 en attente |
+| 2026-12-11 | UF 5.7 | Le propriétaire apporte une fiche sur l'aspiration (Kyle, Blocken, Barry) : le groupe de 20 reste une file. Comparaison avec la loi : elle colle à la fiche (file 55 à 57 %, quinconce de 20 à 73 % en moyenne) ; le défaut est un piège de coordination dans les vouloirs (une seule place, l'axe, dans une file ; « m'abriter » en points d'abri ; rien ne pousse à sortir de la roue) | Validé : point 3 tranché (places à mi-roue le long de la file, à 0,3 et 0,45 m, pour celui dont la place est risquée), « m'abriter » en watts rapportés au seuil, mesure « en file » (coureurs par rang, longueur par coureur) faite d'abord. Section UF 5.7 écrite. Mesure faite : 1,05 coureur par rang et 2,1 m par coureur à 4, 8 et 20, avec ou sans vent (une file pure) ; 599 tests |
