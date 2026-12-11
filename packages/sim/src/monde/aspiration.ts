@@ -32,12 +32,12 @@ export function cumulSillages(reductions: readonly number[]): number {
  * Le mur (UF 5.2) : de combien le sillage de chaque coureur s'étend vers sa gauche (`gauche_m`, vers les d croissants) et vers sa droite, à cause des voisins
  * qu'il a à côté de lui. Positions (s, d) au milieu des vélos ; ne dépend que des coureurs de devant, pas de celui qui est derrière.
  */
-export function extensionsMur(positions: readonly { readonly s_m: number; readonly d_m: number }[]): { gauche_m: number; droite_m: number }[] {
+export function extensionsMur(positions: readonly { readonly s_m: number; readonly d_m: number }[], exclu = -1): { gauche_m: number; droite_m: number }[] {
   const M = ASPIRATION.mur;
   return positions.map((j, a) => {
     let gauche_m = 0, droite_m = 0;
     positions.forEach((k, b) => {
-      if (a === b) return;
+      if (a === b || b === exclu) return;
       const dd = k.d_m - j.d_m;
       if (dd === 0) return;
       const w = rampe(Math.abs(dd), M.lateralPlein_m, M.lateralNul_m) * rampe(Math.abs(k.s_m - j.s_m), M.decalagePlein_m, M.decalageNul_m);
@@ -63,15 +63,23 @@ export function abris(monde: EtatMonde): ReadonlyMap<CoureurId, number> {
   const enCourse = monde.coureurs.filter((c) => c.arrivee_s === null);
   const ext = extensionsMur(enCourse.map((c) => c.position));
   const portee = ASPIRATION.portee_m + ASPIRATION.longueurVelo_m;
-  for (const moi of enCourse) {
+  const positions = enCourse.map((c) => c.position);
+  const M = ASPIRATION.mur;
+  enCourse.forEach((moi, i) => {
     const r: number[] = [];
+    // il n'élargit pas lui-même le sillage qui l'abrite (UF 5.5 : à mi-roue, décalé, il est à côté de celui de devant) : s'il est assez près de lui pour
+    // compter dans son mur, l'extension se recalcule sans lui
+    let sansMoi: { gauche_m: number; droite_m: number }[] | null = null;
     enCourse.forEach((autre, k) => {
       if (autre === moi) return;
       const ds = autre.position.s_m - moi.position.s_m;
       if (ds <= ASPIRATION.longueurVelo_m - ASPIRATION.chevauchement.nul_m || ds > portee) return;
-      r.push(reductionSillage(ds - ASPIRATION.longueurVelo_m, decalageEffectif(moi.position.d_m - autre.position.d_m, ext[k] as { gauche_m: number; droite_m: number })));
+      const proche = Math.abs(ds) < M.decalageNul_m && Math.abs(autre.position.d_m - moi.position.d_m) < M.lateralNul_m;
+      if (proche) sansMoi ??= extensionsMur(positions, i);
+      const e = (proche ? sansMoi?.[k] : ext[k]) as { gauche_m: number; droite_m: number };
+      r.push(reductionSillage(ds - ASPIRATION.longueurVelo_m, decalageEffectif(moi.position.d_m - autre.position.d_m, e)));
     });
     out.set(moi.id, r.length ? cumulSillages(r) : 0);
-  }
+  });
   return out;
 }

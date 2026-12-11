@@ -43,6 +43,8 @@ export const DEFINITIONS = {
   releveAvant_s: 10, releveApres_s: 20,
   /** Un décrochage du groupe (UF 5.5) : un coureur du groupe principal (5 s d'affilée au moins) qui en sort, encore en course, et n'y revient pas dans les 10 s. */
   dansLeGroupe_s: 5, horsDuGroupe_s: 10,
+  /** En position décalée (UF 5.5) : sa roue avant chevauche la roue arrière d'un autre (à moins d'une longueur de vélo derrière lui), décalé de 0,25 à 1 m. */
+  decaleMin_m: 0.25, decaleMax_m: 1,
   /** Compté dès 20 s de course, avant le début des autres mesures : la coupure du départ est un décrochage. */
   debutDecrochages_s: 20,
 } as const;
@@ -94,6 +96,8 @@ export interface BilanGroupe {
   readonly pertesDeRoue_n: number;
   /** Décrochages du groupe principal (UF 5.5). */
   readonly decrochages_n: number;
+  /** Part du temps des coureurs du groupe principal, meneur exclu, passée en position décalée (UF 5.5). */
+  readonly decale_ratio: number;
   /** Chevauchements : épisodes (une paire qui commence à se chevaucher) et pas × paires. */
   readonly chevauchements_n: number;
   readonly pasChevauches_n: number;
@@ -154,7 +158,7 @@ export function creerMesureGroupe(debut_s = 60) {
   const histoire: { t: number; v: ReadonlyMap<string, number> }[] = []; // les vitesses des dernières secondes
   const releves: { fin: number; tete: string; queue: string; ref: Map<string, number>; min: Map<string, number> }[] = [];
   const creuxTete: number[] = [], creuxQueue: number[] = [];
-  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0;
+  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0, decaleN = 0;
 
   return {
     ajouter(t: number, cs: readonly CoureurMesure[]): void {
@@ -211,6 +215,10 @@ export function creerMesureGroupe(debut_s = 60) {
         const queue = g[g.length - 1] as CoureurMesure;
         longueurSomme += devant.s_m - queue.s_m + D.longueurVelo_m; longueurN++;
         largeurSomme += Math.max(...g.map((c) => c.d_m)) - Math.min(...g.map((c) => c.d_m));
+        for (const c of g.slice(1)) {
+          if (g.some((o) => o.s_m > c.s_m && o.s_m - c.s_m < D.longueurVelo_m
+            && Math.abs(o.d_m - c.d_m) >= D.decaleMin_m && Math.abs(o.d_m - c.d_m) <= D.decaleMax_m)) decaleN++;
+        }
         for (const c of g.slice(1)) {
           if (g.some((o) => o !== c && Math.abs(o.s_m - c.s_m) < D.longueurVelo_m
             && Math.abs(o.d_m - c.d_m) >= D.coteACoteMin_m && Math.abs(o.d_m - c.d_m) <= D.coteACoteMax_m)) coteACoteN++;
@@ -287,6 +295,7 @@ export function creerMesureGroupe(debut_s = 60) {
         tempsEnTete_ratio: Object.fromEntries(ids.map((id, k) => [id, parts[k] as number])),
         pertesDeRoue_n: pertes,
         decrochages_n: decrochages,
+        decale_ratio: abriN ? decaleN / abriN : NaN,
         chevauchements_n: chevauchements, pasChevauches_n: pasChevauches, frolements_n: frolements,
         abriHorsTete_ratio: abriN ? abriSomme / abriN : NaN, abriFaible_ratio: abriN ? abriFaibleN / abriN : NaN,
         longueurGroupe_m: longueurN ? longueurSomme / longueurN : NaN,

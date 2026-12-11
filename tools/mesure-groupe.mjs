@@ -70,6 +70,8 @@ const lignes = [
   ['Creux de vitesse à la relève, tête / queue (km/h ; queue au 90e centile)', (r) => `${f(med(r.map((x) => x.creuxTete_kmh)), 1)} / ${f(med(r.map((x) => x.creuxQueue_kmh)), 1)} (${f(med(r.map((x) => x.creuxQueueP90_kmh)), 1)})`],
   ['Travail : le plus / le moins chargé', (r) => f(moy(r.map((x) => x.travailMaxSurMin_ratio)), 2)],
   ['Pertes de roue par course', (r) => f(moy(r.map((x) => x.pertesDeRoue_n)), 1)],
+  ['Décrochages du groupe par course (dès 20 s)', (r) => f(moy(r.map((x) => x.decrochages_n)), 1)],
+  ['Part du temps en position décalée (roues qui se chevauchent, 0,25 à 1 m de côté)', (r) => pc(moy(r.map((x) => x.decale_ratio)))],
   ['Chevauchements par course (pas × paires)', (r) => `${f(moy(r.map((x) => x.chevauchements_n)), 1)} (${f(moy(r.map((x) => x.pasChevauches_n)))})`],
   ['Frôlements par course', (r) => f(moy(r.map((x) => x.frolements_n)), 1)],
   ['Efforts au-dessus du seuil : par coureur et par heure, durée médiane (90e centile)', (r) => `${f(moy(r.map((x) => x.effortsParHeure_n)), 1)}, ${f(med(r.map((x) => x.effortMedian_s)))} s (${f(med(r.map((x) => x.effortP90_s)))} s)`],
