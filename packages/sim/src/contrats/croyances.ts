@@ -110,6 +110,11 @@ export interface PlaceVue {
   readonly abri_ratio: number;
   /** Le coureur qu'il aurait devant lui dans ce couloir, dont il tiendrait l'écart (null : personne). */
   readonly devant: CoureurId | null;
+  /**
+   * Ce qu'il voit devant ce coureur (UF 5.5) : le coureur le plus proche devant lui, à moins d'un rang de côté et à portée ; le trou entre les roues,
+   * sa vitesse et son accélération (absent : personne).
+   */
+  readonly devantLui?: { readonly trou_m: number; readonly vitesse_m_s: number; readonly acceleration_m_s2: number };
   /** Ce coureur décroche (UF 5.5) : le trou entre les roues qu'il laisse au groupe devant lui, et à quelle vitesse il le voit s'ouvrir (absent : il ne décroche pas). */
   readonly decroche?: { readonly trou_m: number; readonly ouverture_m_s: number };
   /** Une place derrière le groupe, au-delà d'un coureur qui décroche (UF 5.5) : il faut d'abord passer celui-là (absent : rien à passer). */

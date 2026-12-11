@@ -175,7 +175,9 @@ export const ENVIES = {
   contactNul_m: 10, // ... plus du tout au-delà de 10 m
   excesPlanNul_ratio: 0.3, // « suivre mon plan » ne lui trouve plus rien à 30 % de son seuil au-dessus de son plan...
   partExplosion_ratio: 0.5, // ... et lui retire jusqu'à la moitié de sa note selon la part de son explosion qu'il y laisserait
-  stabilite: { tenueMini_s: 3, gainChangement: 0.03 }, // il garde son choix 3 s au moins, et n'en change que pour 0,03 de plus
+  // il garde son choix 3 s au moins, et n'en change que pour 0,03 de plus ; mais pas un choix qui lui fait perdre le groupe (UF 5.5) : si un autre le garde
+  // nettement mieux (0,5 de plus pour « rester dans le groupe »), il en change tout de suite
+  stabilite: { tenueMini_s: 3, gainChangement: 0.03, rompre: { envie: 'rester dans le groupe', ecart: 0.5 } },
 } as const;
 
 /**

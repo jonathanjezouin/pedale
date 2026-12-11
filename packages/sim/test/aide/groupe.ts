@@ -43,6 +43,8 @@ export const DEFINITIONS = {
   releveAvant_s: 10, releveApres_s: 20,
   /** Un décrochage du groupe (UF 5.5) : un coureur du groupe principal (5 s d'affilée au moins) qui en sort, encore en course, et n'y revient pas dans les 10 s. */
   dansLeGroupe_s: 5, horsDuGroupe_s: 10,
+  /** Compté dès 20 s de course, avant le début des autres mesures : la coupure du départ est un décrochage. */
+  debutDecrochages_s: 20,
 } as const;
 
 /** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
@@ -156,6 +158,21 @@ export function creerMesureGroupe(debut_s = 60) {
 
   return {
     ajouter(t: number, cs: readonly CoureurMesure[]): void {
+      // décrochages du groupe principal (UF 5.5) : dès que le paquet du départ s'est mis en route (la coupure du départ en est un)
+      if (t >= Math.min(debut_s, D.debutDecrochages_s)) {
+        const enCourseD = cs.filter((c) => c.arrivee_s === null);
+        const dansG = new Set(groupePrincipal(enCourseD).map((c) => c.id));
+        for (const c of enCourseD) {
+          const m = membre.get(c.id);
+          if (dansG.has(c.id)) {
+            if (!m || m.dehors !== null) membre.set(c.id, { dedans: m && m.dehors !== null && !m.compte ? m.dedans : t, dehors: null, compte: false });
+          } else if (m) {
+            if (m.dehors === null) {
+              if (t - m.dedans >= D.dansLeGroupe_s) m.dehors = t; else membre.delete(c.id);
+            } else if (!m.compte && t - m.dehors >= D.horsDuGroupe_s) { m.compte = true; decrochages++; }
+          }
+        }
+      }
       if (t < debut_s) return;
       const dt = Number.isFinite(tPrec) ? t - tPrec : 0;
       tPrec = t;
@@ -197,18 +214,6 @@ export function creerMesureGroupe(debut_s = 60) {
         for (const c of g.slice(1)) {
           if (g.some((o) => o !== c && Math.abs(o.s_m - c.s_m) < D.longueurVelo_m
             && Math.abs(o.d_m - c.d_m) >= D.coteACoteMin_m && Math.abs(o.d_m - c.d_m) <= D.coteACoteMax_m)) coteACoteN++;
-        }
-      }
-      // décrochages du groupe principal (UF 5.5)
-      const dansG = new Set(g.map((c) => c.id));
-      for (const c of enCourse) {
-        const m = membre.get(c.id);
-        if (dansG.has(c.id)) {
-          if (!m || m.dehors !== null) membre.set(c.id, { dedans: m && m.dehors !== null && !m.compte ? m.dedans : t, dehors: null, compte: false });
-        } else if (m) {
-          if (m.dehors === null) {
-            if (t - m.dedans >= D.dansLeGroupe_s) m.dehors = t; else membre.delete(c.id);
-          } else if (!m.compte && t - m.dehors >= D.horsDuGroupe_s) { m.compte = true; decrochages++; }
         }
       }
       // l'accordéon (UF 5.4)

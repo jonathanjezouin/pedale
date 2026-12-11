@@ -42,7 +42,7 @@ describe('UF 4.3 — la loi du sillage', () => {
     expect(reductionSillage(6, 0)).toBeCloseTo(0.061, 3);
     for (let x = 0; x < 14; x += 0.25) expect(reductionSillage(x + 0.25, 0)).toBeLessThan(reductionSillage(x, 0));
     expect(reductionSillage(14.01, 0)).toBe(0);
-    expect(reductionSillage(-0.01, 0)).toBe(0); // roues qui se chevauchent : pas d'abri
+    expect(reductionSillage(-0.01, 0)).toBeCloseTo(reductionSillage(0, 0), 12); // UF 5.5 : le sillage part du corps, il ne s'arrête pas où les roues se chevauchent
     for (const x of [0, 0.5, 1, 2.3, 5, 9, 13.9]) for (const y of [0, 0.2, 0.5, 0.9, -0.4]) expect(reductionSillage(x, y)).toBeCloseTo(loi(x, y), 12);
   });
 
@@ -55,6 +55,20 @@ describe('UF 4.3 — la loi du sillage', () => {
     expect(reductionSillage(1, 0.3)).toBeCloseTo(reductionSillage(1, -0.3), 12); // symétrique
     // le sillage s'élargit en aval : le même décalage coûte moins loin derrière
     expect(reductionSillage(8, 0.5) / reductionSillage(8, 0)).toBeGreaterThan(reductionSillage(1, 0.5) / reductionSillage(1, 0));
+  });
+
+  it('abri décalé (UF 5.5) : à mi-roue, décalé de 0,4 à 0,5 m, entre 15 et 30 % (Kyle 1979 : 0 à 30 %) ; il baisse plus vite de côté qu’en long ; côte à côte, rien', () => {
+    for (const y of [0.4, 0.5]) {
+      expect(reductionSillage(-0.5, y)).toBeGreaterThan(0.15);
+      expect(reductionSillage(-0.5, y)).toBeLessThan(0.3);
+    }
+    expect(reductionSillage(-0.5, 0.6)).toBeGreaterThan(0.05); // à 0,6 m de côté, il en reste un peu (10 %)
+    // de côté, 0,2 m de plus retire plus que 0,2 m de plus en long (vers l'avant)
+    expect(reductionSillage(-0.5, 0.4) - reductionSillage(-0.5, 0.6)).toBeGreaterThan(reductionSillage(-0.5, 0.4) - reductionSillage(-0.7, 0.4));
+    // la roue avant à hauteur du boîtier de l'autre, ou au-delà : côte à côte, aucun abri
+    for (const y of [0, 0.5, 1]) expect(reductionSillage(-ASPIRATION.chevauchement.nul_m - 0.01, y)).toBe(0);
+    // décroissant en avançant le long de l'autre
+    for (let x = 0; x > -1.1; x -= 0.05) expect(reductionSillage(x - 0.05, 0.5)).toBeLessThanOrEqual(reductionSillage(x, 0.5));
   });
 
   it('cumul (UF 5.1) : multiplicatif, tous les sillages à portée, plafonné à 85 %', () => {
@@ -132,10 +146,13 @@ describe('UF 4.3 — la puissance économisée', () => {
     expect(rouler(true)).toEqual(rouler(false));
   });
 
-  it('côte à côte (décalage de 1 m ou plus, ou roues qui se chevauchent) : aucun abri', () => {
+  it('côte à côte (décalage de 1 m ou plus, ou à hauteur l\'un de l\'autre) : aucun abri ; à mi-roue, décalé, un abri partiel (UF 5.5)', () => {
     const a = abris(mondeDroit([{ s_m: 0, d_m: -1 }, { s_m: VELO + 0.5, d_m: 1 }, { s_m: 0.8, d_m: 1 }]));
     expect(a.get('coureur')).toBeLessThan(1e-3);
-    expect(abris(mondeDroit([{ s_m: 0 }, { s_m: 1 }])).get('coureur')).toBe(0);
+    expect(abris(mondeDroit([{ s_m: 0, d_m: 0 }, { s_m: 0.3, d_m: 0.6 }])).get('coureur')).toBe(0);
+    const miRoue = abris(mondeDroit([{ s_m: 0, d_m: 0 }, { s_m: VELO - 0.5, d_m: 0.5 }])).get('coureur') ?? 0;
+    expect(miRoue).toBeGreaterThan(0.15);
+    expect(miRoue).toBeLessThan(0.3);
   });
 });
 

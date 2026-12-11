@@ -38,13 +38,19 @@ export interface Decrochage {
  * moins de `trouRefermable_s` à la vitesse de `a` (au-delà, c'est un vrai trou, UF 5.6), et ce coureur-là est à portée. Celui qui fait signe de passer ne décroche
  * pas (il cède le relais, UF 4.5), et on ne prend pas pour le groupe quelqu'un qui le fait.
  */
+/** Le coureur devant `a` : le plus proche devant lui, à moins d'un rang de côté, à portée de vue ; pas un coureur qui fait signe de passer (null : personne). */
+export function devantDe(autres: readonly CroyanceAutre[], a: CroyanceAutre): CroyanceAutre | null {
+  const b = autres
+    .filter((x) => x !== a && !x.signeDePasser && x.ecartDevant_m > a.ecartDevant_m && Math.abs(x.ecartLateral_m - a.ecartLateral_m) <= PLACE.murMax_m)
+    .sort((x, y) => x.ecartDevant_m - y.ecartDevant_m)[0];
+  return b && b.ecartDevant_m - ABRI.longueurVelo_m <= PLACE.portee_m ? b : null;
+}
+
 export function decrochage(autres: readonly CroyanceAutre[], a: CroyanceAutre): Decrochage | null {
   const L = ABRI.longueurVelo_m;
   if (a.signeDePasser) return null;
-  const groupe = autres
-    .filter((b) => b !== a && !b.signeDePasser && b.ecartDevant_m > a.ecartDevant_m && Math.abs(b.ecartLateral_m - a.ecartLateral_m) <= PLACE.murMax_m)
-    .sort((x, y) => x.ecartDevant_m - y.ecartDevant_m)[0];
-  if (!groupe || groupe.ecartDevant_m - L > PLACE.portee_m) return null;
+  const groupe = devantDe(autres, a);
+  if (!groupe) return null;
   const trou_m = groupe.ecartDevant_m - a.ecartDevant_m - L;
   // le trou s'ouvre à cette vitesse en moyenne les prochaines secondes, s'ils gardent l'accélération qu'il leur voit : celui qui accélère vers le groupe pour
   // refermer ne décroche pas
@@ -79,8 +85,10 @@ export function placesVues(autres: readonly CroyanceAutre[], soi_m: number, util
     if (dans.some((a) => !decroches.has(a))) return;
     const aPasser = passe ?? dans.filter((a) => a.ecartDevant_m > -L).sort((a, b) => b.ecartDevant_m - a.ecartDevant_m)[0] ?? null;
     const d = decroches.get(devant);
+    const lui = devantDe(autres, devant);
     places.push({
       decalage_m: soi_m + y, ecartDevant_m: x, abri_ratio: abriEn(autres, x, y), devant: devant.id,
+      ...(lui && { devantLui: { trou_m: lui.ecartDevant_m - devant.ecartDevant_m - L, vitesse_m_s: lui.vitesse_m_s, acceleration_m_s2: lui.acceleration_m_s2 } }),
       ...(d && { decroche: { trou_m: d.trou_m, ouverture_m_s: d.ouverture_m_s } }),
       ...(aPasser && { passe: aPasser.id }),
     });

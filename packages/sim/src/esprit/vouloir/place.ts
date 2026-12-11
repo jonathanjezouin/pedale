@@ -65,8 +65,15 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
   const aRoue = Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, ch.devant.acceleration_m_s2));
   let e = ch.devant.ecartDevant_m - ABRI.longueurVelo_m;
   let v = vitesse_m_s, vRoue = ch.devant.vitesse_m_s, reste_j = s.explosion_j, energie_j = 0, somme_m = 0;
+  // la roue qui remonte sur le coureur devant elle (UF 5.5) ne roulera pas longtemps plus vite que lui : il ne prolonge pas son accélération au-delà
+  const lui = ch.place.devantLui;
+  const aLui = lui ? Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, lui.acceleration_m_s2)) : 0;
+  let vLui = lui?.vitesse_m_s ?? Infinity;
   for (let t = 0; t < H; t += dt) {
-    if (t < ENVIES.accelerationVue_s) vRoue = Math.max(0, vRoue + aRoue * dt);
+    if (t < ENVIES.accelerationVue_s) {
+      vLui = Math.max(0, vLui + aLui * dt);
+      vRoue = Math.max(0, Math.min(vRoue + aRoue * dt, Math.max(vRoue, vLui)));
+    }
     const exces = e - ROUE.ecartVise_m;
     const abri = exces > 3 ? abriIci_ratio : ch.place.abri_ratio;
     const vVisee = vRoue + (exces > 0 ? Math.min(ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * exces) : Math.max(-ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * exces));

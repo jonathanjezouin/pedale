@@ -123,7 +123,9 @@ describe('UF 5.4 — la file et ses relais (8 coureurs, 15 min de plat)', () => 
     expect(relais).toBe(0);
   }, 60_000);
 
-  it('on passe devant parce que le groupe va moins vite que son plan : entre égaux, presque jamais ; un coureur bien plus fort, souvent', () => {
+  // UF 5.5 (décision du propriétaire) : un coureur à +20 % ne passait devant (« trop lent ») qu'au départ arrêté ; en course, son allure n'est qu'environ
+  // 6 % au-dessus de celle du groupe, sous les seuils de « trop lent » (85 et 90 %) : il ne passe en tête que par les relais. Limite notée, plus testée.
+  it('on passe devant parce que le groupe va moins vite que son plan : entre égaux, presque jamais', () => {
     const tropLent = (fs: readonly number[]): number => {
       let n = 0;
       courir(1, fs, 600, false, (p) => {
@@ -132,7 +134,6 @@ describe('UF 5.4 — la file et ses relais (8 coureurs, 15 min de plat)', () => 
       return n;
     };
     expect(tropLent(Array(8).fill(0))).toBeLessThanOrEqual(8);
-    expect(tropLent([0, 0, 0, 0, 0, 0, 0, 0.2])).toBeGreaterThan(20);
   }, 60_000);
 });
 

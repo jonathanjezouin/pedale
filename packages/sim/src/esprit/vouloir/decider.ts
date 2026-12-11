@@ -35,10 +35,14 @@ export interface Tenue<C> {
   readonly depuis_s: number;
 }
 
-/** Comment il tient ses choix : au moins `tenueMini_s`, et il n'en change que pour `gainChangement` de plus (en somme pondérée). */
+/**
+ * Comment il tient ses choix : au moins `tenueMini_s`, et il n'en change que pour `gainChangement` de plus (en somme pondérée). `rompre` (UF 5.5) : une envie
+ * pour laquelle il ne tient pas son choix le temps voulu ; si un autre choix la satisfait de `ecart` de plus, il en change dès qu'il vaut mieux.
+ */
 export interface Stabilite {
   readonly tenueMini_s: number;
   readonly gainChangement: number;
+  readonly rompre?: { readonly envie: string; readonly ecart: number };
 }
 
 export function noter<C>(choix: C, envies: readonly Envie<C>[]): ChoixNote<C> {
@@ -49,7 +53,8 @@ export function noter<C>(choix: C, envies: readonly Envie<C>[]): ChoixNote<C> {
 /**
  * Décider : les choix interdits par une règle dure ont déjà été retirés (`choix`) ; chaque envie note chaque choix ; il retient la plus haute somme
  * pondérée (à égalité, le premier : les choix viennent dans l'ordre où il les préfère). Son choix d'avant (`precedent`, retrouvé parmi les choix par
- * `meme`), il le garde tant qu'il ne l'a pas tenu `tenueMini_s`, ou qu'aucun autre ne vaut `gainChangement` de plus. Null : aucun choix.
+ * `meme`), il le garde tant qu'il ne l'a pas tenu `tenueMini_s` (sauf si un autre satisfait nettement mieux l'envie `rompre`), ou qu'aucun autre ne vaut
+ * `gainChangement` de plus. Null : aucun choix.
  */
 export function decider<C>(
   choix: readonly C[], envies: readonly Envie<C>[], instant_s: number, precedent: Tenue<C> | null, meme: (a: C, b: C) => boolean, stabilite: Stabilite,
@@ -59,8 +64,11 @@ export function decider<C>(
   let meilleur = notes[0] as ChoixNote<C>;
   for (const n of notes) if (n.total > meilleur.total) meilleur = n;
   const ancien = precedent ? notes.find((n) => meme(n.choix, precedent.choix)) ?? null : null;
+  const note = (n: ChoixNote<C>, nom: string): number => n.notes.find((x) => x.nom === nom)?.note ?? 0;
+  const rompt = ancien !== null && stabilite.rompre !== undefined
+    && note(meilleur, stabilite.rompre.envie) >= note(ancien, stabilite.rompre.envie) + stabilite.rompre.ecart;
   const garde = ancien !== null && precedent !== null && ancien !== meilleur
-    && (instant_s - precedent.depuis_s < stabilite.tenueMini_s || meilleur.total < ancien.total + stabilite.gainChangement);
+    && ((instant_s - precedent.depuis_s < stabilite.tenueMini_s && !rompt) || meilleur.total < ancien.total + stabilite.gainChangement);
   const retenu = garde && ancien ? ancien : meilleur;
   let autre: ChoixNote<C> | null = null;
   for (const n of notes) if (n !== retenu && (!autre || n.total > autre.total)) autre = n;
