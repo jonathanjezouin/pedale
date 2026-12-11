@@ -41,8 +41,11 @@ export const DEFINITIONS = {
    * le creux, la baisse jusqu'à sa vitesse la plus basse entre ces 10 s avant et 20 s après. Mesuré pour le nouveau meneur (tête) et le dernier du groupe (queue).
    */
   releveAvant_s: 10, releveApres_s: 20,
-  /** Un décrochage du groupe (UF 5.5) : un coureur du groupe principal (5 s d'affilée au moins) qui en sort, encore en course, et n'y revient pas dans les 10 s. */
-  dansLeGroupe_s: 5, horsDuGroupe_s: 10,
+  /**
+   * Un décrochage du groupe (UF 5.5) : un coureur du groupe principal (5 s d'affilée au moins) qui se retrouve derrière lui, encore en course, et n'y revient
+   * pas dans les 30 s (un trou refermé aussitôt n'est pas un décrochage ; être devant le groupe principal, quand il est derrière soi, non plus).
+   */
+  dansLeGroupe_s: 5, horsDuGroupe_s: 30,
   /** En position décalée (UF 5.5) : sa roue avant chevauche la roue arrière d'un autre (à moins d'une longueur de vélo derrière lui), décalé de 0,25 à 1 m. */
   decaleMin_m: 0.25, decaleMax_m: 1,
   /** Compté dès 20 s de course, avant le début des autres mesures : la coupure du départ est un décrochage. */
@@ -165,10 +168,12 @@ export function creerMesureGroupe(debut_s = 60) {
       // décrochages du groupe principal (UF 5.5) : dès que le paquet du départ s'est mis en route (la coupure du départ en est un)
       if (t >= Math.min(debut_s, D.debutDecrochages_s)) {
         const enCourseD = cs.filter((c) => c.arrivee_s === null);
-        const dansG = new Set(groupePrincipal(enCourseD).map((c) => c.id));
+        const principal = groupePrincipal(enCourseD);
+        const dansG = new Set(principal.map((c) => c.id));
+        const queue_m = Math.min(...principal.map((c) => c.s_m));
         for (const c of enCourseD) {
           const m = membre.get(c.id);
-          if (dansG.has(c.id)) {
+          if (dansG.has(c.id) || c.s_m > queue_m) {
             if (!m || m.dehors !== null) membre.set(c.id, { dedans: m && m.dehors !== null && !m.compte ? m.dedans : t, dehors: null, compte: false });
           } else if (m) {
             if (m.dehors === null) {

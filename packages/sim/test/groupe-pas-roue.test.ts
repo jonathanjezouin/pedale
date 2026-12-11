@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CroyanceAutre } from '../src/contrats/index.ts';
 import { decrochage, placesVues } from '../src/esprit/interpreter/places.ts';
-import { PLACE } from '../src/esprit/parametres.ts';
+import { ENVIES, PLACE } from '../src/esprit/parametres.ts';
 import { reductionSillage } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, pas, type Partie } from '../src/moteur/index.ts';
 import { groupes, type CoureurMesure } from './aide/groupe.ts';
@@ -99,4 +99,27 @@ describe('UF 5.5 — passer celui qui décroche (8 coureurs, vallonné)', () => 
     expect(gs[1]?.map((c) => c.id)).toEqual([faible]);
     expect(raisons.has('viser_le_groupe')).toBe(true);
   }, 60_000);
+
+  it('retrait des causes : sans le terme « pas plus que mon plan » de « suivre mon plan », ils dépensent plus d’explosion pour suivre et refermer', () => {
+    const depense = (): number => {
+      const prec = new Map<string, number>();
+      let j = 0;
+      fileAvecUnFaible(600, (q) => {
+        for (const c of q.monde.coureurs) {
+          const a = prec.get(c.id);
+          if (a !== undefined && c.explosion_j < a) j += a - c.explosion_j;
+          prec.set(c.id, c.explosion_j);
+        }
+      });
+      return j;
+    };
+    const avec = depense();
+    const e = ENVIES as unknown as Record<string, number>;
+    const avant = e.excesPlanNul_ratio as number;
+    e.excesPlanNul_ratio = 1e9;
+    let sans: number;
+    try { sans = depense(); } finally { e.excesPlanNul_ratio = avant; }
+    // mesuré : +6 % (95,6 kJ contre 90,4) ; l'essentiel de leur dépense est leur plan lui-même, dans les côtes
+    expect(sans).toBeGreaterThan(avec * 1.03);
+  }, 120_000);
 });
