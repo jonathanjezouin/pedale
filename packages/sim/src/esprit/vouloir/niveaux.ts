@@ -1,11 +1,11 @@
 import type { Arbitrage, Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
 import { ABRI, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
+import { irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
 import { deciderManoeuvre, situation } from './place.ts';
-import { aPasser, cederLeRelais, choisirRoue, cotePassage, decalageLeLongDeLaFile, ecartRoues_m, raisonPassage, seLaisserRejoindre, type ChoixRoue } from './roue.ts';
+import { aPasser, cederLeRelais, choisirRoue, cotePassage, decalageLeLongDeLaFile, ecartRoues_m, raisonPassage, seLaisserRejoindre, suiveurDansLaRoue, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -284,8 +284,14 @@ export function evaluerManoeuvre(
     // il glisse le long d'une file (UF 5.4) ; si sa dernière roue est celle à qui il a cédé (à deux), il la laisse venir comme à l'UF 4.5
     ...(relais?.glisse && autre.id === relais.derniere && relais.derniere !== relais.id ? { margeRejoindre_m_s: RELAIS.glisse_m_s } : {}),
   };
+  // il vient de prendre le relais en tête d'une file (UF 5.4) : tant que celui qui le lui a cédé glisse le long de la file, il garde l'allure du groupe ; il
+  // donne ce qu'il faut pour rouler à la vitesse où il est, si son plan donne moins, jusqu'à `allureFile_ratio` fois son plan. Un coureur moins en forme y est plus près de son seuil : ses jambes chargent plus vite, son tour est plus court
+  const meneLaFile = !freine && plan !== null && !choix.roue && !relais && !passage && glisseurDerriere && suiveurDansLaRoue(c) !== null;
+  const allureFile_w = meneLaFile ? Math.min(puissanceNecessaire(c.soi.vitesse_m_s, pente_ratio, ...vent), RELAIS.allureFile_ratio * demandee_w) : 0;
+  const gardeAllure = allureFile_w > visee_w;
+  const puissance_w = gardeAllure ? borner(allureFile_w, 'puissanceVisee_w', intention.cadre) : visee_w;
   const visees: Visee[] = [
-    { grandeur: 'puissanceVisee_w', valeur: visee_w },
+    { grandeur: 'puissanceVisee_w', valeur: puissance_w },
     { grandeur: 'positionLateraleVisee_m', valeur: eviterLesVoisins(c, borner(positionVisee_m, 'positionLateraleVisee_m', intention.cadre)) },
     { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
     ...(roue ? [{ grandeur: 'ecartRoueProche_m' as const, valeur: roue.ecartVise_m }] : []),
@@ -294,7 +300,7 @@ export function evaluerManoeuvre(
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
     but: freine ? 'freiner_avant_le_virage' : relais ? 'ceder_le_relais' : choix.raison?.code === 'se_laisser_rejoindre' ? 'se_laisser_rejoindre' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, (relais ? cede.raison : null) ?? raisonPasse
+    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, puissance_w, demandee_w > visee_w, choix, (relais ? cede.raison : null) ?? raisonPasse
       ?? (choix.raison?.code === 'se_laisser_rejoindre' ? { code: 'ligne_rejoindre', explication: 'Je garde ma ligne le temps qu’il passe.' } : null) ?? (choix.roue ? null : cede.raison)),
     visees,
     cadre: [],

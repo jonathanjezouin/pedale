@@ -97,6 +97,11 @@ export function suiveurDansLaRoue(c: Croyances): CroyanceAutre | null {
     && Math.abs(a.ecartLateral_m) < RELAIS.ecartLateralRoueSuivie_m) ?? null;
 }
 
+/** L'abri qu'il croit trouver dans une roue, à l'écart qu'il y tient (UF 5.4) : céder le relais n'a de sens que pour aller s'abriter. */
+function abriDansUneRoue(): number {
+  return ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m);
+}
+
 export interface ChoixRelais {
   readonly relais: RelaisCede | null;
   readonly raison: Raison | null;
@@ -162,7 +167,7 @@ export function cederLeRelais(c: Croyances, precedent: RelaisCede | null, borner
       : { relais: null, raison: { code: 'relais_abandonne', explication: 'Plus personne derrière moi : je reprends ma route.' } };
   }
   if (c.soi.chargeJambes_ratio < RELAIS.chargeTour_ratio || c.soi.enTeteDepuis_s < RELAIS.tourMini_s
-    || c.soi.vitesse_m_s < RELAIS.vitesseMinRelais_m_s) return { relais: null, raison: null };
+    || c.soi.vitesse_m_s + c.soi.ventDeFace_m_s < RELAIS.vitesseMinRelais_m_s || abriDansUneRoue() < RELAIS.abriUtile_ratio) return { relais: null, raison: null };
   const suiveur = suiveurDansLaRoue(c);
   if (!suiveur) return { relais: null, raison: null };
   const soi_m = c.soi.decalage_m;

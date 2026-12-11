@@ -241,7 +241,7 @@ export const RELAIS = {
   tempsRecuperation_s: 20, // ... et se vident en 20 s quand il souffle en dessous (dans une roue) : plus vite qu'elles ne chargent, sinon la durée des tours dépendrait de la façon dont la course a commencé
   chargeTour_ratio: 1, // à ce niveau, il a fait son tour : il cède le relais s'il a quelqu'un dans sa roue...
   tourMini_s: 30, // ... et s'il a mené au moins 30 s (quand la roue ne repose pas, sur une bosse, ses jambes restent chargées : il ne cède pas pour autant à chaque instant)
-  vitesseMinRelais_m_s: 7, // sous 25 km/h (en montée), l'abri ne vaut presque rien : il ne cède pas le relais, chacun monte à son train
+  vitesseMinRelais_m_s: 7, // sous 25 km/h d'air de face (en montée), l'abri ne vaut presque rien : il ne cède pas le relais, chacun monte à son train ; face au vent (UF 5.4), c'est l'air qui compte, pas la vitesse au sol
   porteeEnTete_m: 30, // il mène quand il ne voit personne devant lui à moins de 30 m (de milieu de vélo à milieu de vélo)
   porteeRoueSuivie_m: 3, // quelqu'un est dans sa roue s'il est derrière lui à moins de 3 m (entre les roues)...
   ecartLateralRoueSuivie_m: 0.6, // ... et à moins de 0,6 m de son axe
@@ -251,5 +251,7 @@ export const RELAIS = {
   horsDeLaFile_m: 0.2, // il glisse une fois arrivé à 0,2 m du décalage où il s'écarte : avant, il roule comme en tête (la file ne freine pas derrière lui)
   trouFile_m: 3, // la file derrière lui : de roue en roue, tant que deux coureurs qui se suivent sont à moins de 3 m entre les roues ; sa dernière roue est au bout
   porteeGlisse_m: 50, // en tête, il garde sa ligne tant qu'il voit, à moins de 50 m derrière lui, un coureur qui a fait signe de passer (il glisse le long de la file)
+  abriUtile_ratio: 0.1, // il ne cède le relais que s'il croit trouver au moins 10 % d'abri dans une roue (retrait des causes : sans abri, chacun roule à son train)
+  allureFile_ratio: 1.1, // en tête d'une file, il garde l'allure du groupe si son plan donne moins, jusqu'à 110 % de son plan
   glisse_m_s: 1, // il glisse le long de la file à 1 m/s (3,6 km/h) de moins qu'elle au plus, de moins en moins à mesure que sa dernière roue arrive
 } as const;
