@@ -706,6 +706,25 @@ console.log('\n20. Le groupe plutôt que la roue (UF 5.5)');
   await page.context().close();
 }
 
+// ── 21. rejoindre un groupe (UF 5.6) : vallonné, graine 39, 20 coureurs de formes variées ; le coureur suivi chasse le groupe devant et le dit ──
+console.log('\n21. Rejoindre un groupe (UF 5.6)');
+{
+  const page = await ouvrir('?type=vallonne&km=60&graine=39&k=1&z=2&n=20&formes=v&sillage=40', { dpr: 2, largeur: 1000 });
+  await simuler(page, 365);
+  let chasse = '', capture = !captures;
+  for (let t = 0; t < 30 && !chasse; t += 0.5) {
+    await simuler(page, 0.5);
+    const lu = await page.evaluate(() => window.__banc.lecture());
+    if (/je force jusqu'à .* pour recoller/.test(lu['Envies'] ?? '')) {
+      chasse = lu['Envies'];
+      if (!capture) { capture = true; await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-6-chasser-le-groupe.png', fullPage: true }); }
+    }
+  }
+  verdict('le coureur suivi chasse le groupe devant, et la lecture « Envies » le dit, avec ce que cela lui coûte (la note de « suivre mon plan »)',
+    chasse !== '' && /suivre mon plan/.test(chasse), chasse ? `« ${chasse.slice(0, 300)}… »` : 'jamais « je force … pour recoller »');
+  await page.context().close();
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');

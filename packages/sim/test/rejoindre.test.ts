@@ -33,10 +33,10 @@ function courir(departs: readonly DepartCoureur[], duree_s: number): Bilan {
   while (p.monde.instant_s < duree_s) {
     const r = pas(p, DEPENDANCES);
     p = r.partie;
-    for (const t of r.traces) {
-      const s = bilan.codes.get(t.coureurId) ?? new Set<string>();
-      for (const x of t.vouloir.produit.manoeuvre?.raisons ?? []) s.add(x.code);
-      bilan.codes.set(t.coureurId, s);
+    for (const c of p.monde.coureurs) {
+      const s = bilan.codes.get(c.id) ?? new Set<string>();
+      for (const x of p.memoires[c.id]?.vouloir.courantes?.manoeuvre.raisons ?? []) s.add(x.code);
+      bilan.codes.set(c.id, s);
     }
     for (const c of p.monde.coureurs) bilan.explosionMin.set(c.id, Math.min(bilan.explosionMin.get(c.id) ?? 1, c.explosion_j / c.explosionMax_j));
     const gs = groupes(mesures(p));

@@ -109,9 +109,11 @@ describe('UF 4.2 — pas de contact ; et, depuis l’UF 4.3, l’aspiration n’
       for (let k = 0; k < 2400; k++) { sim.avancer(1); const c = sim.instantane().coureurs[0]; out.push(c?.s_m ?? NaN, c?.d_m ?? NaN, c?.puissance_w ?? NaN); }
       return out;
     };
-    const seul = trajet([{ s_m: 100 }]);
-    expect(trajet([{ s_m: 100 }, { s_m: 160, forme_ratio: 0.1 }])).toEqual(seul); // un plus fort, devant mais hors de portée (60 m), qui s'en va (UF 4.4 : sinon il prendrait sa roue)
-    expect(trajet([{ s_m: 100 }, { s_m: 60, forme_ratio: -0.1 }])).toEqual(seul); // un plus faible derrière lui (un plus fort qui le dépasse l'abriterait : UF 4.3)
+    // UF 5.6 (décision du propriétaire) : il n'y a plus de portée fixe ; un coureur en vue (à 60 m devant, ou 40 m derrière), on le chasse et on le recolle.
+    // L'autre est donc mis hors de vue : un plus fort 500 m devant, qui s'en va (à 200 m, une côte le ramène à 150 m, en vue) ; un plus faible 200 m derrière (un plus fort qui le dépasse l'abriterait : UF 4.3)
+    const seul = trajet([{ s_m: 300 }]);
+    expect(trajet([{ s_m: 300 }, { s_m: 800, forme_ratio: 0.1 }])).toEqual(seul);
+    expect(trajet([{ s_m: 300 }, { s_m: 100, forme_ratio: -0.1 }])).toEqual(seul);
   }, 60_000);
 
   it('deux coureurs de formes différentes : le plus fort va plus vite ; même graine, même course', () => {
