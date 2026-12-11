@@ -661,6 +661,31 @@ console.log('\n18. Les envies et leur conciliation (UF 5.3)');
   await page.context().close();
 }
 
+// ── 19. la file et ses relais (UF 5.4) : celui qui cède lève le coude ; capture d'une file de 8 ──────────────────────────────────────────────
+console.log('\n19. La file et ses relais (UF 5.4)');
+{
+  const page = await ouvrir('?type=plaine&km=40&graine=1&k=1&z=2&n=8&formes=v&sillage=40', { dpr: 2, largeur: 1000 });
+  const image = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  let signes = 0, accord = 0, vus = 0, capture = !captures;
+  for (let t = 0; t < 400; t += 2) {
+    await simuler(page, 2);
+    await image();
+    const e = await etat(page);
+    const sc = await page.evaluate(() => window.__banc.scene());
+    const n = e.coureurs.filter((c) => c.signeDePasser).length;
+    vus++;
+    if (n > 0) signes++;
+    if (sc.coudes === n) accord++;
+    if (!capture && n > 0 && t > 120) {
+      capture = true; await page.waitForTimeout(150);
+      await page.locator('canvas.cv-banc-scene').screenshot({ path: 'docs/captures/uf-5-4-file-coude-leve.png' });
+    }
+  }
+  verdict('celui qui cède le relais lève le coude : autant de coudes levés dessinés que de coureurs qui font signe, à chaque image', signes > 10 && accord === vus,
+    `${signes} relevés sur ${vus} avec un signe ; dessin d'accord ${accord} fois sur ${vus}`);
+  await page.context().close();
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');

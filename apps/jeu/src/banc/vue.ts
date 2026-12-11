@@ -40,7 +40,7 @@ export interface EtatBanc {
   readonly enPause: boolean; readonly arrive: boolean; readonly visible: boolean;
   readonly reglages: ReglagesBanc;
   /** Tous les coureurs de l'essai (UF 4.2), le premier étant celui que l'on suit. */
-  readonly coureurs: readonly { readonly id: string; readonly s_m: number; readonly d_m: number; readonly vitesse_m_s: number; readonly arrivee_s: number | null; readonly abri_ratio: number }[];
+  readonly coureurs: readonly { readonly id: string; readonly s_m: number; readonly d_m: number; readonly vitesse_m_s: number; readonly arrivee_s: number | null; readonly abri_ratio: number; readonly signeDePasser: boolean }[];
 }
 
 const ecartLisible = (x_m: number): string => (Math.abs(x_m) < 0.5 ? 'à sa hauteur' : `${Math.round(Math.abs(x_m))} m ${x_m > 0 ? 'devant' : 'derrière'}`);
@@ -431,9 +431,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     posturesAffichees[k] = posture;
     if (reglages.multiplicateur <= MULTIPLICATEUR_MAX_PEDALAGE && !fige) phasesAffichees[k] = phaseJambes(sA);
     const a = apparenceDe(c.id);
+    // il fait signe de passer (UF 5.4) : il lève le coude du côté où l'autre passe, à l'opposé du centre de la chaussée vers lequel il s'écarte
+    const coude = c.signeDePasser ? (c.d_m >= 0 ? 1 : -1) : 0;
     return {
       x_m: q.x_m, y_m: q.y_m, cap_rad: capDuVelo(lieu.cap_rad, sP, c.s_m, dP, c.d_m),
-      posture, phase_rad: phasesAffichees[k] ?? 0, tenue: a.tenue, peau: a.peau,
+      posture, phase_rad: phasesAffichees[k] ?? 0, tenue: a.tenue, peau: a.peau, coude,
     };
   }
 
@@ -492,7 +494,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         t_s: i.instant_s, s_m: c?.s_m ?? 0, longueur_m: sim?.etape.longueur_m ?? 0, vitesse_m_s: c?.vitesse_m_s ?? 0, puissance_w: c?.puissance_w ?? 0, seuil_w: c?.seuil_w ?? 0,
         explosion_ratio: c?.explosion_ratio ?? 0, fond_ratio: c?.fond_ratio ?? 0, travail_j: c?.travail_j ?? 0,
         pointsSerie: serie.longueur_n, pasSerie_s: serie.pasCourant_s, capaciteSerie: serie.capacite_n, enPause, arrive, visible, reglages,
-        coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s, abri_ratio: x.abri_ratio })),
+        coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s, abri_ratio: x.abri_ratio, signeDePasser: x.signeDePasser })),
       };
     },
     /** Modifie le multiplicateur de temps, le zoom de la scène, le curseur du sillage, et/ou relance un essai avec d'autres réglages. */
@@ -513,7 +515,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     dessins: () => graphiques.dessins(),
     diagnostic: () => diag.textContent ?? '',
     /** Le coureur tel qu'il a été dessiné à la dernière image, le zoom et le coût du dessin (UF 4.1). */
-    scene: () => ({ coureur: dernierDessine, dessines: rendu?.options.coureurs?.length ?? 0, zoom_px_m: rendu?.options.zoom_px_m ?? 0, coureurs_ms: derniereInfo?.coureurs_ms ?? 0, dessin_ms: derniereInfo?.dessin_ms ?? 0 }),
+    scene: () => ({ coureur: dernierDessine, dessines: rendu?.options.coureurs?.length ?? 0, coudes: rendu?.options.coureurs?.filter((c) => (c.coude ?? 0) !== 0).length ?? 0, zoom_px_m: rendu?.options.zoom_px_m ?? 0, coureurs_ms: derniereInfo?.coureurs_ms ?? 0, dessin_ms: derniereInfo?.dessin_ms ?? 0 }),
     /**
      * Mesure du coût du dessin (UF 4.1) dans la vraie boucle d'images : `n` coureurs (le coureur et n − 1 copies derrière lui, en file de trois),
      * et enregistrement, image par image, de l'intervalle entre images, de la durée du dessin et de la part des coureurs (ms). `n` = 1 : rien n'est ajouté.

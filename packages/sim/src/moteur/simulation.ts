@@ -29,6 +29,8 @@ export interface Instantane {
     readonly abri_ratio: number;
     /** Fois où la physique l'a retenu de rentrer dans un autre (UF 5.2). */
     readonly contacts_n: number;
+    /** Il fait signe de passer, coude levé (UF 5.4 : il cède le relais). */
+    readonly signeDePasser: boolean;
   }[];
 }
 
@@ -97,6 +99,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         arrivee_s: c.arrivee_s,
         abri_ratio: c.abri_ratio,
         contacts_n: c.contacts_n,
+        signeDePasser: c.signeDePasser,
       })),
     }),
   };

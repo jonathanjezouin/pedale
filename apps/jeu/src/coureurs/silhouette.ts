@@ -72,11 +72,17 @@ export type Primitive =
 /** Rayon du cercle décrit par la pédale (manivelle de 170 mm). */
 const MANIVELLE_M = 0.17;
 
+/** Le coude levé (UF 5.4) : le bras décolle du cintre et s'ouvre vers l'extérieur, la main à hauteur du guidon (vu de dessus). */
+export const COUDE_LEVE = { coudeX: 0.22, coudeY: 0.40, mainX: 0.33, mainY: 0.33 } as const;
+/** De quel côté il lève le coude : 1 à sa gauche, -1 à sa droite, 0 aucun. */
+export type CoteCoude = -1 | 0 | 1;
+
 /**
- * La silhouette d'un coureur. `phase_rad` : angle des manivelles (effet purement visuel, voir `phaseJambes`). Pure : mêmes arguments, mêmes primitives.
+ * La silhouette d'un coureur. `phase_rad` : angle des manivelles (effet purement visuel, voir `phaseJambes`). `coude` : le côté où il lève le coude
+ * pour faire signe de passer (UF 5.4), 0 s'il ne fait pas signe. Pure : mêmes arguments, mêmes primitives.
  * L'ordre est celui du dessin (du dessous vers le dessus).
  */
-export function silhouette(tenue: Tenue, peau: string, posture: Posture, phase_rad: number): Primitive[] {
+export function silhouette(tenue: Tenue, peau: string, posture: Posture, phase_rad: number, coude: CoteCoude = 0): Primitive[] {
   const P = POSES[posture];
   const out: Primitive[] = [];
   const trait = (x1: number, y1: number, x2: number, y2: number, epaisseur: number, couleur: string, role?: string): void => {
@@ -120,9 +126,10 @@ export function silhouette(tenue: Tenue, peau: string, posture: Posture, phase_r
   for (const y of [-0.07, 0, 0.07]) ellipse(h + 0.04, y, 0.035, 0.028, 'rgba(0,0,0,.22)');
   // — bras : épaule → coude → main (manches courtes)
   for (const cote of [-1, 1]) {
-    trait(e, cote * (d - 0.02), P.coudeX, cote * P.coudeY, 0.095, tenue.maillot);
-    trait(P.coudeX, cote * P.coudeY, P.mainX, cote * P.mainY, 0.075, peau);
-    ellipse(P.mainX + 0.01, cote * P.mainY, 0.05, 0.04, '#1d1d22');
+    const leve = cote === coude, B = leve ? COUDE_LEVE : P;
+    trait(e, cote * (d - 0.02), B.coudeX, cote * B.coudeY, 0.095, tenue.maillot, leve ? 'coude_leve' : undefined);
+    trait(B.coudeX, cote * B.coudeY, B.mainX, cote * B.mainY, 0.075, peau);
+    ellipse(B.mainX + 0.01, cote * B.mainY, 0.05, 0.04, '#1d1d22');
   }
   // — tête : casque allongé, aérations, lunettes
   ellipse(P.tete, 0, P.casque / 2, 0.11, tenue.casque, 'casque');

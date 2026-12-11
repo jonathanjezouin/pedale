@@ -4,7 +4,7 @@ import { ANGLE_MAX_VELO_RAD, capDuVelo } from '../src/banc/affichage.ts';
 import { appliquer, matriceCoureur } from '../src/coureurs/dessin.ts';
 import { SEUILS_POSTURE, posture, type EntreePosture } from '../src/coureurs/posture.ts';
 import {
-  AXE_ROUE_M, DEVELOPPEMENT_M, DIMENSIONS, PEAUX, POSTURES, TENUES, apparenceDe, phaseJambes, silhouette, type Primitive,
+  AXE_ROUE_M, COUDE_LEVE, DEVELOPPEMENT_M, DIMENSIONS, PEAUX, POSTURES, TENUES, apparenceDe, phaseJambes, silhouette, type Primitive,
 } from '../src/coureurs/silhouette.ts';
 import { creerCamera, versEcran } from '../src/defilement/camera.ts';
 
@@ -37,6 +37,24 @@ describe('coureur dessiné : dimensions réelles (UF 4.1)', () => {
       }
     }
     expect(AXE_ROUE_M * 2).toBeCloseTo(1.07, 9); // empattement d'un vélo de route : environ 1 m
+  });
+
+  it('le coude levé (UF 5.4) : un seul bras s’ouvre, du côté demandé, au-delà de l’autre ; sans signe, la silhouette ne change pas', () => {
+    for (const p of POSTURES) {
+      expect(silhouette(T, P, p, 0.7, 0)).toEqual(silhouette(T, P, p, 0.7));
+      for (const cote of [-1, 1] as const) {
+        const prims = silhouette(T, P, p, 0.7, cote);
+        const leve = role(prims, 'coude_leve');
+        expect(leve).toHaveLength(1);
+        const b = leve[0];
+        if (b?.k !== 'trait') throw new Error('pas de bras levé');
+        expect(Math.sign(b.y2)).toBe(cote);
+        expect(Math.abs(b.y2)).toBe(COUDE_LEVE.coudeY);
+        const tout = etendue(prims);
+        expect(tout.largeur).toBeLessThan(0.9); // le coude levé l'élargit : moins de 90 cm
+        expect(tout.xmax).toBeLessThanOrEqual(DIMENSIONS.longueurVelo_m / 2 + 1e-9);
+      }
+    }
   });
 
   it('sur les cocottes : épaules de 0,43 m et casque de 0,32 m', () => {

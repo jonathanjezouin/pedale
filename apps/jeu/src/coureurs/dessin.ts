@@ -4,7 +4,7 @@
 // remplissages. Pas d'image pré-dessinée : rien ne peut « gratter », quel que soit le zoom.
 import type { Camera, Matrice } from '../defilement/camera.ts';
 import { matriceBloc, versEcran } from '../defilement/camera.ts';
-import { OMBRE, PEAUX, TENUES, silhouette, type Posture, type Primitive } from './silhouette.ts';
+import { OMBRE, PEAUX, TENUES, silhouette, type CoteCoude, type Posture, type Primitive } from './silhouette.ts';
 
 /** Ce que l'affichage sait d'un coureur à dessiner : sa position dans le monde, son cap réel, sa posture et l'image de ses jambes. */
 export interface CoureurADessiner {
@@ -17,6 +17,8 @@ export interface CoureurADessiner {
   readonly phase_rad: number;
   readonly tenue: number;
   readonly peau: number;
+  /** Il lève le coude pour faire signe de passer (UF 5.4) : de quel côté ; absent ou 0 : non. */
+  readonly coude?: CoteCoude;
 }
 
 /**
@@ -77,16 +79,16 @@ function couches(prims: readonly Primitive[]): Couche[] {
 }
 
 const cache = new Map<string, Couche[]>();
-function silhouetteEnCache(tenue: number, peau: number, posture: Posture, image: number): Couche[] {
-  const cle = `${tenue}|${peau}|${posture}|${image}`;
+function silhouetteEnCache(tenue: number, peau: number, posture: Posture, image: number, coude: CoteCoude = 0): Couche[] {
+  const cle = `${tenue}|${peau}|${posture}|${image}|${coude}`;
   let c = cache.get(cle);
   if (!c) {
-    c = couches(silhouette(TENUES[tenue % TENUES.length] as (typeof TENUES)[number], PEAUX[peau % PEAUX.length] as string, posture, (image / IMAGES_PEDALAGE) * 2 * Math.PI));
+    c = couches(silhouette(TENUES[tenue % TENUES.length] as (typeof TENUES)[number], PEAUX[peau % PEAUX.length] as string, posture, (image / IMAGES_PEDALAGE) * 2 * Math.PI, coude));
     cache.set(cle, c);
   }
   return c;
 }
-/** Nombre de silhouettes en cache (au plus 8 tenues × 4 peaux × 4 postures × 24 images). */
+/** Nombre de silhouettes en cache (au plus 8 tenues × 4 peaux × 4 postures × 24 images × 3 coudes). */
 export const tailleCacheSilhouettes = (): number => cache.size;
 
 function peindre(ctx: CanvasRenderingContext2D, cs: readonly Couche[]): void {
@@ -140,7 +142,7 @@ export function dessinerCoureurs(ctx: CanvasRenderingContext2D, cam: Camera, cou
   for (const c of coureurs) {
     const m = matriceCoureur(cam, c.x_m, c.y_m, c.cap_rad);
     ctx.setTransform(dpr * m.a, dpr * m.b, dpr * m.c, dpr * m.d, dpr * m.e, dpr * m.f);
-    peindre(ctx, silhouetteEnCache(c.tenue, c.peau, c.posture, imageDe(c.phase_rad)));
+    peindre(ctx, silhouetteEnCache(c.tenue, c.peau, c.posture, imageDe(c.phase_rad), c.coude ?? 0));
   }
   ctx.restore();
 }
