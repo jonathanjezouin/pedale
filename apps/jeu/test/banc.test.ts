@@ -145,6 +145,24 @@ describe('banc d’essai : réglages de l’essai', () => {
     expect(lireReglages('#banc?n=8&formes=x').formes).toBe('identiques');
   });
 
+  it('UF 5.5 : un coureur faible dans le paquet (forme −20 %), à un rang choisi ; aller-retour par l’adresse ; rien sans paquet', () => {
+    const r = normaliser({ coureurs: 20, faible: 9, graine: 3 });
+    expect(lireReglages(ecrireReglages(r))).toEqual(r);
+    expect(ecrireReglages(r)).toMatch(/&faible=9/);
+    const d = departsDuBanc(r);
+    if (!('paquet_n' in d)) throw new Error('pas de paquet');
+    expect(d.formes?.length).toBe(20);
+    expect(d.formes?.[8]).toBe(-0.2);
+    expect(d.formes?.filter((f) => f !== 0)).toEqual([-0.2]);
+    const v = departsDuBanc(normaliser({ coureurs: 8, faible: 2, formes: 'variees', graine: 7 }));
+    if (!('paquet_n' in v)) throw new Error('pas de paquet');
+    expect(v.formes?.[1]).toBe(-0.2);
+    expect(v.formes?.[0]).toBe(formesTirees(7, 8)[0]);
+    expect(normaliser({ coureurs: 2, faible: 1 }).faible).toBe(0);
+    expect(normaliser({ coureurs: 8, faible: 30 }).faible).toBe(8);
+    expect(ecrireReglages(normaliser({ coureurs: 8 }))).not.toMatch(/faible=/);
+  });
+
   it('UF 5.1 : la lecture « Groupe », depuis les positions (un trou d’une seconde fait un nouveau groupe)', () => {
     const c = (id: string, s_m: number, abri_ratio = 0) => ({ id, s_m, vitesse_m_s: 10, abri_ratio, arrivee_s: null });
     const cs = [c('coureur-3', 100), c('coureur', 97.75, 0.38), c('coureur-2', 95.5, 0.48), c('coureur-4', 50)];
@@ -171,7 +189,7 @@ describe('banc d’essai : réglages de l’essai', () => {
   });
 
   it('chantier 3 bis : le coureur est autonome, il n’y a plus de réglage de puissance, de ligne ni d’effort ; les anciennes adresses restent lisibles', () => {
-    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent', 'formes'].sort());
+    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent', 'formes', 'faible'].sort());
     expect(lireReglages('#banc?type=montagne&p=400&l=course&g=main&k=16')).toEqual({ ...REGLAGES_DEFAUT, type: 'montagne', multiplicateur: 16 });
     expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/[?&](p|l|g)=/);
   });

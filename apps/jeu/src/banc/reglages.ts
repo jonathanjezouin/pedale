@@ -48,10 +48,12 @@ export interface ReglagesBanc {
   readonly sillage_pourcent: number;
   /** Formes des coureurs d'un paquet (UF 5.1). */
   readonly formes: Formes;
+  /** Un coureur faible dans le paquet (UF 5.5) : son rang au départ (1 = le premier, celui que l'on suit), à −20 % de forme ; 0 : aucun. */
+  readonly faible: number;
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0, formes: 'identiques',
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0, formes: 'identiques', faible: 0,
 };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
@@ -77,10 +79,14 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     formeSecond_pourcent: borner(entier(r.formeSecond_pourcent, d.formeSecond_pourcent), -FORME_SECOND_MAX_POURCENT, FORME_SECOND_MAX_POURCENT),
     sillage_pourcent: borner(Math.round(entier(r.sillage_pourcent, d.sillage_pourcent) / PAS_SILLAGE_POURCENT) * PAS_SILLAGE_POURCENT, 0, SILLAGE_MAX_POURCENT),
     formes: (FORMES as readonly string[]).includes(r.formes ?? '') ? (r.formes as Formes) : d.formes,
+    faible: (r.coureurs ?? d.coureurs) >= PAQUET_DES_N ? borner(entier(r.faible, d.faible), 0, r.coureurs ?? d.coureurs) : 0,
   };
 }
 
-/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2&sillage=60&n=8&formes=v (les anciens paramètres p, l et g sont ignorés). */
+/** La forme du coureur faible du paquet (UF 5.5). */
+export const FORME_FAIBLE_RATIO = -0.2;
+
+/** Lit les réglages dans le fragment d'adresse : #banc?type=montagne&km=60&graine=3&vent=20&dir=E&k=64&z=2&sillage=60&n=8&formes=v&faible=4 (les anciens paramètres p, l et g sont ignorés). */
 export function lireReglages(hash: string): ReglagesBanc {
   const p = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '');
   const nombre = (cle: string): number | undefined => { const v = p.get(cle); return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; };
@@ -88,12 +94,12 @@ export function lireReglages(hash: string): ReglagesBanc {
     type: (p.get('type') ?? undefined) as TypeEtape | undefined, km: nombre('km'), graine: nombre('graine'), ventKmh: nombre('vent'),
     direction: (p.get('dir') ?? undefined) as CleDirection | undefined, multiplicateur: nombre('k'), zoom: nombre('z'),
     coureurs: nombre('n'), ecartSecond_m: nombre('ecart'), formeSecond_pourcent: nombre('forme'), sillage_pourcent: nombre('sillage'),
-    formes: p.get('formes') === 'v' ? 'variees' : undefined,
+    formes: p.get('formes') === 'v' ? 'variees' : undefined, faible: nombre('faible'),
   });
 }
 
 export function ecrireReglages(r: ReglagesBanc): string {
-  const n = r.coureurs >= PAQUET_DES_N ? `&n=${r.coureurs}${r.formes === 'variees' ? '&formes=v' : ''}` : r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : '';
+  const n = r.coureurs >= PAQUET_DES_N ? `&n=${r.coureurs}${r.formes === 'variees' ? '&formes=v' : ''}${r.faible > 0 ? `&faible=${r.faible}` : ''}` : r.coureurs > 1 ? `&n=${r.coureurs}&ecart=${r.ecartSecond_m}&forme=${r.formeSecond_pourcent}` : '';
   return `#banc?type=${r.type}&km=${r.km}&graine=${r.graine}&vent=${r.ventKmh}&dir=${r.direction}&k=${r.multiplicateur}&z=${r.zoom}${n}${r.sillage_pourcent > 0 ? `&sillage=${r.sillage_pourcent}` : ''}`;
 }
 
@@ -103,7 +109,11 @@ export function ecrireReglages(r: ReglagesBanc): string {
  * À partir de 4 (UF 5.1) : un paquet en rangs serrés (le moteur le place), formes identiques ou tirées de la graine.
  */
 export function departsDuBanc(r: ReglagesBanc): DepartCoureur[] | DepartEnPaquet {
-  if (r.coureurs >= PAQUET_DES_N) return { paquet_n: r.coureurs, formes: r.formes === 'variees' ? formesTirees(r.graine, r.coureurs) : [] };
+  if (r.coureurs >= PAQUET_DES_N) {
+    const formes = r.formes === 'variees' ? formesTirees(r.graine, r.coureurs) : Array<number>(r.coureurs).fill(0);
+    if (r.faible > 0) formes[r.faible - 1] = FORME_FAIBLE_RATIO;
+    return { paquet_n: r.coureurs, formes: r.formes === 'variees' || r.faible > 0 ? formes : [] };
+  }
   if (r.coureurs < 2) return [{}];
   const e = r.ecartSecond_m;
   return [

@@ -686,6 +686,26 @@ console.log('\n19. La file et ses relais (UF 5.4)');
   await page.context().close();
 }
 
+// ── 20. le groupe plutôt que la roue (UF 5.5) : un coureur faible au milieu d'un groupe de 20 ; le coureur suivi le double et le dit ──
+console.log('\n20. Le groupe plutôt que la roue (UF 5.5)');
+{
+  const page = await ouvrir('?type=vallonne&km=60&graine=3&k=1&z=2&n=20&faible=9&sillage=40', { dpr: 2, largeur: 1000 });
+  await simuler(page, 285);
+  let passe = '', envies = '', capturePasse = !captures;
+  for (let t = 0; t < 40; t += 0.5) {
+    await simuler(page, 0.5);
+    const lu = await page.evaluate(() => window.__banc.lecture());
+    if (!passe && /coureur-9 décroche : je le passe/.test(lu['Envies'])) {
+      passe = lu['Envies']; envies = lu['Envies'];
+      if (!capturePasse) { capturePasse = true; await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-5-passe-celui-qui-decroche.png', fullPage: true }); }
+    }
+  }
+  verdict('le coureur suivi double le coureur faible qui décroche, et la lecture « Envies » le dit, avec ce que cela lui coûte (la note de « suivre mon plan »)',
+    passe !== '' && /suivre mon plan/.test(envies), passe ? `« ${passe.slice(0, 260)}… »` : 'jamais « coureur-9 décroche : je le passe »');
+  // à mi-roue, décalé : mesuré au banc de groupe (part du temps en position décalée), pas ici : la liste des places n'en propose pas encore (UF 5.5, limites)
+  await page.context().close();
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');

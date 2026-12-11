@@ -381,7 +381,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais', 'ligne_rejoindre'].includes(r.code))?.explication) ?? '–');
       poser('Roue', roueLisible(t.vouloir.produit, t.agir.resume));
       poser('Relais', relaisLisible(i, t.vouloir.produit, t.interpreter.produit));
-      poser('Envies', arbitrageLisible(t.vouloir.produit.arbitrage, m.raisons.find((r) => ['laisser_filer', 'pousser_pour_rester', 'ma_place'].includes(r.code))?.explication ?? null));
+      poser('Envies', arbitrageLisible(t.vouloir.produit.arbitrage, m.raisons.find((r) => ['laisser_filer', 'pousser_pour_rester', 'ma_place', 'viser_le_groupe'].includes(r.code))?.explication ?? null));
       const decel = m.visees.find((x) => x.grandeur === 'decelerationVisee_m_s2')?.valeur ?? 0;
       poser('Freinage décidé', decel > 0 ? (m.raisons.find((r) => r.code === 'freinage_virage')?.explication ?? `Je freine à ${decel.toFixed(1)} m/s².`) : 'Je ne freine pas.');
       if (t.percevoir.produit.etage === 'percu') dernierPercu = t.percevoir.produit;
