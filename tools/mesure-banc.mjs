@@ -643,7 +643,8 @@ console.log('\n18. Les envies et leur conciliation (UF 5.3)');
   const nombres = (t) => [...t.matchAll(/(\d+,\d+) × (\d+(?:,\d+)?)/g)].map((m) => [Number(m[1].replace(',', '.')), Number(m[2].replace(',', '.'))]);
   const total = (t) => Number(/= (\d+,\d+)\)/.exec(t)?.[1].replace(',', '.') ?? NaN);
   let lus = 0, complets = 0, coherents = 0, ordonnes = 0, avecAutre = 0, lu = '', dernier = '', capture = false;
-  for (let t = 0; t < 300; t += 10) {
+  // UF 5.6 (décision du propriétaire) : 30 lectures arbitrées, prises sur jusqu'à 60 relevés (en tête, il n'y a rien à arbitrer)
+  for (let t = 0; t < 600 && lus < 30; t += 10) {
     await simuler(page, 10);
     lu = (await page.evaluate(() => window.__banc.lecture()))['Envies'];
     if (!lu.startsWith('Retenu')) continue;
@@ -655,8 +656,8 @@ console.log('\n18. Les envies et leur conciliation (UF 5.3)');
     if (Math.abs(nr.reduce((a, [n, p]) => a + n * p, 0) - total(retenu)) <= 0.02) coherents++;
     if (autre) { avecAutre++; if (total(retenu) >= total(autre) - 1e-9 || lu.includes('Il garde son choix')) ordonnes++; } else ordonnes++;
   }
-  verdict('la lecture « Envies » nomme les trois envies, avec note et poids, et leur total', lus >= 20 && complets === lus && coherents === lus,
-    `${lus} lectures arbitrées sur 30 ; complètes ${complets}, totaux justes ${coherents} ; « ${dernier.slice(0, 200)}… »`);
+  verdict('la lecture « Envies » nomme les trois envies, avec note et poids, et leur total', lus >= 30 && complets === lus && coherents === lus,
+    `${lus} lectures arbitrées (30 voulues, sur 60 relevés au plus) ; complètes ${complets}, totaux justes ${coherents} ; « ${dernier.slice(0, 200)}… »`);
   verdict('le retenu vaut au moins le meilleur autre, sauf s\'il garde son choix (stabilité)', avecAutre > 0 && ordonnes === lus, `${avecAutre} lectures avec un autre choix ; ordre respecté ${ordonnes} fois sur ${lus}`);
   await page.context().close();
 }
@@ -689,19 +690,20 @@ console.log('\n19. La file et ses relais (UF 5.4)');
 // ── 20. le groupe plutôt que la roue (UF 5.5) : un coureur faible au milieu d'un groupe de 20 ; le coureur suivi le double et le dit ──
 console.log('\n20. Le groupe plutôt que la roue (UF 5.5)');
 {
-  const page = await ouvrir('?type=vallonne&km=60&graine=3&k=1&z=2&n=20&faible=9&sillage=40', { dpr: 2, largeur: 1000 });
-  await simuler(page, 285);
+  // UF 5.6 (décision du propriétaire) : le coureur faible au rang 12 (au rang 9, depuis l'UF 5.6, le coureur suivi double d'autres coureurs, pas lui)
+  const page = await ouvrir('?type=vallonne&km=60&graine=3&k=1&z=2&n=20&faible=12&sillage=40', { dpr: 2, largeur: 1000 });
+  await simuler(page, 270);
   let passe = '', envies = '', capturePasse = !captures;
-  for (let t = 0; t < 40; t += 0.5) {
+  for (let t = 0; t < 40 && !passe; t += 0.5) {
     await simuler(page, 0.5);
     const lu = await page.evaluate(() => window.__banc.lecture());
-    if (!passe && /coureur-9 décroche : je le passe/.test(lu['Envies'])) {
+    if (!passe && /coureur-12 décroche : je le passe/.test(lu['Envies'])) {
       passe = lu['Envies']; envies = lu['Envies'];
       if (!capturePasse) { capturePasse = true; await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-5-5-passe-celui-qui-decroche.png', fullPage: true }); }
     }
   }
   verdict('le coureur suivi double le coureur faible qui décroche, et la lecture « Envies » le dit, avec ce que cela lui coûte (la note de « suivre mon plan »)',
-    passe !== '' && /suivre mon plan/.test(envies), passe ? `« ${passe.slice(0, 260)}… »` : 'jamais « coureur-9 décroche : je le passe »');
+    passe !== '' && /suivre mon plan/.test(envies), passe ? `« ${passe.slice(0, 260)}… »` : 'jamais « coureur-12 décroche : je le passe »');
   // à mi-roue, décalé : mesuré au banc de groupe (part du temps en position décalée), pas ici : la liste des places n'en propose pas encore (UF 5.5, limites)
   await page.context().close();
 }
