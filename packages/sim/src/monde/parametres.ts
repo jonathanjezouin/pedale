@@ -101,6 +101,13 @@ export const ASPIRATION = {
    * bloc de 8 50 % en moyenne et 75 % au mieux (50-55 et 70-75).
    */
   mur: { remplissage_ratio: 0.25, lateralPlein_m: 0.8, lateralNul_m: 1.3, decalagePlein_m: 0.5, decalageNul_m: 1.75 },
+  /**
+   * L'abri décalé (UF 5.5) : le sillage part du corps du coureur de devant, pas de sa roue arrière. Roues qui se chevauchent (décalé : les emprises
+   * l'imposent), on garde l'abri qu'il donne à sa roue arrière jusqu'à 0,5 m de chevauchement, puis de moins en moins, plus rien à 1,05 m (son corps
+   * et le mien à la même hauteur). Calé sur la littérature : aligné 44 %, décalé et chevauché de 0 à 30 % (Kyle 1979, cité par Belloli et al. 2016) ;
+   * l'écart de côté y pèse plus que l'écart en long ; côte à côte, rien. Ici, à mi-roue : 23 % décalé de 0,4 m, 16 % à 0,5 m, 10 % à 0,6 m.
+   */
+  chevauchement: { plein_m: 0.5, nul_m: 1.05 },
   /** Longueur du vélo, du pneu arrière au pneu avant : la position d'un coureur (s, d) est le milieu de son vélo. */
   longueurVelo_m: 1.75,
 } as const;

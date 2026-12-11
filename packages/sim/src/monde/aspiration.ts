@@ -3,14 +3,21 @@ import type { CoureurId } from '../contrats/index.ts';
 import type { EtatMonde } from './etat.ts';
 import { ASPIRATION } from './parametres.ts';
 
+/** Poids de 1 (jusqu'à `plein`) à 0 (à partir de `nul`), linéaire entre les deux. */
+const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
+
 /**
- * Réduction de traînée derrière UN coureur (0 à `base_ratio`). `x_m` : distance de sa roue arrière à ma roue avant ; `y_m` : mon décalage latéral à son axe.
+ * Réduction de traînée derrière UN coureur (0 à `base_ratio`). `x_m` : distance de sa roue arrière à ma roue avant (négative : nos roues se chevauchent) ;
+ * `y_m` : mon décalage latéral à son axe. Le sillage part de son corps, pas de sa roue arrière (UF 5.5) : roues qui se chevauchent, décalé, je garde
+ * l'abri qu'il donne à sa roue arrière, de moins en moins à mesure que mon corps arrive à hauteur du sien (`chevauchement`).
  */
 export function reductionSillage(x_m: number, y_m: number): number {
   const A = ASPIRATION;
-  if (!(x_m >= 0) || x_m > A.portee_m) return 0;
-  const sigma = A.sigma0_m + A.elargissement_ratio * x_m;
-  return A.base_ratio * Math.exp(-x_m / A.longueur_m) * Math.exp(-(y_m * y_m) / (2 * sigma * sigma));
+  if (!(x_m > -A.chevauchement.nul_m) || x_m > A.portee_m) return 0;
+  const avant = Math.max(0, x_m);
+  const sigma = A.sigma0_m + A.elargissement_ratio * avant;
+  const long = x_m >= 0 ? Math.exp(-x_m / A.longueur_m) : rampe(-x_m, A.chevauchement.plein_m, A.chevauchement.nul_m);
+  return A.base_ratio * long * Math.exp(-(y_m * y_m) / (2 * sigma * sigma));
 }
 
 /** Cumul de plusieurs sillages : tous, multiplicativement, plafonné (UF 5.1 ; jusqu'à l'UF 4.5, les 3 plus forts et 48 %). */
@@ -20,8 +27,6 @@ export function cumulSillages(reductions: readonly number[]): number {
   return Math.min(ASPIRATION.plafond_ratio, 1 - reste);
 }
 
-/** Poids de 1 (jusqu'à `plein`) à 0 (à partir de `nul`), linéaire entre les deux. */
-const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
 
 /**
  * Le mur (UF 5.2) : de combien le sillage de chaque coureur s'étend vers sa gauche (`gauche_m`, vers les d croissants) et vers sa droite, à cause des voisins
@@ -63,7 +68,7 @@ export function abris(monde: EtatMonde): ReadonlyMap<CoureurId, number> {
     enCourse.forEach((autre, k) => {
       if (autre === moi) return;
       const ds = autre.position.s_m - moi.position.s_m;
-      if (ds <= 0 || ds > portee) return;
+      if (ds <= ASPIRATION.longueurVelo_m - ASPIRATION.chevauchement.nul_m || ds > portee) return;
       r.push(reductionSillage(ds - ASPIRATION.longueurVelo_m, decalageEffectif(moi.position.d_m - autre.position.d_m, ext[k] as { gauche_m: number; droite_m: number })));
     });
     out.set(moi.id, r.length ? cumulSillages(r) : 0);

@@ -41,6 +41,8 @@ export const DEFINITIONS = {
    * le creux, la baisse jusqu'à sa vitesse la plus basse entre ces 10 s avant et 20 s après. Mesuré pour le nouveau meneur (tête) et le dernier du groupe (queue).
    */
   releveAvant_s: 10, releveApres_s: 20,
+  /** Un décrochage du groupe (UF 5.5) : un coureur du groupe principal (5 s d'affilée au moins) qui en sort, encore en course, et n'y revient pas dans les 10 s. */
+  dansLeGroupe_s: 5, horsDuGroupe_s: 10,
 } as const;
 
 /** Les groupes, de l'avant vers l'arrière (indices dans `cs`, triés du plus avancé au moins avancé). */
@@ -88,6 +90,8 @@ export interface BilanGroupe {
   /** Part du temps en tête de chacun (UF 5.4). */
   readonly tempsEnTete_ratio: Readonly<Record<string, number>>;
   readonly pertesDeRoue_n: number;
+  /** Décrochages du groupe principal (UF 5.5). */
+  readonly decrochages_n: number;
   /** Chevauchements : épisodes (une paire qui commence à se chevaucher) et pas × paires. */
   readonly chevauchements_n: number;
   readonly pasChevauches_n: number;
@@ -139,6 +143,8 @@ export function creerMesureGroupe(debut_s = 60) {
   let tempsMesure = 0;
   const contact = new Map<string, { depuis: number; tenu: boolean; roue: string }>();
   let pertes = 0;
+  const membre = new Map<string, { dedans: number; dehors: number | null; compte: boolean }>(); // depuis quand il est dans le groupe principal, depuis quand il en est sorti
+  let decrochages = 0;
   const enEffort = new Map<string, number>(); // depuis quand il est au-dessus de son seuil
   const efforts: number[] = [];
   const chevauche = new Set<string>(), frole = new Set<string>();
@@ -191,6 +197,18 @@ export function creerMesureGroupe(debut_s = 60) {
         for (const c of g.slice(1)) {
           if (g.some((o) => o !== c && Math.abs(o.s_m - c.s_m) < D.longueurVelo_m
             && Math.abs(o.d_m - c.d_m) >= D.coteACoteMin_m && Math.abs(o.d_m - c.d_m) <= D.coteACoteMax_m)) coteACoteN++;
+        }
+      }
+      // décrochages du groupe principal (UF 5.5)
+      const dansG = new Set(g.map((c) => c.id));
+      for (const c of enCourse) {
+        const m = membre.get(c.id);
+        if (dansG.has(c.id)) {
+          if (!m || m.dehors !== null) membre.set(c.id, { dedans: m && m.dehors !== null && !m.compte ? m.dedans : t, dehors: null, compte: false });
+        } else if (m) {
+          if (m.dehors === null) {
+            if (t - m.dedans >= D.dansLeGroupe_s) m.dehors = t; else membre.delete(c.id);
+          } else if (!m.compte && t - m.dehors >= D.horsDuGroupe_s) { m.compte = true; decrochages++; }
         }
       }
       // l'accordéon (UF 5.4)
@@ -263,6 +281,7 @@ export function creerMesureGroupe(debut_s = 60) {
         tempsEnTeteMax_ratio: Math.max(...parts), tempsEnTeteMin_ratio: Math.min(...parts),
         tempsEnTete_ratio: Object.fromEntries(ids.map((id, k) => [id, parts[k] as number])),
         pertesDeRoue_n: pertes,
+        decrochages_n: decrochages,
         chevauchements_n: chevauchements, pasChevauches_n: pasChevauches, frolements_n: frolements,
         abriHorsTete_ratio: abriN ? abriSomme / abriN : NaN, abriFaible_ratio: abriN ? abriFaibleN / abriN : NaN,
         longueurGroupe_m: longueurN ? longueurSomme / longueurN : NaN,

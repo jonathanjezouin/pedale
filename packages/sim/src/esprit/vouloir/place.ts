@@ -88,6 +88,15 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
 
 const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
 
+/**
+ * L'écart au groupe qu'il prévoit à l'horizon pour une place (UF 5.5) : l'écart à la roue ; derrière un coureur qui décroche, plus ce vélo et le trou qu'il
+ * laisse au groupe, ouvert à la vitesse où il le voit s'ouvrir.
+ */
+export function ecartAuGroupe(place: PlaceVue, p: Prevision): number {
+  const d = place.decroche;
+  return d ? p.ecartRoues_m + ABRI.longueurVelo_m + d.trou_m + d.ouverture_m_s * ENVIES.horizon_s : p.ecartRoues_m;
+}
+
 /** Les trois envies de la Manœuvre (UF 5.3). */
 export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvre>[] {
   const P = ENVIES.poids;
@@ -104,8 +113,9 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
       nom: "m'abriter", poids: P.abri, noter: (ch) => valeurPlace(ch.place, c.soi.decalage_m) / ABRI.plafond_ratio
         * Math.exp(-Math.max(0, prevu(ch).ecartMoyen_m - ROUE.ecartVise_m) / ABRI.longueur_m),
     },
-    // rester dans le groupe : garder le contact de la roue d'ici l'horizon
-    { nom: 'rester dans le groupe', poids: P.groupe, noter: (ch) => rampe(prevu(ch).ecartRoues_m, ENVIES.contactPlein_m, ENVIES.contactNul_m) },
+    // rester dans le groupe : garder le contact du groupe d'ici l'horizon ; derrière un coureur qui décroche (UF 5.5), c'est le groupe devant lui qui
+    // compte : il en serait d'autant plus loin que le trou s'ouvre
+    { nom: 'rester dans le groupe', poids: P.groupe, noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m) },
     // suivre mon plan : ne pas dépenser plus que prévu, ni entamer son explosion
     {
       nom: 'suivre mon plan', poids: P.plan, noter: (ch) => {
@@ -132,7 +142,8 @@ function lisible(ch: ChoixManoeuvre, c: Croyances): string {
     ? `dans le creux derrière ${ch.devant.id} et son voisin`
     : `derrière ${ch.devant.id}`;
   const effort = ch.pousse_ratio === null ? 'à la puissance de mon plan' : `jusqu'à ${pc(ch.pousse_ratio)} de mon seuil`;
-  return `${ou}, ${effort}`;
+  const passe = ch.place.passe ? `, en passant ${ch.place.passe} qui décroche` : ch.place.decroche ? ` (il décroche)` : '';
+  return `${ou}${passe}, ${effort}`;
 }
 
 const trace = (n: ChoixNote<ChoixManoeuvre>, c: Croyances): ChoixArbitre => ({
@@ -150,6 +161,12 @@ function raisonArbitrage(r: ChoixNote<ChoixManoeuvre>, autre: ChoixNote<ChoixMan
       explication: autre && autreGroupe > groupe + 0.2
         ? `Je laisse filer : pour garder la roue de ${r.choix.devant.id}, il faudrait un effort que je ne tiendrais pas (${lisible(autre.choix, c)}).`
         : `Je laisse filer : même en poussant, je ne garderais pas la roue de ${r.choix.devant.id}.`,
+    };
+  }
+  if (r.choix.place.passe) {
+    return {
+      code: 'viser_le_groupe',
+      explication: `${r.choix.place.passe} décroche : je le passe pour rester dans le groupe (${lisible(r.choix, c)}).`,
     };
   }
   if (pousse && groupe >= 0.5) {

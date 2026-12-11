@@ -64,10 +64,14 @@ export function aPasser(c: Croyances): Passage | null {
   if (!proche) return null;
   // on ne cherche pas à passer quelqu'un qui va plus vite que soi, tant qu'il n'est pas déjà à sa hauteur, sauf s'il fait signe de passer (UF 4.5)
   if (proche.ecartDevant_m >= ABRI.longueurVelo_m && proche.vitesse_m_s >= c.soi.vitesse_m_s && !proche.signeDePasser) return null;
-  const sonDecalage_m = c.soi.decalage_m + proche.ecartLateral_m;
-  // de son côté à lui s'il est déjà décalé ; sinon du côté du centre de la chaussée
-  const cote = proche.ecartLateral_m > 0 ? -1 : proche.ecartLateral_m < 0 ? 1 : sonDecalage_m > 0 ? -1 : 1;
-  return { autre: proche, cotes_m: [sonDecalage_m + cote * ROUE.ecartDepassement_m, sonDecalage_m - cote * ROUE.ecartDepassement_m] };
+  return passer(c, proche);
+}
+
+/** Les deux côtés où il peut passer `autre` : de son côté à lui s'il est déjà décalé ; sinon du côté du centre de la chaussée. */
+export function passer(c: Croyances, autre: CroyanceAutre): Passage {
+  const sonDecalage_m = c.soi.decalage_m + autre.ecartLateral_m;
+  const cote = autre.ecartLateral_m > 0 ? -1 : autre.ecartLateral_m < 0 ? 1 : sonDecalage_m > 0 ? -1 : 1;
+  return { autre, cotes_m: [sonDecalage_m + cote * ROUE.ecartDepassement_m, sonDecalage_m - cote * ROUE.ecartDepassement_m] };
 }
 
 /** Le décalage où il passe : le premier côté s'il y a la place (`borner` le ramène sur la chaussée qu'il s'autorise), l'autre sinon. */

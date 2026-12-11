@@ -5,7 +5,7 @@ import { irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifi
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
 import { deciderManoeuvre, situation } from './place.ts';
-import { aPasser, cederLeRelais, choisirRoue, cotePassage, decalageLeLongDeLaFile, ecartRoues_m, raisonPassage, seLaisserRejoindre, suiveurDansLaRoue, type ChoixRoue } from './roue.ts';
+import { aPasser, cederLeRelais, passer, choisirRoue, cotePassage, decalageLeLongDeLaFile, ecartRoues_m, raisonPassage, seLaisserRejoindre, suiveurDansLaRoue, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -252,7 +252,9 @@ export function evaluerManoeuvre(
     : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais ? relais.derniere ?? null : null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
   const choix: ChoixRoue = rejoint?.roue ? rejoint : devant;
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
-  const passage = choix.roue || relais ? null : aPasser(c);
+  // sa place est derrière le groupe, au-delà d'un coureur qui décroche (UF 5.5) : il le passe, comme un coureur trop lent
+  const decroche = enPlace && choix.roue === enPlace && decision?.choix?.place.passe ? c.autres.find((a) => a.id === decision.choix?.place.passe) ?? null : null;
+  const passage = relais ? null : choix.roue ? (decroche ? passer(c, decroche) : null) : aPasser(c);
   const decalagePassage_m = passage ? cotePassage(passage, bornerD) : 0;
   const attend = passage !== null && Math.abs(passage.autre.ecartLateral_m) < ROUE.ecartLateralLibre_m && ecartRoues_m(passage.autre) < ROUE.attentePassage_m;
   const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
@@ -267,7 +269,7 @@ export function evaluerManoeuvre(
   const glisseurDerriere = c.autres.some((a) => a.signeDePasser && a.ecartDevant_m < 0 && a.ecartDevant_m > -RELAIS.porteeGlisse_m);
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
   const positionVisee_m = relais ? (relais.glisse ? decalageLeLongDeLaFile(c, relais) : relais.decalage_m)
-    : choix.roue ? (ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m
+    : choix.roue ? (passage ? decalagePassage_m : ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m
       : enPlace && choix.roue === enPlace && decision?.choix ? decision.choix.place.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
       : passage ? decalagePassage_m : glisseurDerriere ? c.soi.decalage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {

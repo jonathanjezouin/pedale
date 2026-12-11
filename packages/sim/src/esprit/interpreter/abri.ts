@@ -2,14 +2,18 @@
 import type { CoureurVisible } from '../../contrats/index.ts';
 import { ABRI } from '../parametres.ts';
 
-/** Abri qu'il se croit derrière un coureur : `x_m` de sa roue arrière à ma roue avant, `y_m` mon décalage à son axe. */
-function sillageCru(x_m: number, y_m: number): number {
-  if (!(x_m >= 0) || x_m > ABRI.portee_m) return 0;
-  const sigma = ABRI.sigma0_m + ABRI.elargissement_ratio * x_m;
-  return ABRI.base_ratio * Math.exp(-x_m / ABRI.longueur_m) * Math.exp(-(y_m * y_m) / (2 * sigma * sigma));
-}
-
 const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
+
+/**
+ * Abri qu'il se croit derrière un coureur : `x_m` de sa roue arrière à ma roue avant (négative : nos roues se chevauchent), `y_m` mon décalage à son
+ * axe. Il sait que le sillage part du corps de l'autre (UF 5.5) : décalé, roues qui se chevauchent, il reste à l'abri.
+ */
+function sillageCru(x_m: number, y_m: number): number {
+  if (!(x_m > -ABRI.chevauchement.nul_m) || x_m > ABRI.portee_m) return 0;
+  const sigma = ABRI.sigma0_m + ABRI.elargissement_ratio * Math.max(0, x_m);
+  const long = x_m >= 0 ? Math.exp(-x_m / ABRI.longueur_m) : rampe(-x_m, ABRI.chevauchement.plein_m, ABRI.chevauchement.nul_m);
+  return ABRI.base_ratio * long * Math.exp(-(y_m * y_m) / (2 * sigma * sigma));
+}
 
 /**
  * Le mur (UF 5.2), tel qu'il le croit : le sillage d'un coureur s'étend vers les voisins qu'il voit à côté de lui. `y_m` : mon décalage à son axe
@@ -51,7 +55,7 @@ export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number
   for (const c of autres) {
     const x = c.ecartDevant_m - devant_m - ABRI.longueurVelo_m;
     const y = gauche_m - c.ecartLateral_m;
-    if (x < 0 || x > ABRI.portee_m) continue;
+    if (x <= -ABRI.chevauchement.nul_m || x > ABRI.portee_m) continue;
     reste *= 1 - sillageCru(x, decalageCru(c, autres, y));
   }
   return Math.min(ABRI.plafond_ratio, 1 - reste);

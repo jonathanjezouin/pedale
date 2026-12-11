@@ -130,6 +130,8 @@ export const ABRI = {
   plafond_ratio: 0.85, // tous les sillages comptent (UF 5.1)
   /** Le mur (UF 5.2) : il sait que deux coureurs côte à côte abritent plus large qu'un seul (mêmes valeurs que la loi du monde). */
   mur: { remplissage_ratio: 0.25, lateralPlein_m: 0.8, lateralNul_m: 1.3, decalagePlein_m: 0.5, decalageNul_m: 1.75 },
+  /** L'abri décalé (UF 5.5) : il sait que le sillage part du corps de l'autre (mêmes valeurs que la loi du monde). */
+  chevauchement: { plein_m: 0.5, nul_m: 1.05 },
   longueurVelo_m: 1.75, // il voit les autres de milieu de vélo à milieu de vélo : l'écart entre roues est plus court d'une longueur de vélo
 } as const;
 
@@ -153,6 +155,11 @@ export const PLACE = {
   reculMax_m: 1, // il ne se laisse pas glisser de plus d'un mètre pour une place : dans une file, ceux de derrière lui rentreraient dedans
   gainChangement_ratio: 0.03, // il ne change de place que pour 3 points d'abri de plus...
   tenueMini_s: 3, // ... et pas avant d'avoir tenu la sienne 3 s
+  // UF 5.5 : viser le groupe, pas une roue
+  trouDecroche_m: 2, // un coureur qui laisse plus de 2 m entre les roues au coureur devant lui...
+  ouvertureDecroche_m_s: 0.2, // ... et le voit s'éloigner (de plus de 0,2 m/s en moyenne...
+  ouvertureVue_s: 5, // ... les 5 s qui viennent, s'ils gardent l'accélération qu'il leur voit) décroche...
+  trouRefermable_s: 3, // ... il voit une place derrière le groupe, au-delà de lui, tant que ce trou ne fait pas plus de 3 s à sa vitesse (refermer un vrai trou : UF 5.6)
 } as const;
 
 /**

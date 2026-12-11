@@ -113,7 +113,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
         : { code: 'parcours_cru_plat', explication: `Je ne connais pas le parcours : je le crois plat jusqu'à l'arrivée, à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` },
       autresVus(percu.coureursVisibles),
       abri.roue
-        ? { code: 'abri', explication: `Je suis abrité dans la roue de ${abri.roue.id}, ${abri.ecartRoues_m.toFixed(1).replace('.', ',')} m entre nos roues : environ ${Math.round(abri.abri_ratio * 100)} % d'air en moins.` }
+        ? { code: 'abri', explication: abri.ecartRoues_m < 0
+          ? `Je suis abrité à la hanche de ${abri.roue.id}, décalé, nos roues se chevauchent : environ ${Math.round(abri.abri_ratio * 100)} % d'air en moins.`
+          : `Je suis abrité dans la roue de ${abri.roue.id}, ${abri.ecartRoues_m.toFixed(1).replace('.', ',')} m entre nos roues : environ ${Math.round(abri.abri_ratio * 100)} % d'air en moins.` }
         : { code: 'au_vent', explication: 'Je suis au vent : personne ne m\'abrite.' },
     ],
   };

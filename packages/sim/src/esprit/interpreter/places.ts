@@ -26,26 +26,73 @@ function couloirs(autres: readonly CroyanceAutre[], soi_m: number, utile_m: numb
   return garde;
 }
 
+/** Un coureur qui décroche (UF 5.5) : le groupe devant lui (le coureur le plus proche devant lui, à moins d'un rang de côté), le trou qu'il lui laisse, et à quelle vitesse il s'ouvre. */
+export interface Decrochage {
+  readonly groupe: CroyanceAutre;
+  readonly trou_m: number;
+  readonly ouverture_m_s: number;
+}
+
+/**
+ * Il voit `a` décrocher (UF 5.5) : `a` laisse plus de `trouDecroche_m` entre les roues au coureur devant lui et le voit s'éloigner ; ce trou fait encore
+ * moins de `trouRefermable_s` à la vitesse de `a` (au-delà, c'est un vrai trou, UF 5.6), et ce coureur-là est à portée. Celui qui fait signe de passer ne décroche
+ * pas (il cède le relais, UF 4.5), et on ne prend pas pour le groupe quelqu'un qui le fait.
+ */
+export function decrochage(autres: readonly CroyanceAutre[], a: CroyanceAutre): Decrochage | null {
+  const L = ABRI.longueurVelo_m;
+  if (a.signeDePasser) return null;
+  const groupe = autres
+    .filter((b) => b !== a && !b.signeDePasser && b.ecartDevant_m > a.ecartDevant_m && Math.abs(b.ecartLateral_m - a.ecartLateral_m) <= PLACE.murMax_m)
+    .sort((x, y) => x.ecartDevant_m - y.ecartDevant_m)[0];
+  if (!groupe || groupe.ecartDevant_m - L > PLACE.portee_m) return null;
+  const trou_m = groupe.ecartDevant_m - a.ecartDevant_m - L;
+  // le trou s'ouvre à cette vitesse en moyenne les prochaines secondes, s'ils gardent l'accélération qu'il leur voit : celui qui accélère vers le groupe pour
+  // refermer ne décroche pas
+  const ouverture_m_s = groupe.vitesse_m_s - a.vitesse_m_s + (groupe.acceleration_m_s2 - a.acceleration_m_s2) * PLACE.ouvertureVue_s / 2;
+  if (trou_m < PLACE.trouDecroche_m || ouverture_m_s < PLACE.ouvertureDecroche_m_s || trou_m > PLACE.trouRefermable_s * Math.max(1, a.vitesse_m_s)) return null;
+  return { groupe, trou_m, ouverture_m_s };
+}
+
 /**
  * Les places qu'il voit : dans chaque couloir, derrière le coureur le plus proche devant lui (à l'écart qu'il tient d'une roue), si elle est libre et
  * qu'il peut l'atteindre : aucun vélo (autre que celui de devant) dans ce qu'il balaierait pour y aller, de là où il est jusqu'à la place, à moins d'une
  * emprise de côté et d'une marge devant ou derrière. Un couloir où personne n'est devant lui n'offre pas de place (il y serait au vent) ; une place à plus de `reculMax_m` derrière lui non plus.
+ * Il vise le groupe, pas une roue (UF 5.5) : si le coureur de devant décroche, il voit aussi la place derrière le groupe, au-delà de lui (il faudra le passer) ;
+ * un coureur qui décroche ne lui barre pas le chemin (il le passe), mais il sait qu'il doit le passer.
  */
 export function placesVues(autres: readonly CroyanceAutre[], soi_m: number, utile_m: number): PlaceVue[] {
   const L = ABRI.longueurVelo_m;
+  const decroches = new Map<CroyanceAutre, Decrochage>();
+  for (const a of autres) {
+    const d = a.ecartDevant_m > -L - PLACE.marge_m ? decrochage(autres, a) : null;
+    if (d) decroches.set(a, d);
+  }
   const places: PlaceVue[] = [];
+  /** La place derrière `devant`, dans le couloir `y`, sauf si un vélo la barre ; `passe` : un coureur qui décroche à passer pour y aller. */
+  const ajouter = (devant: CroyanceAutre, y: number, passe: CroyanceAutre | null): void => {
+    const x = devant.ecartDevant_m - L - ROUE.ecartVise_m;
+    if (x < -PLACE.reculMax_m) return;
+    if (places.some((p) => p.devant === devant.id && Math.abs(p.decalage_m - (soi_m + y)) < PLACE.memeCouloir_m)) return;
+    const sMin = Math.min(0, x) - L - PLACE.marge_m, sMax = Math.max(0, x) + L + PLACE.marge_m;
+    const yMin = Math.min(0, y) - PLACE.emprise_m, yMax = Math.max(0, y) + PLACE.emprise_m;
+    const dans = autres.filter((a) => a !== devant && a.ecartDevant_m > sMin && a.ecartDevant_m < sMax && a.ecartLateral_m > yMin && a.ecartLateral_m < yMax);
+    if (dans.some((a) => !decroches.has(a))) return;
+    const aPasser = passe ?? dans.filter((a) => a.ecartDevant_m > -L).sort((a, b) => b.ecartDevant_m - a.ecartDevant_m)[0] ?? null;
+    const d = decroches.get(devant);
+    places.push({
+      decalage_m: soi_m + y, ecartDevant_m: x, abri_ratio: abriEn(autres, x, y), devant: devant.id,
+      ...(d && { decroche: { trou_m: d.trou_m, ouverture_m_s: d.ouverture_m_s } }),
+      ...(aPasser && { passe: aPasser.id }),
+    });
+  };
   for (const y of couloirs(autres, soi_m, utile_m)) {
     const devant = autres
       .filter((a) => a.ecartDevant_m > 0 && Math.abs(a.ecartLateral_m - y) < PLACE.emprise_m && a.ecartDevant_m - L <= PLACE.portee_m)
       .sort((a, b) => a.ecartDevant_m - b.ecartDevant_m)[0];
     if (!devant) continue;
-    const x = devant.ecartDevant_m - L - ROUE.ecartVise_m;
-    if (x < -PLACE.reculMax_m) continue;
-    const sMin = Math.min(0, x) - L - PLACE.marge_m, sMax = Math.max(0, x) + L + PLACE.marge_m;
-    const yMin = Math.min(0, y) - PLACE.emprise_m, yMax = Math.max(0, y) + PLACE.emprise_m;
-    const barre = autres.some((a) => a !== devant && a.ecartDevant_m > sMin && a.ecartDevant_m < sMax && a.ecartLateral_m > yMin && a.ecartLateral_m < yMax);
-    if (barre) continue;
-    places.push({ decalage_m: soi_m + y, ecartDevant_m: x, abri_ratio: abriEn(autres, x, y), devant: devant.id });
+    ajouter(devant, y, null);
+    const d = decroches.get(devant);
+    if (d && Math.abs(soi_m + d.groupe.ecartLateral_m) <= utile_m) ajouter(d.groupe, d.groupe.ecartLateral_m, devant);
   }
   return places;
 }
