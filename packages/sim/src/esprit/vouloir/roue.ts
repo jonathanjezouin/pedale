@@ -47,6 +47,16 @@ export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: 
   return { roue: null, raison: null };
 }
 
+/**
+ * Le coureur à chasser (UF 5.6) : quand personne n'est à portée de roue devant lui (hors ceux qui font signe de passer), le plus proche qu'il voit devant,
+ * plus loin. Null : personne en vue, ou quelqu'un à portée (la prise de roue s'en occupe).
+ */
+export function cibleAChasser(c: Croyances): CroyanceAutre | null {
+  const devant = c.autres.filter((a) => a.ecartDevant_m > 0 && !a.signeDePasser).sort((a, b) => a.ecartDevant_m - b.ecartDevant_m);
+  const proche = devant[0];
+  return proche && ecartRoues_m(proche) > ROUE.porteePrise_m ? proche : null;
+}
+
 /** Un coureur à passer : qui, et les deux décalages où il peut se mettre pour le passer (le côté du centre de la chaussée d'abord). */
 export interface Passage {
   readonly autre: CroyanceAutre;

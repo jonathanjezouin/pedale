@@ -60,7 +60,9 @@ export const plafondDe = (ch: ChoixManoeuvre, s: Situation): number =>
  * l'accélération qu'il lui voit quelques secondes. Loin de la roue, il n'a que l'abri qu'il a ; près d'elle, celui de la place.
  */
 export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number, vitesse_m_s: number): Prevision {
-  const H = ENVIES.horizon_s, dt = 1;
+  // l'horizon (UF 5.6) : au moins `horizon_s` ; s'il lui faut du temps pour recoller, jusqu'à `apresContact_s` après ; jamais plus de `horizonMax_s`
+  let H: number = ENVIES.horizon_s;
+  const dt = 1;
   const plafond_w = plafondDe(ch, s);
   const aRoue = Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, ch.devant.acceleration_m_s2));
   let e = ch.devant.ecartDevant_m - ABRI.longueurVelo_m;
@@ -69,10 +71,21 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
   const lui = ch.place.devantLui;
   const aLui = lui ? Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, lui.acceleration_m_s2)) : 0;
   let vLui = lui?.vitesse_m_s ?? Infinity;
+  // et une roue qui le rattrape se cale sur lui une fois recollée (UF 5.6) : elle ne roulera pas toujours plus vite que le groupe qu'elle rejoint
+  let trouLui_m = lui ? lui.trou_m : Infinity;
+  let recolle = e - ROUE.ecartVise_m <= ENVIES.contactPlein_m, ePrecedent = e;
   for (let t = 0; t < H; t += dt) {
+    if (!recolle && e - ROUE.ecartVise_m <= ENVIES.contactPlein_m) { recolle = true; H = Math.min(ENVIES.horizonMax_s, Math.max(H, t + ENVIES.apresContact_s)); }
+    // tant qu'il se rapproche, il prévoit plus loin ; s'il ne se rapproche plus, la chasse ne rendra rien : il s'arrête là
+    else if (!recolle && t + dt >= H && H < ENVIES.horizonMax_s && e < ePrecedent - ENVIES.rapprochementMin_m_s * dt) H += dt;
+    ePrecedent = e;
     if (t < ENVIES.accelerationVue_s) {
       vLui = Math.max(0, vLui + aLui * dt);
       vRoue = Math.max(0, Math.min(vRoue + aRoue * dt, Math.max(vRoue, vLui)));
+    }
+    if (lui) {
+      trouLui_m -= (vRoue - vLui) * dt;
+      if (trouLui_m <= ROUE.ecartVise_m) vRoue = Math.min(vRoue, vLui);
     }
     const exces = e - ROUE.ecartVise_m;
     const abri = exces > 3 ? abriIci_ratio : ch.place.abri_ratio;

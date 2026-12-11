@@ -170,6 +170,11 @@ export const ENVIES = {
   poids: { abri: 1, groupe: 1, plan: 1 },
   efforts_ratio: [1, 1.15, 1.4], // pour tenir sa place, il envisage, en plus de la puissance de son plan, son seuil, 115 % et 140 % de son seuil (le plus fort que son objectif lui permet : `VOULOIR.plafondObjectifNormal_ratio`)
   horizon_s: 20, // il juge s'il garde le contact d'ici 20 s...
+  // ... ou, s'il lui faut du temps pour refermer (UF 5.6), jusqu'à 15 s après avoir recollé, quand il serait de nouveau à l'abri : une chasse se juge à
+  // ce qu'elle coûte et à ce qu'elle rend ; pas de portée fixe, mais il ne prévoit pas au-delà de 180 s
+  apresContact_s: 15,
+  horizonMax_s: 180,
+  rapprochementMin_m_s: 0.05, // ... et seulement tant qu'il se rapproche (de plus de 5 cm par seconde)
   accelerationVue_s: 5, // ... en croyant que la roue garde 5 s l'accélération qu'il lui voit...
   contactPlein_m: 2, // ... pleinement s'il serait à moins de 2 m de la roue (entre les roues)...
   contactNul_m: 10, // ... plus du tout au-delà de 10 m
