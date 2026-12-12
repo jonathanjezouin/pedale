@@ -115,13 +115,13 @@ describe('coureur dessiné : cap du vélo (UF 4.1)', () => {
 });
 
 describe('coureur dessiné : posture (UF 4.1)', () => {
-  const base: EntreePosture = { pente_ratio: 0, vitesse_m_s: 11, puissance_w: 250, seuil_w: 340, explosion_ratio: 0.9, fond_ratio: 0.9 };
+  const base: EntreePosture = { pente_ratio: 0, vitesse_m_s: 11, puissance_w: 250, seuil_w: 340, force_ratio: 0.9, fond_ratio: 0.9 };
   it('les quatre postures : plat, montée au seuil, descente rapide, fatigué', () => {
     expect(posture(base)).toBe('cocottes');
     expect(posture({ ...base, pente_ratio: 0.08, vitesse_m_s: 5, puissance_w: 360 })).toBe('danseuse');
     expect(posture({ ...base, pente_ratio: 0.08, vitesse_m_s: 5, puissance_w: 300 })).toBe('cocottes'); // en côte sous le seuil : assis
     expect(posture({ ...base, pente_ratio: -0.06, vitesse_m_s: 18, puissance_w: 0 })).toBe('bas_cintre');
-    expect(posture({ ...base, explosion_ratio: 0.03 })).toBe('ecrase');
+    expect(posture({ ...base, force_ratio: 0.03 })).toBe('ecrase');
     expect(posture({ ...base, fond_ratio: 0.1 })).toBe('ecrase');
     expect(posture({ ...base, fond_ratio: 0.1, pente_ratio: 0.08, puissance_w: 400 })).toBe('ecrase'); // la fatigue l'emporte
   });
@@ -130,9 +130,9 @@ describe('coureur dessiné : posture (UF 4.1)', () => {
     const v = (SEUILS_POSTURE.vitesseBasCintre_m_s + SEUILS_POSTURE.vitesseBasCintreSortie_m_s) / 2;
     expect(posture({ ...base, vitesse_m_s: v }, 'cocottes')).toBe('cocottes');
     expect(posture({ ...base, vitesse_m_s: v }, 'bas_cintre')).toBe('bas_cintre');
-    const e = (SEUILS_POSTURE.explosionEcrase + SEUILS_POSTURE.explosionEcraseSortie) / 2;
-    expect(posture({ ...base, explosion_ratio: e })).toBe('cocottes');
-    expect(posture({ ...base, explosion_ratio: e }, 'ecrase')).toBe('ecrase');
+    const e = (SEUILS_POSTURE.forceEcrase + SEUILS_POSTURE.forceEcraseSortie) / 2;
+    expect(posture({ ...base, force_ratio: e })).toBe('cocottes');
+    expect(posture({ ...base, force_ratio: e }, 'ecrase')).toBe('ecrase');
   });
 
   it('déterministe sur une vraie étape : même instantané (et même posture précédente), même posture ; les postures attendues apparaissent', () => {
@@ -157,7 +157,7 @@ describe('coureur dessiné : posture (UF 4.1)', () => {
     const n = (p: string) => a.filter((x) => x === p).length;
     expect(n('cocottes')).toBeGreaterThan(0);
     expect(n('danseuse') + n('bas_cintre')).toBeGreaterThan(0);
-    expect(a[a.length - 1]).toBe('ecrase'); // il arrive l'explosion vide
+    expect(a[a.length - 1]).toBe('ecrase'); // il arrive la force vide
   }, 60_000);
 });
 

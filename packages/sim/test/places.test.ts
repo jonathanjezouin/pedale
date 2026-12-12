@@ -15,7 +15,7 @@ const autre = (id: string, devant_m: number, lateral_m: number): CroyanceAutre =
 const croyances = (autres: CroyanceAutre[], t = 100, d_m = 0): Croyances => ({
   etage: 'croyances', instant_s: t,
   soi: {
-    vitesse_m_s: 10, fondEstime_ratio: 1, explosionEstimee_ratio: 1, seuilCru_w: 270, fondMaxCru_j: 7e6, explosionMaxCru_j: 18_000, abriEstime_ratio: 0,
+    vitesse_m_s: 10, fondEstime_ratio: 1, forceEstimee_ratio: 1, seuilCru_w: 270, fondMaxCru_j: 7e6, forceMaxCru_j: 18_000, abriEstime_ratio: 0,
     decalage_m: d_m, chargeJambes_ratio: 0, enTeteDepuis_s: 0, ventDeFace_m_s: -10, ventDeTravers_m_s: 0,
   },
   resteAParcourir: { distance_m: 10_000, tempsEstime_s: 1000, profil: { pas_m: 100, longueur_m: 20_000, pente_ratio: [] }, position_m: 0, finCrue_m: 10_000 },

@@ -4,11 +4,11 @@ import type { CoureurId, EchantillonRoute, ProfilConnu } from './commun.ts';
 export interface CroyancesSoi {
   readonly vitesse_m_s: number;
   readonly fondEstime_ratio: number;
-  readonly explosionEstimee_ratio: number;
-  /** Ce qu'il croit de ses capacités pour planifier son effort : son seuil, son fond et son explosion, tels qu'il les estime (il peut se surestimer ou se sous-estimer, UF 3.8). */
+  readonly forceEstimee_ratio: number;
+  /** Ce qu'il croit de ses capacités pour planifier son effort : son seuil, son fond et sa force, tels qu'il les estime (il peut se surestimer ou se sous-estimer, UF 3.8). */
   readonly seuilCru_w: number;
   readonly fondMaxCru_j: number;
-  readonly explosionMaxCru_j: number;
+  readonly forceMaxCru_j: number;
   /** Part de l'effort aérodynamique évitée grâce à l'abri : 0 = plein vent, 1 = totalement abrité. */
   readonly abriEstime_ratio: number;
   /** Où il se croit sur la chaussée : son décalage à l'axe de la route (UF 4.4 : pour se mettre dans l'axe d'une roue, vue par rapport à lui). */

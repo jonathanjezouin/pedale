@@ -29,18 +29,18 @@ function sans<T>(envie: keyof typeof ENVIES.poids, f: () => T): T {
 
 describe('UF 5.3 — rester dans le groupe, pas coûte que coûte', () => {
   // UF 5.5 (décision du propriétaire) : depuis l'abri décalé, il tient le groupe sur le plat, même au vent ; le test passe sur un parcours vallonné, où son
-  // plan lui-même vide son explosion dans les côtes : « en gardant de son explosion » se lit par rapport à ce qu'il en garde seul, sur le même parcours
-  it('un coureur 20 % moins en forme que les autres tient le groupe un moment, abrité, puis le laisse filer en gardant de son explosion, et le dit', () => {
+  // plan lui-même vide sa force dans les côtes : « en gardant de sa force » se lit par rapport à ce qu'il en garde seul, sur le même parcours
+  it('un coureur 20 % moins en forme que les autres tient le groupe un moment, abrité, puis le laisse filer en gardant de sa force, et le dit', () => {
     let seul = creerPartie(2, { type: 'vallonne', longueur_m: 60_000 }, {}, { paquet_n: 1, formes: [-0.2] });
-    let explosionSeul = 1;
+    let forceSeul = 1;
     while (seul.monde.instant_s < 1500) {
       seul = pas(seul, DEPENDANCES).partie;
       const c = seul.monde.coureurs[0];
-      if (c) explosionSeul = Math.min(explosionSeul, c.explosion_j / c.explosionMax_j);
+      if (c) forceSeul = Math.min(forceSeul, c.force_j / c.forceMax_j);
     }
     let faible = '';
     const retard: { t: number; m: number }[] = [];
-    let explosionMin = 1;
+    let forceMin = 1;
     const codes = new Set<string>();
     courir(2, [0, 0, 0, 0, 0, 0, 0, -0.2], 1500, (p) => {
       const cs = p.monde.coureurs;
@@ -48,7 +48,7 @@ describe('UF 5.3 — rester dans le groupe, pas coûte que coûte', () => {
       const f = cs.find((c) => c.id === faible);
       if (!f) return;
       retard.push({ t: p.monde.instant_s, m: Math.min(...cs.filter((c) => c !== f).map((c) => c.position.s_m)) - f.position.s_m });
-      explosionMin = Math.min(explosionMin, f.explosion_j / f.explosionMax_j);
+      forceMin = Math.min(forceMin, f.force_j / f.forceMax_j);
       for (const r of p.memoires[faible]?.vouloir.courantes?.manoeuvre.raisons ?? []) codes.add(r.code);
     }, 'vallonne');
     // à 5 min, il est encore dans le groupe ; il l'a lâché avant la fin (UF 5.6, décision du propriétaire : depuis qu'une chasse se juge jusqu'à être de
@@ -58,7 +58,7 @@ describe('UF 5.3 — rester dans le groupe, pas coûte que coûte', () => {
     // il a poussé pour rester, puis il a laissé filer, sans se vider jusqu'au bout
     expect(codes.has('pousser_pour_rester')).toBe(true);
     expect(codes.has('laisser_filer')).toBe(true);
-    expect(explosionMin).toBeGreaterThan(explosionSeul - 0.05);
+    expect(forceMin).toBeGreaterThan(forceSeul - 0.05);
   }, 60_000);
 
   it('retrait des causes, à 8 coureurs (4 courses) : sans « m’abriter » ni « rester dans le groupe », le groupe se casse ; chacune des deux suffit presque à le tenir', () => {

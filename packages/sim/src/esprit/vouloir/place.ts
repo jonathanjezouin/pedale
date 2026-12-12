@@ -18,23 +18,23 @@ export interface ChoixManoeuvre {
   readonly pousse_ratio: number | null;
 }
 
-/** Ce qu'il prévoit d'ici l'horizon s'il fait ce choix : l'écart à la roue (entre les roues), la puissance moyenne et l'explosion qu'il y laisserait. */
+/** Ce qu'il prévoit d'ici l'horizon s'il fait ce choix : l'écart à la roue (entre les roues), la puissance moyenne et la force qu'il y laisserait. */
 export interface Prevision {
   readonly ecartRoues_m: number;
   /** L'écart moyen à la roue d'ici l'horizon (entre les roues). */
   readonly ecartMoyen_m: number;
   readonly puissance_w: number;
-  readonly explosion_j: number;
+  readonly force_j: number;
 }
 
-/** Ce qu'il sait de lui pour prévoir : son seuil, la puissance de son plan ici, la pente, le vent, ce qu'il lui reste d'explosion, la puissance que son cadre lui permet. */
+/** Ce qu'il sait de lui pour prévoir : son seuil, la puissance de son plan ici, la pente, le vent, ce qu'il lui reste de force, la puissance que son cadre lui permet. */
 export interface Situation {
   readonly seuil_w: number;
   readonly plan_w: number;
   readonly pente_ratio: number;
   readonly ventDeFace_m_s: number;
   readonly ventDeTravers_m_s: number;
-  readonly explosion_j: number;
+  readonly force_j: number;
   readonly puissanceMax_w: number;
 }
 
@@ -45,7 +45,7 @@ export function situation(c: Croyances, plan_w: number, puissanceMax_w: number):
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0,
     ventDeFace_m_s: c.soi.ventDeFace_m_s,
     ventDeTravers_m_s: c.soi.ventDeTravers_m_s,
-    explosion_j: Math.max(0, c.soi.explosionEstimee_ratio - EFFORT.plancherExplosion_ratio) * c.soi.explosionMaxCru_j,
+    force_j: Math.max(0, c.soi.forceEstimee_ratio - EFFORT.plancherForce_ratio) * c.soi.forceMaxCru_j,
     puissanceMax_w,
   };
 }
@@ -56,7 +56,7 @@ export const plafondDe = (ch: ChoixManoeuvre, s: Situation): number =>
 
 /**
  * Ce qu'il prévoit d'ici l'horizon (`ENVIES.horizon_s`), dans son modèle, seconde par seconde : il vise la vitesse de la roue, plus de quoi refermer l'écart
- * (comme Agir), avec au plus la puissance qu'il s'accorde ; au-dessus de son seuil, sur son explosion, tant qu'elle dure, puis à son seuil. La roue garde
+ * (comme Agir), avec au plus la puissance qu'il s'accorde ; au-dessus de son seuil, sur sa force, tant qu'elle dure, puis à son seuil. La roue garde
  * l'accélération qu'il lui voit quelques secondes. Loin de la roue, il n'a que l'abri qu'il a ; près d'elle, celui de la place.
  */
 export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number, vitesse_m_s: number): Prevision {
@@ -66,7 +66,7 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
   const plafond_w = plafondDe(ch, s);
   const aRoue = Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, ch.devant.acceleration_m_s2));
   let e = ch.devant.ecartDevant_m - ABRI.longueurVelo_m;
-  let v = vitesse_m_s, vRoue = ch.devant.vitesse_m_s, reste_j = s.explosion_j, energie_j = 0, somme_m = 0;
+  let v = vitesse_m_s, vRoue = ch.devant.vitesse_m_s, reste_j = s.force_j, energie_j = 0, somme_m = 0;
   // la roue qui remonte sur le coureur devant elle (UF 5.5) ne roulera pas longtemps plus vite que lui : il ne prolonge pas son accélération au-delà
   const lui = ch.place.devantLui;
   const aLui = lui ? Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, lui.acceleration_m_s2)) : 0;
@@ -92,11 +92,11 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
     const abri = exces > 3 ? (ch.place.longe ? Math.min(abriIci_ratio, ch.place.abri_ratio) : abriIci_ratio) : ch.place.abri_ratio;
     const vVisee = vRoue + (exces > 0 ? Math.min(ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * exces) : Math.max(-ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * exces));
     const vf = Math.max(v, 1);
-    const force_N = puissanceNecessaire(vf, s.pente_ratio, s.ventDeFace_m_s, s.ventDeTravers_m_s, abri) / vf;
+    const resistance_N = puissanceNecessaire(vf, s.pente_ratio, s.ventDeFace_m_s, s.ventDeTravers_m_s, abri) / vf;
     const voulue_m_s2 = Math.max(-ROUE.decelerationMax_m_s2, Math.min(ROUE.accelerationMax_m_s2, (vVisee - v) / ROUE.tempsReponse_s));
     const max_w = reste_j > 0 ? plafond_w : Math.min(plafond_w, s.seuil_w);
-    const p_w = Math.max(0, Math.min(max_w, vf * (EFFORT.masse_kg * voulue_m_s2 + force_N)));
-    const a = Math.max(-ROUE.decelerationMax_m_s2, (p_w / vf - force_N) / EFFORT.masse_kg);
+    const p_w = Math.max(0, Math.min(max_w, vf * (EFFORT.masse_kg * voulue_m_s2 + resistance_N)));
+    const a = Math.max(-ROUE.decelerationMax_m_s2, (p_w / vf - resistance_N) / EFFORT.masse_kg);
     const vSuivante = Math.max(0, Math.min(v + a * dt, Math.max(v, vVisee)));
     e += (vRoue - (v + vSuivante) / 2) * dt;
     v = vSuivante;
@@ -104,7 +104,7 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
     energie_j += p_w * dt;
     somme_m += Math.max(ROUE.ecartVise_m, e) * dt;
   }
-  return { ecartRoues_m: Math.max(ROUE.ecartVise_m, e), ecartMoyen_m: somme_m / H, puissance_w: energie_j / H, explosion_j: s.explosion_j - reste_j };
+  return { ecartRoues_m: Math.max(ROUE.ecartVise_m, e), ecartMoyen_m: somme_m / H, puissance_w: energie_j / H, force_j: s.force_j - reste_j };
 }
 
 const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
@@ -155,11 +155,11 @@ function lignes(autres: readonly CroyanceAutre[]): { devant: CroyanceAutre[]; se
 
 /**
  * Le risque d'une place (UF 5.7) : la part de « rester dans le groupe » qu'il lui retire, selon ses maillons, tant qu'il a encore de la force pour remonter
- * (`explosion_ratio` : ce qu'il croit lui rester de son explosion).
+ * (`force_ratio` : ce qu'il croit lui rester de sa force).
  */
-export const risqueDe = (maillons_n: number, explosion_ratio: number): number => {
+export const risqueDe = (maillons_n: number, force_ratio: number): number => {
   const R = ENVIES.risque;
-  return R.part_ratio * (1 - rampe(maillons_n, R.maillonsSansRisque_n, R.maillonsPlein_n)) * (1 - rampe(explosion_ratio, R.forceNulle_ratio, R.forcePleine_ratio));
+  return R.part_ratio * (1 - rampe(maillons_n, R.maillonsSansRisque_n, R.maillonsPlein_n)) * (1 - rampe(force_ratio, R.forceNulle_ratio, R.forcePleine_ratio));
 };
 
 /** Les trois envies de la Manœuvre (UF 5.3). */
@@ -178,7 +178,7 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
   const risque = (p: PlaceVue): number => {
     let r = risques.get(p);
     if (r === undefined) {
-      r = risqueDe(maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s), c.soi.explosionEstimee_ratio);
+      r = risqueDe(maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s), c.soi.forceEstimee_ratio);
       risques.set(p, r);
     }
     return r;
@@ -198,13 +198,13 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
       noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m)
         * (1 - risque(ch.place) * rampe(ch.devant.ecartDevant_m - ABRI.longueurVelo_m, ENVIES.contactPlein_m, ENVIES.contactNul_m)),
     },
-    // suivre mon plan : ne pas dépenser plus que prévu, ni entamer son explosion
+    // suivre mon plan : ne pas dépenser plus que prévu, ni entamer sa force
     {
       nom: 'suivre mon plan', poids: P.plan, noter: (ch) => {
         const p = prevu(ch);
         const exces = Math.max(0, p.puissance_w - s.plan_w) / s.seuil_w / ENVIES.excesPlanNul_ratio;
-        const part = s.explosion_j > 0 ? Math.min(1, p.explosion_j / s.explosion_j) : 0;
-        return (1 - Math.min(1, exces)) * (1 - ENVIES.partExplosion_ratio * part);
+        const part = s.force_j > 0 ? Math.min(1, p.force_j / s.force_j) : 0;
+        return (1 - Math.min(1, exces)) * (1 - ENVIES.partForce_ratio * part);
       },
     },
   ];
@@ -275,7 +275,7 @@ export function deciderManoeuvre(c: Croyances, precedente: PlaceChoisie | null, 
   const L = ABRI.longueurVelo_m;
   // les places le long de la file (UF 5.7) : seulement si la sienne est risquée, ou s'il y est déjà (dans son couloir) ; et pas plus loin qu'il n'en a
   // besoin : à côté de la tête de la file, il n'y a plus de risque, mais plus d'abri non plus (il y serait au vent)
-  const force = c.soi.explosionEstimee_ratio;
+  const force = c.soi.forceEstimee_ratio;
   const risquee = risqueDe(maillonsDevant(c.autres, 0, 0, c.soi.vitesse_m_s), force) > 0;
   // (une place à sa hauteur, qui ne le fait pas remonter, ne vaut que si elle l'abrite : sinon, il roulerait au vent à côté de la file)
   const utileDeRemonter = (p: PlaceVue): boolean =>

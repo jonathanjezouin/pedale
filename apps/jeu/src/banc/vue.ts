@@ -35,7 +35,7 @@ const IMAGE_LENTE_MS = 300;
 export interface EtatBanc {
   readonly t_s: number; readonly s_m: number; readonly longueur_m: number;
   readonly vitesse_m_s: number; readonly puissance_w: number; readonly seuil_w: number;
-  readonly explosion_ratio: number; readonly fond_ratio: number; readonly travail_j: number;
+  readonly force_ratio: number; readonly fond_ratio: number; readonly travail_j: number;
   readonly pointsSerie: number; readonly pasSerie_s: number; readonly capaciteSerie: number;
   readonly enPause: boolean; readonly arrive: boolean; readonly visible: boolean;
   readonly reglages: ReglagesBanc;
@@ -72,7 +72,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const inEcart = el('input'); inEcart.type = 'number'; inEcart.min = String(-ECART_MAX_M); inEcart.max = String(ECART_MAX_M); inEcart.step = '5';
   inEcart.title = 'Où part le second par rapport au premier (m) : positif devant, négatif derrière';
   const inForme = el('input'); inForme.type = 'number'; inForme.min = String(-FORME_SECOND_MAX_POURCENT); inForme.max = String(FORME_SECOND_MAX_POURCENT); inForme.step = '1';
-  inForme.title = 'Forme du second, par rapport au premier (%) : seuil, explosion, fond et sprint';
+  inForme.title = 'Forme du second, par rapport au premier (%) : seuil, force, fond et sprint';
   const selFormes = el('select'); selFormes.title = 'Formes des coureurs d\'un paquet (à partir de 4) : identiques, ou tirées de la graine (±10 %)';
   for (const f of FORMES) selFormes.append(new Option(f === 'identiques' ? 'identiques' : 'variées (±10 %)', f));
   const majChampsSecond = (): void => {
@@ -106,7 +106,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Envies'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Envies'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -173,7 +173,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const voulue = volontes?.etage === 'volontes' ? volontes.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur : undefined;
     return {
       planifiee_w: voulue ?? null,
-      t_s: i.instant_s, s_m: c.s_m, vitesse_m_s: c.vitesse_m_s, puissance_w: c.puissance_w, seuil_w: c.seuil_w, limite_m_s: c.limite_m_s, explosion_ratio: c.explosion_ratio,
+      t_s: i.instant_s, s_m: c.s_m, vitesse_m_s: c.vitesse_m_s, puissance_w: c.puissance_w, seuil_w: c.seuil_w, limite_m_s: c.limite_m_s, force_ratio: c.force_ratio,
       fond_ratio: c.fond_ratio, travail_j: c.travail_j, altitude_m: s.altitude_m, pente_ratio: s.pente_ratio,
     };
   }
@@ -356,7 +356,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     bPause.textContent = 'Arrivée'; bPause.disabled = true;
     const c = i.coureurs[0];
     statut.textContent = c
-      ? `Arrivée en ${duree(c.arrivee_s ?? i.instant_s)} (moyenne ${kmh(Math.min(c.s_m, sim?.etape.longueur_m ?? c.s_m) / Math.max(1, c.arrivee_s ?? i.instant_s))}), travail ${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ, fond restant ${pourcent(c.fond_ratio)}, explosion ${pourcent(c.explosion_ratio)}.`
+      ? `Arrivée en ${duree(c.arrivee_s ?? i.instant_s)} (moyenne ${kmh(Math.min(c.s_m, sim?.etape.longueur_m ?? c.s_m) / Math.max(1, c.arrivee_s ?? i.instant_s))}), travail ${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ, fond restant ${pourcent(c.fond_ratio)}, force ${pourcent(c.force_ratio)}.`
       : '';
     const autre = i.coureurs[1];
     if (c && autre) {
@@ -418,7 +418,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     poser('Pente et altitude', `${penteSignee(lieu.pente_ratio)} · ${altitude(lieu.altitude_m)}`);
     poser('Puissance', watts(c.puissance_w));
     poser('Seuil du moment', watts(c.seuil_w));
-    poser('Explosion', pourcent(c.explosion_ratio));
+    poser('Force', pourcent(c.force_ratio));
     poser('Fond', pourcent(c.fond_ratio));
     poser('Travail', `${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ`);
     const t = sim.journal.derniere(c.id);
@@ -541,7 +541,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       const c = i.coureurs[0];
       return {
         t_s: i.instant_s, s_m: c?.s_m ?? 0, longueur_m: sim?.etape.longueur_m ?? 0, vitesse_m_s: c?.vitesse_m_s ?? 0, puissance_w: c?.puissance_w ?? 0, seuil_w: c?.seuil_w ?? 0,
-        explosion_ratio: c?.explosion_ratio ?? 0, fond_ratio: c?.fond_ratio ?? 0, travail_j: c?.travail_j ?? 0,
+        force_ratio: c?.force_ratio ?? 0, fond_ratio: c?.fond_ratio ?? 0, travail_j: c?.travail_j ?? 0,
         pointsSerie: serie.longueur_n, pasSerie_s: serie.pasCourant_s, capaciteSerie: serie.capacite_n, enPause, arrive, visible, reglages,
         coureurs: i.coureurs.map((x) => ({ id: x.id, s_m: x.s_m, d_m: x.d_m, vitesse_m_s: x.vitesse_m_s, arrivee_s: x.arrivee_s, abri_ratio: x.abri_ratio, signeDePasser: x.signeDePasser })),
       };

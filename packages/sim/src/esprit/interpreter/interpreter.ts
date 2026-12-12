@@ -73,10 +73,10 @@ export const interpreter: Interpreter = (percu, memoire) => {
       soi: {
         vitesse_m_s: percu.corps.vitesse_m_s,
         fondEstime_ratio: reserve,
-        explosionEstimee_ratio: percu.corps.explosion_ratio,
+        forceEstimee_ratio: percu.corps.force_ratio,
         seuilCru_w,
         fondMaxCru_j: EFFORT.fondMax_j * forme,
-        explosionMaxCru_j: EFFORT.explosionMax_j * forme,
+        forceMaxCru_j: EFFORT.forceMax_j * forme,
         abriEstime_ratio: abri.abri_ratio,
         decalage_m: percu.position.d_m,
         chargeJambes_ratio,

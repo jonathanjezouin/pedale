@@ -6,14 +6,14 @@ import { ALEAS, EFFORT } from '../parametres.ts';
 //
 // Le principe est physique : un joule rapporte des secondes là où la vitesse est basse (en côte, presque tout l'effort va contre la pente), et presque rien là où
 // elle est haute (en descente, c'est l'air qui freine ; plafonnée, plus rien). Il met donc son énergie là où elle rapporte le plus.
-//  - L'EXPLOSION (courte, se recharge sous le seuil) lui permet de sortir du seuil. Rouler sous le seuil la recharge, et cela coûte peu là où pédaler rapporte peu.
-//    Ce choix dépend de l'état de son explosion tout au long du parcours : c'est une programmation dynamique sur son niveau d'explosion (tronçon par tronçon, de
+//  - L'FORCE (courte, se recharge sous le seuil) lui permet de sortir du seuil. Rouler sous le seuil la recharge, et cela coûte peu là où pédaler rapporte peu.
+//    Ce choix dépend de l'état de sa force tout au long du parcours : c'est une programmation dynamique sur son niveau de force (tronçon par tronçon, de
 //    l'arrivée vers lui), qui minimise le temps restant. Elle en déduit, sans règle ajoutée, qu'il faut lisser l'effort sur une montée (le gain d'un watt
-//    décroît quand on pousse plus fort), récupérer dans les descentes, et arriver l'explosion vide (en garder ne rapporte rien).
+//    décroît quand on pousse plus fort), récupérer dans les descentes, et arriver la force vide (en garder ne rapporte rien).
 //  - Le FOND (long, ne se recharge pas) a un prix λ (secondes par joule de fond) : nul sur une étape courte, ajusté pour dépenser ce qu'il a sur une longue.
 
-/** La force qu'il croit devoir vaincre à la vitesse `v` (pente, roulement, air moins son abri), dans son modèle. */
-function forceCrue_N(v: number, pente: number, ventDeFace_m_s: number, ventDeTravers_m_s: number, abri_ratio: number): number {
+/** La résistance qu'il croit devoir vaincre à la vitesse `v` (pente, roulement, air moins son abri), dans son modèle. */
+function resistanceCrue_N(v: number, pente: number, ventDeFace_m_s: number, ventDeTravers_m_s: number, abri_ratio: number): number {
   // l'air : son avancement composé avec le vent (UF 5.2 ; sans vent, comme avant), comme la physique le compte (air apparent × sa part de face)
   const a = v + ventDeFace_m_s;
   return EFFORT.masse_kg * EFFORT.gravite_m_s2 * (pente + EFFORT.resistanceRoulement_ratio)
@@ -22,12 +22,12 @@ function forceCrue_N(v: number, pente: number, ventDeFace_m_s: number, ventDeTra
 
 /** La puissance (W) qu'il croit qu'il faut pour rouler à `v` (UF 5.3), avec l'abri `abri_ratio` ; jamais négative. */
 export function puissanceNecessaire(v: number, pente: number, ventDeFace_m_s = 0, ventDeTravers_m_s = 0, abri_ratio = 0): number {
-  return Math.max(0, v * forceCrue_N(v, pente, ventDeFace_m_s, ventDeTravers_m_s, abri_ratio));
+  return Math.max(0, v * resistanceCrue_N(v, pente, ventDeFace_m_s, ventDeTravers_m_s, abri_ratio));
 }
 
 /** Vitesse d'équilibre (m/s) à la puissance `p_w` sur une pente `pente` (m/m), dans son modèle, bornée par `vitesseMaxPlan_m_s` ; `abri_ratio` : l'air qu'il évite (UF 5.3). */
 export function vitesseEquilibre(p_w: number, pente: number, ventDeFace_m_s = 0, ventDeTravers_m_s = 0, abri_ratio = 0): number {
-  const force = (v: number): number => forceCrue_N(v, pente, ventDeFace_m_s, ventDeTravers_m_s, abri_ratio);
+  const force = (v: number): number => resistanceCrue_N(v, pente, ventDeFace_m_s, ventDeTravers_m_s, abri_ratio);
   // v·F(v) croît avec v (au-delà de la vitesse où F s'annule) : on cherche v tel que v·F(v) = p
   let lo = 0.5, hi: number = EFFORT.vitesseMaxPlan_m_s;
   if (hi * force(hi) <= p_w) return hi;
@@ -39,7 +39,7 @@ export function vitesseEquilibre(p_w: number, pente: number, ventDeFace_m_s = 0,
   return (lo + hi) / 2;
 }
 
-/** Poids d'un joule à la puissance `p_w` pour un seuil `seuil_w` : (I / I_réf)^n, I plafonnée à 1 (au-delà, c'est l'explosion qui encaisse). */
+/** Poids d'un joule à la puissance `p_w` pour un seuil `seuil_w` : (I / I_réf)^n, I plafonnée à 1 (au-delà, c'est la force qui encaisse). */
 const poids = (p_w: number, seuil_w: number): number => Math.pow(Math.min(p_w / seuil_w, 1) / EFFORT.intensiteReference_ratio, EFFORT.exposant);
 
 /** Nombre de tronçons que la table couvre : ceux du profil et de quoi suivre une arrivée crue plus loin que la vraie (du plat, au-delà du profil). */
@@ -84,10 +84,10 @@ function tableDe(profil: ProfilConnu, seuil_w: number): Table {
 }
 
 /**
- * Ce qu'il sait d'avance d'une étape, pour un seuil, une explosion et une arrivée crue donnés (UF 3b.5) : pour chaque tronçon entier (repéré depuis le départ),
- * la durée, le coût en fond et l'effet sur l'explosion de chaque puissance envisagée, et les puissances qui valent d'être essayées (une puissance qui ne fait pas
- * gagner de temps sur une plus basse coûte plus de fond et d'explosion : elle n'est jamais meilleure). Et, pour chaque prix du fond déjà essayé, le temps
- * qu'il lui faudra de chaque tronçon à l'arrivée selon son explosion (la programmation dynamique) : elle ne dépend pas de l'endroit où il est, il la reprend
+ * Ce qu'il sait d'avance d'une étape, pour un seuil, une force et une arrivée crue donnés (UF 3b.5) : pour chaque tronçon entier (repéré depuis le départ),
+ * la durée, le coût en fond et l'effet sur la force de chaque puissance envisagée, et les puissances qui valent d'être essayées (une puissance qui ne fait pas
+ * gagner de temps sur une plus basse coûte plus de fond et de force : elle n'est jamais meilleure). Et, pour chaque prix du fond déjà essayé, le temps
+ * qu'il lui faudra de chaque tronçon à l'arrivée selon sa force (la programmation dynamique) : elle ne dépend pas de l'endroit où il est, il la reprend
  * d'un plan à l'autre et ne la prolonge que vers lui. Les résultats sont exactement ceux d'un calcul complet.
  */
 interface Grille {
@@ -99,7 +99,7 @@ interface Grille {
 }
 const grilles = new WeakMap<ProfilConnu, Map<string, Grille>>();
 
-/** Durée, coût en fond et effet sur l'explosion de chaque puissance sur un tronçon de `longueur_m` (indice k depuis le départ), et ses puissances utiles. */
+/** Durée, coût en fond et effet sur la force de chaque puissance sur un tronçon de `longueur_m` (indice k depuis le départ), et ses puissances utiles. */
 function remplirTroncon(
   table: Table, k: number, longueur_m: number, seuil: number, M: number,
   duree: Float64Array, fond: Float64Array, effet: Float64Array, candidats: Int32Array, nbCandidats: Int32Array, ligne: number,
@@ -110,7 +110,7 @@ function remplirTroncon(
     const d = longueur_m * (tempsParM[k * nbP + j] as number), p = puissances[j] as number;
     duree[ligne * nbP + j] = d;
     fond[ligne * nbP + j] = longueur_m * (coutParM[k * nbP + j] as number);
-    effet[ligne * nbP + j] = j >= nbSous ? (p - seuil) * d : Math.exp(-EFFORT.rendementRechargeExplosion_ratio * (seuil - p) * d / M);
+    effet[ligne * nbP + j] = j >= nbSous ? (p - seuil) * d : Math.exp(-EFFORT.rendementRechargeForce_ratio * (seuil - p) * d / M);
     if (d < meilleure) { meilleure = d; candidats[ligne * nbP + m] = j; m++; }
   }
   nbCandidats[ligne] = m;
@@ -134,7 +134,7 @@ function grilleDe(profil: ProfilConnu, table: Table, seuil: number, M: number, f
 }
 
 /**
- * Remplit V[k·K + niveau] pour k de `depuis` à `jusqua` exclu (en descendant) : le temps qu'il lui faudra du tronçon k à l'arrivée avec son explosion
+ * Remplit V[k·K + niveau] pour k de `depuis` à `jusqua` exclu (en descendant) : le temps qu'il lui faudra du tronçon k à l'arrivée avec sa force
  * à ce niveau, pour un prix du fond λ, à partir de la ligne k + 1. Fonction à part, sur des tableaux : c'est la boucle qui coûte.
  */
 function lignesV(
@@ -149,7 +149,7 @@ function lignesV(
     for (let m = 0; m < nbC; m++) {
       const j = candidats[ligne + m] as number, ef = effet[ligne + j] as number;
       const base = (duree[ligne + j] as number) + lambda * (fond[ligne + j] as number);
-      // Son explosion après le tronçon, en niveaux : x = a + b·niveau (au-dessus du seuil, elle baisse de l'effet ; en dessous, elle remonte vers le plein).
+      // Sa force après le tronçon, en niveaux : x = a + b·niveau (au-dessus du seuil, elle baisse de l'effet ; en dessous, elle remonte vers le plein).
       let a: number, b: number, niv0 = 0;
       if (j >= nbSous) { a = -ef / pasW; b = 1; niv0 = Math.max(0, Math.ceil(-a - 1e-9 / pasW)); } // sous son plancher : il ne compte pas y descendre
       else { a = etendue * (1 - ef); b = ef; }
@@ -167,7 +167,7 @@ function lignesV(
 }
 
 /**
- * Le meilleur plan pour un prix du fond λ, une fois V connu : de tronçon en tronçon depuis son explosion réelle `w0`, la puissance qui minimise
+ * Le meilleur plan pour un prix du fond λ, une fois V connu : de tronçon en tronçon depuis sa force réelle `w0`, la puissance qui minimise
  * temps + λ·fond + V de la suite. `premierTroncon` : son tronçon entamé (calculé à part), les suivants viennent de la grille.
  */
 function cheminDepuis(
@@ -203,14 +203,14 @@ function cheminDepuis(
 
 /**
  * Son plan d'effort pour le reste de l'étape, ou null s'il ne sait rien du parcours.
- * Il part de ce qu'il ressent (fond, explosion) et de où il se croit. `precedent` : son plan d'avant, dont il reprend le prix du fond comme point de départ.
+ * Il part de ce qu'il ressent (fond, force) et de où il se croit. `precedent` : son plan d'avant, dont il reprend le prix du fond comme point de départ.
  */
 export function planifier(c: Croyances, precedent: PlanEffort | null = null): PlanEffort | null {
   const profil = c.resteAParcourir.profil;
   if (!profil) return null;
   const pas = profil.pas_m, s = c.resteAParcourir.position_m, fin = c.resteAParcourir.finCrue_m;
   if (fin - s < 1) return null;
-  const seuil = c.soi.seuilCru_w, M = c.soi.explosionMaxCru_j;
+  const seuil = c.soi.seuilCru_w, M = c.soi.forceMaxCru_j;
   const table = tableDe(profil, seuil);
   const { nbP, nbSous, puissances } = table;
   const premier = Math.floor(s / pas);
@@ -232,11 +232,11 @@ export function planifier(c: Croyances, precedent: PlanEffort | null = null): Pl
   const duree = (k: number, j: number): number => (k === premier ? d0[j] : g.duree[k * nbP + j]) as number;
   const fondDe = (k: number, j: number): number => (k === premier ? f0[j] : g.fond[k * nbP + j]) as number;
 
-  // Niveaux d'explosion de la programmation dynamique : de son plancher à plein.
-  const K = EFFORT.niveauxExplosion_n;
-  const plancher = EFFORT.plancherExplosion_ratio * M, pasW = (M - plancher) / (K - 1);
+  // Niveaux de force de la programmation dynamique : de son plancher à plein.
+  const K = EFFORT.niveauxForce_n;
+  const plancher = EFFORT.plancherForce_ratio * M, pasW = (M - plancher) / (K - 1);
   /**
-   * V[k·K + niveau] : le temps qu'il lui faudra du tronçon k (depuis le départ) à l'arrivée, avec l'explosion à ce niveau, pour un prix du fond λ ;
+   * V[k·K + niveau] : le temps qu'il lui faudra du tronçon k (depuis le départ) à l'arrivée, avec la force à ce niveau, pour un prix du fond λ ;
    * 0 après le dernier tronçon. Seuls les tronçons entiers servent : il les reprend de sa grille et ne calcule que ceux qui manquent, de l'arrivée vers lui.
    */
   const tableauV = (lambda: number): Float64Array => {
@@ -251,12 +251,12 @@ export function planifier(c: Croyances, precedent: PlanEffort | null = null): Pl
     return e.V;
   };
 
-  /** Le meilleur plan pour un prix du fond λ (s/J) : la programmation dynamique (reprise ou complétée), puis le chemin depuis son explosion réelle. */
+  /** Le meilleur plan pour un prix du fond λ (s/J) : la programmation dynamique (reprise ou complétée), puis le chemin depuis sa force réelle. */
   const optimiser = (lambda: number): { choix: Int32Array; fond_j: number; temps_s: number } =>
-    cheminDepuis(tableauV(lambda), lambda, Math.max(0, c.soi.explosionEstimee_ratio) * M, premier, n, nbP, nbSous, K, M, plancher, pasW,
+    cheminDepuis(tableauV(lambda), lambda, Math.max(0, c.soi.forceEstimee_ratio) * M, premier, n, nbP, nbSous, K, M, plancher, pasW,
       { duree: d0, fond: f0, effet: e0, candidats: c0, nb: nb0[0] as number }, g);
 
-  /** Première idée du prix du fond, vite trouvée : celui qui ferait dépenser le budget sans sortir du seuil et sans penser à l'explosion (dichotomie, sans programmation dynamique). */
+  /** Première idée du prix du fond, vite trouvée : celui qui ferait dépenser le budget sans sortir du seuil et sans penser à la force (dichotomie, sans programmation dynamique). */
   const prixDuFondSousLeSeuil = (budget_j: number): number => {
     const depense = (lambda: number): number => {
       let total = 0;

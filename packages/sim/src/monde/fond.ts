@@ -5,7 +5,7 @@ import { FOND } from './parametres.ts';
 
 /**
  * Poids d'un joule de travail selon l'intensité (puissance rapportée au seuil nominal) : (I / I_réf)^n, avec I plafonnée à 1.
- * Au-dessus du seuil, l'effort en plus est l'affaire de l'explosion ; le fond compte la puissance à l'intensité du seuil.
+ * Au-dessus du seuil, l'effort en plus est l'affaire de la force ; le fond compte la puissance à l'intensité du seuil.
  */
 export function poidsIntensite(intensite_ratio: number): number {
   const i = Math.min(Math.max(intensite_ratio, 0), FOND.intensiteMax_ratio);

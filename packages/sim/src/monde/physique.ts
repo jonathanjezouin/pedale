@@ -3,7 +3,7 @@ import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
 import { abris } from './aspiration.ts';
 import { seuilEffectif_w, usureFond_j } from './fond.ts';
-import { EMPRISE, EXPLOSION, PHYSIQUE, VIRAGE } from './parametres.ts';
+import { EMPRISE, FORCE, PHYSIQUE, VIRAGE } from './parametres.ts';
 import { vitesseSecurite_m_s } from './securite.ts';
 import { airRelatif, type VentReel } from './vent.ts';
 
@@ -28,14 +28,14 @@ function avancementAbscisse_m(vitesse_m_s: number, dt_s: number, dDecalage_m: nu
  */
 function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape, vent: VentReel, dt_s: number, abri_ratio = 0): CoureurReel {
   // La physique applique les commandes AVEC ses limites : puissance bornée par le corps réel (sprint),
-  // puis par l'explosion restante : au-dessus du seuil, on ne dépense pas plus que ce qu'il reste (à zéro : le seuil).
+  // puis par la force restante : au-dessus du seuil, on ne dépense pas plus que ce qu'il reste (à zéro : le seuil).
   // Le seuil est celui du moment : le fond l'a un peu abaissé.
   const seuil_w = seuilEffectif_w(c);
   const visee_w = borner(cmd?.puissanceVisee_w ?? 0, 0, c.puissanceMax_w);
-  const puissance_w = visee_w > seuil_w ? Math.min(visee_w, seuil_w + c.explosion_j / dt_s) : visee_w;
-  const explosion_j = puissance_w > seuil_w
-    ? Math.max(0, c.explosion_j - (puissance_w - seuil_w) * dt_s)
-    : c.explosionMax_j - (c.explosionMax_j - c.explosion_j) * Math.exp(-EXPLOSION.rendementRecharge_ratio * (seuil_w - puissance_w) * dt_s / c.explosionMax_j);
+  const puissance_w = visee_w > seuil_w ? Math.min(visee_w, seuil_w + c.force_j / dt_s) : visee_w;
+  const force_j = puissance_w > seuil_w
+    ? Math.max(0, c.force_j - (puissance_w - seuil_w) * dt_s)
+    : c.forceMax_j - (c.forceMax_j - c.force_j) * Math.exp(-FORCE.rendementRecharge_ratio * (seuil_w - puissance_w) * dt_s / c.forceMax_j);
   const frein = borner(cmd?.freinage_ratio ?? 0, 0, 1);
   const v = c.vitesse_m_s;
 
@@ -45,13 +45,13 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
   const sinTheta = pente * cosTheta;
   const air = airRelatif(vent, ici.cap_rad + c.position.capRelatif_rad, v);
 
-  const force_N = puissance_w / Math.max(v, PHYSIQUE.vitesseMiniPourForce_m_s);
+  const resistance_N = puissance_w / Math.max(v, PHYSIQUE.vitesseMiniPourForce_m_s);
   const pesanteur_N = c.masse_kg * PHYSIQUE.gravite_m_s2 * sinTheta;
   const roulement_N = PHYSIQUE.resistanceRoulement_ratio * c.masse_kg * PHYSIQUE.gravite_m_s2 * cosTheta;
   // l'aspiration (UF 4.3) réduit la traînée de l'air : abrité à 32 %, il ne pousse que 68 % de l'air qu'il pousserait seul
   const trainee_N = (1 - abri_ratio) * 0.5 * PHYSIQUE.densiteAir_kg_m3 * PHYSIQUE.surfaceAeroEfficace_m2 * air.apparente_m_s * air.enAvant_m_s;
   const freinage_N = frein * c.masse_kg * PHYSIQUE.gravite_m_s2 * PHYSIQUE.freinageCorps_g_ratio;
-  const acceleration_m_s2 = (force_N - pesanteur_N - roulement_N - trainee_N - freinage_N) / c.masse_kg;
+  const acceleration_m_s2 = (resistance_N - pesanteur_N - roulement_N - trainee_N - freinage_N) / c.masse_kg;
 
   const vitesseProvisoire_m_s = borner(v + acceleration_m_s2 * dt_s, 0, PHYSIQUE.vitesseMax_m_s);
 
@@ -92,7 +92,7 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
     limiteVirage_m_s,
     ralentiParSecurite_m_s: Math.max(0, vitesseProvisoire_m_s - vitesse_m_s),
     puissanceDelivree_w: puissance_w,
-    explosion_j,
+    force_j,
     travail_j: c.travail_j + puissance_w * dt_s,
     fond_j: Math.max(0, c.fond_j - usureFond_j(puissance_w, c.seuil_w, dt_s)),
     abri_ratio,

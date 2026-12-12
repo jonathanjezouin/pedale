@@ -6,20 +6,20 @@ import { creerAlea, creerPartie, DEPENDANCES, memoireInitiale, pas } from '../sr
 
 // ---------- Aides ----------
 // Le coureur est à 1 km du départ d'une montée régulière à 6 % (le profil qu'il connaît) ; par défaut il lui reste 3 km. Son plan le fait sortir de son seuil
-// (son explosion le permet sur une montée de quelques minutes) : c'est ce qui rend possible l'impossibilité de la manœuvre (explosion vide, chantier 3 bis).
-interface Cas { t: number; v?: number; reserve?: number; reste?: number; explosion?: number }
+// (sa force le permet sur une montée de quelques minutes) : c'est ce qui rend possible l'impossibilité de la manœuvre (force vide, chantier 3 bis).
+interface Cas { t: number; v?: number; reserve?: number; reste?: number; force?: number }
 const DEPART_M = 1_000;
 const MONTEE: ProfilConnu = { pas_m: EFFORT.pasTroncon_m, longueur_m: 20_000, pente_ratio: new Array<number>(100).fill(0.06) };
-const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, explosion = 1 }: Cas): Croyances => ({
+const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, force = 1 }: Cas): Croyances => ({
   etage: 'croyances',
   instant_s: t,
   soi: {
     vitesse_m_s: v,
     fondEstime_ratio: reserve,
-    explosionEstimee_ratio: explosion,
+    forceEstimee_ratio: force,
     seuilCru_w: 270,
     fondMaxCru_j: 7_000_000,
-    explosionMaxCru_j: 18_000,
+    forceMaxCru_j: 18_000,
     abriEstime_ratio: 0,
     decalage_m: 0,
     chargeJambes_ratio: 0,
@@ -59,7 +59,7 @@ describe('cadre descendant', () => {
         t,
         v: alea.suivant() * 16,
         reserve: alea.suivant(),
-        explosion: alea.suivant() < 0.3 ? 0 : alea.suivant(),
+        force: alea.suivant() < 0.3 ? 0 : alea.suivant(),
         reste: alea.suivant() < 0.2 ? alea.suivant() * 500 : 500 + alea.suivant() * 9_000,
       });
       const r = vouloir(c, memoire);
@@ -83,12 +83,12 @@ describe('cadre descendant', () => {
 // ---------- 2. Remontée d'impossibilité : un niveau, pas plus haut ----------
 describe('remontée d’impossibilité', () => {
   it('provoque la réévaluation du niveau juste au-dessus, et pas de l’objectif', () => {
-    const [a, b] = derouler([{ t: 0 }, { t: 0.25, explosion: 0 }]);
+    const [a, b] = derouler([{ t: 0 }, { t: 0.25, force: 0 }]);
     if (!a || !b) throw new Error('pas de sortie');
     // à t = 0 tout a été évalué ; son plan le fait sortir de son seuil dans la montée
     expect(niveaux(a).map((n) => n.evalueeA_s)).toEqual([0, 0, 0]);
     expect(puissanceVisee(a)).toBeGreaterThan(270);
-    // à t = 0,25 il croit son explosion vide : la manœuvre ne peut plus tenir le plan au-dessus du seuil ; l'intention se réévalue, pas l'objectif
+    // à t = 0,25 il croit sa force vide : la manœuvre ne peut plus tenir le plan au-dessus du seuil ; l'intention se réévalue, pas l'objectif
     expect(b.objectif.evalueeA_s).toBe(0);
     expect(b.intention.evalueeA_s).toBe(0.25);
     expect(causes(b.intention)).toContain('reevaluation:impossibilite_remontee');

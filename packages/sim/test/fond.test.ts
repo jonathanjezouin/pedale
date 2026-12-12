@@ -62,7 +62,7 @@ describe('UF 3.3b — le fond s’use avec le travail pondéré par l’intensit
     expect(usure(fort) / usure(facile)).toBeGreaterThan(4);
   });
 
-  it('l’usure par joule croît strictement avec l’intensité, jusqu’au seuil, puis ne bouge plus : au-delà, c’est l’explosion qui encaisse', () => {
+  it('l’usure par joule croît strictement avec l’intensité, jusqu’au seuil, puis ne bouge plus : au-delà, c’est la force qui encaisse', () => {
     const parJoule = (i: number) => usureFond_j(i * SEUIL, SEUIL, 1) / (i * SEUIL);
     const intensites = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1];
     for (let k = 1; k < intensites.length; k++) expect(parJoule(intensites[k] ?? 0)).toBeGreaterThan(parJoule(intensites[k - 1] ?? 0));
@@ -81,8 +81,8 @@ describe('UF 3.3b — le fond s’use avec le travail pondéré par l’intensit
 });
 
 describe('UF 3.3b — l’usure suit la puissance réellement délivrée, pas celle qu’on demande', () => {
-  it('explosion vide et 1 000 W demandés : le coureur délivre son seuil, et c’est ce travail-là qui use le fond (pas les 1 000 W)', () => {
-    const m = rouler(depart({ sensibiliteFond_ratio: 0, explosion_j: 0 }), [[1_000, 100]]);
+  it('force vide et 1 000 W demandés : le coureur délivre son seuil, et c’est ce travail-là qui use le fond (pas les 1 000 W)', () => {
+    const m = rouler(depart({ sensibiliteFond_ratio: 0, force_j: 0 }), [[1_000, 100]]);
     expect(moi(m).puissanceDelivree_w).toBe(SEUIL);
     expect(usure(m)).toBeCloseTo(SEUIL * poids(1) * 100, 6);
     expect(moi(m).travail_j).toBeCloseTo(SEUIL * 100, 6);
@@ -158,38 +158,38 @@ describe('UF 3.3b — le fond abaisse progressivement le seuil soutenable', () =
     expect(baisse).toBeLessThan(0.07);
   });
 
-  it('un coureur fatigué (fond à 50 %), explosion vide, ne peut plus dépasser son seuil abaissé : 268,8 W au lieu de 280', () => {
-    const fatigue = depart({ fond_j: 0.5 * FOND_MAX, explosion_j: 0 });
+  it('un coureur fatigué (fond à 50 %), force vide, ne peut plus dépasser son seuil abaissé : 268,8 W au lieu de 280', () => {
+    const fatigue = depart({ fond_j: 0.5 * FOND_MAX, force_j: 0 });
     expect(moi(rouler(fatigue, [[500, 5]])).puissanceDelivree_w).toBeCloseTo(SEUIL * (1 - K / 2), 1); // le fond baisse encore pendant ces 5 s : l'écart est de quelques millièmes de watt
-    expect(moi(rouler(depart({ explosion_j: 0 }), [[500, 5]])).puissanceDelivree_w).toBeCloseTo(SEUIL, 1); // frais : le seuil nominal (à quelques millièmes de watt)
+    expect(moi(rouler(depart({ force_j: 0 }), [[500, 5]])).puissanceDelivree_w).toBeCloseTo(SEUIL, 1); // frais : le seuil nominal (à quelques millièmes de watt)
   });
 
-  it('au seuil nominal pendant 10 s, un coureur fatigué entame son explosion de 112 J (11,2 W de moins que son seuil), un coureur frais de moins de 1 J', () => {
+  it('au seuil nominal pendant 10 s, un coureur fatigué entame sa force de 112 J (11,2 W de moins que son seuil), un coureur frais de moins de 1 J', () => {
     const frais = moi(rouler(depart(), [[SEUIL, 10]]));
     const fatigue = moi(rouler(depart({ fond_j: 0.5 * FOND_MAX }), [[SEUIL, 10]]));
-    expect(frais.explosionMax_j - frais.explosion_j).toBeLessThan(1);
-    expect(fatigue.explosionMax_j - fatigue.explosion_j).toBeGreaterThan(111);
-    expect(fatigue.explosionMax_j - fatigue.explosion_j).toBeLessThan(113);
+    expect(frais.forceMax_j - frais.force_j).toBeLessThan(1);
+    expect(fatigue.forceMax_j - fatigue.force_j).toBeGreaterThan(111);
+    expect(fatigue.forceMax_j - fatigue.force_j).toBeLessThan(113);
   });
 
-  it('coefficient à zéro : le seuil ne bouge pas avec le fond, et le comportement de l’explosion ne dépend pas du fond', () => {
+  it('coefficient à zéro : le seuil ne bouge pas avec le fond, et le comportement de la force ne dépend pas du fond', () => {
     expect(seuilEffectif_w(avecFond(0, 0))).toBe(SEUIL);
     expect(seuilEffectif_w(avecFond(0.3, 0))).toBe(SEUIL);
     const alea = creerAlea(21);
     const profil: (readonly [number, number])[] = Array.from({ length: 80 }, () => [[0, 100, 250, 280, 400, 900][Math.floor(alea.suivant() * 6)] ?? 0, 30]);
     const plein = rouler(depart({ sensibiliteFond_ratio: 0 }), profil);
     const use = rouler(depart({ sensibiliteFond_ratio: 0, fond_j: 0.2 * FOND_MAX }), profil);
-    expect(moi(use).explosion_j).toBe(moi(plein).explosion_j);
+    expect(moi(use).force_j).toBe(moi(plein).force_j);
     expect(moi(use).travail_j).toBe(moi(plein).travail_j);
     expect(moi(use).position.s_m).toBe(moi(plein).position.s_m);
     // témoin positif : avec le coefficient, un fond usé change bien le résultat
     const a = rouler(depart({ fond_j: 0.2 * FOND_MAX }), profil);
     const b = rouler(depart(), profil);
-    expect(moi(a).explosion_j).not.toBe(moi(b).explosion_j);
+    expect(moi(a).force_j).not.toBe(moi(b).force_j);
   });
 
-  it('plus le fond est bas, plus l’explosion est entamée pour le même effort (3 niveaux de fond, 2 minutes à 275 W)', () => {
-    const e = [1, 0.6, 0.2].map((f) => moi(rouler(depart({ fond_j: f * FOND_MAX, sensibiliteFond_ratio: 0.3 }), [[275, 120]])).explosion_j);
+  it('plus le fond est bas, plus la force est entamée pour le même effort (3 niveaux de fond, 2 minutes à 275 W)', () => {
+    const e = [1, 0.6, 0.2].map((f) => moi(rouler(depart({ fond_j: f * FOND_MAX, sensibiliteFond_ratio: 0.3 }), [[275, 120]])).force_j);
     expect(e[1]).toBeLessThan(e[0] ?? 0);
     expect(e[2]).toBeLessThan(e[1] ?? 0);
   });

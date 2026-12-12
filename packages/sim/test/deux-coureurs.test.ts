@@ -15,7 +15,7 @@ const reel = (p: Partie, id: string) => { const c = p.monde.coureurs.find((x) =>
 const vu = (o: Observation, id: string) => o.coureursVisibles.find((c) => c.id === id);
 
 describe('UF 4.2 — départs', () => {
-  it('chaque coureur part où on le place, avec sa forme : seuil, explosion, fond et sprint proportionnels, même masse', () => {
+  it('chaque coureur part où on le place, avec sa forme : seuil, force, fond et sprint proportionnels, même masse', () => {
     const m = creerMonde(etape, undefined, true, [{ s_m: 0, d_m: -1 }, { id: 'fort', s_m: 50, d_m: 1.5, forme_ratio: 0.05 }]);
     const [a, b] = m.coureurs;
     expect(a?.id).toBe('coureur');
@@ -23,7 +23,7 @@ describe('UF 4.2 — départs', () => {
     expect(b?.id).toBe('fort');
     expect(b?.position.s_m).toBe(50);
     expect(b?.seuil_w).toBeCloseTo(COUREUR_REFERENCE.seuil_w * 1.05, 9);
-    expect(b?.explosionMax_j).toBeCloseTo(COUREUR_REFERENCE.explosion_j * 1.05, 9);
+    expect(b?.forceMax_j).toBeCloseTo(COUREUR_REFERENCE.force_j * 1.05, 9);
     expect(b?.fondMax_j).toBeCloseTo(COUREUR_REFERENCE.fond_j * 1.05, 9);
     expect(b?.puissanceMax_w).toBeCloseTo(COUREUR_REFERENCE.puissanceMax_w * 1.05, 9);
     expect(b?.masse_kg).toBe(a?.masse_kg);

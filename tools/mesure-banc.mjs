@@ -50,8 +50,8 @@ async function compterCouleurs(page) {
     const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
     const palette = window.__banc.couleurs();
     const analyser = (c) => { const m = c.match(/#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i); return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)]; };
-    const cibles = { vitesse: analyser(palette.vitesse), puissance: analyser(palette.puissance), explosion: analyser(palette.explosion), fond: analyser(palette.fond) };
-    const n = { vitesse: 0, puissance: 0, explosion: 0, fond: 0 };
+    const cibles = { vitesse: analyser(palette.vitesse), puissance: analyser(palette.puissance), force: analyser(palette.force), fond: analyser(palette.fond) };
+    const n = { vitesse: 0, puissance: 0, force: 0, fond: 0 };
     for (let i = 0; i < d.length; i += 4) for (const [k, c] of Object.entries(cibles)) if (Math.abs(d[i] - c[0]) + Math.abs(d[i + 1] - c[1]) + Math.abs(d[i + 2] - c[2]) < 24) n[k]++;
     return n;
   });
@@ -81,7 +81,7 @@ console.log('\n2. Courbes conformes aux données (position de chaque courbe comp
       const analyser = (c) => { const m = c.match(/#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i); return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)]; };
       const series = [
         ['vitesse', 'vitesse', (e) => e.vitesse_m_s * 3.6], ['puissance', 'puissance', (e) => e.puissance_w],
-        ['reserves', 'explosion', (e) => e.explosion_ratio * 100], ['reserves', 'fond', (e) => e.fond_ratio * 100], ['altitude', 'texte', (e) => e.altitude_m],
+        ['reserves', 'force', (e) => e.force_ratio * 100], ['reserves', 'fond', (e) => e.fond_ratio * 100], ['altitude', 'texte', (e) => e.altitude_m],
       ];
       const ecarts = []; let manques = 0;
       for (const [panneau, couleur, f] of series) {
@@ -123,7 +123,7 @@ console.log('\n3. Lecture numérique à l\'écran comparée à l\'état de la si
     const e = await etat(page); const l = await page.evaluate(() => window.__banc.lecture());
     pireVitesse = Math.max(pireVitesse, Math.abs(nombre(l.Vitesse) - e.vitesse_m_s * 3.6));
     pireSeuil = Math.max(pireSeuil, Math.abs(nombre(l['Seuil du moment']) - e.seuil_w));
-    ok = ok && Math.abs(nombre(l.Explosion) - e.explosion_ratio * 100) <= 0.5 && Math.abs(nombre(l.Fond) - e.fond_ratio * 100) <= 0.5 && Math.abs(nombre(l.Travail) - e.travail_j / 1000) <= 0.5 && Math.abs(nombre(l.Distance) - e.s_m / 1000) <= 0.006;
+    ok = ok && Math.abs(nombre(l.Force) - e.force_ratio * 100) <= 0.5 && Math.abs(nombre(l.Fond) - e.fond_ratio * 100) <= 0.5 && Math.abs(nombre(l.Travail) - e.travail_j / 1000) <= 0.5 && Math.abs(nombre(l.Distance) - e.s_m / 1000) <= 0.006;
     essais++;
   }
   verdict('lecture = simulation', ok && pireVitesse <= 0.06 && pireSeuil <= 0.5, `${essais} états lus : écart maximal vitesse ${pireVitesse.toFixed(3)} km/h, seuil ${pireSeuil.toFixed(3)} W, réserves à 0,5 point, distance au centième de km`);
@@ -145,19 +145,19 @@ console.log('\n4. Coureur autonome : aucun réglage de puissance ni de ligne');
   await page.context().close();
 }
 
-// ── 5. la fatigue se voit : l'explosion se vide, se recharge ; le fond baisse ; le seuil du moment baisse ─────────────────
-console.log('\n5. Fatigue : explosion, fond, seuil du moment (le coureur gère son effort lui-même)');
+// ── 5. la fatigue se voit : la force se vide, se recharge ; le fond baisse ; le seuil du moment baisse ─────────────────
+console.log('\n5. Fatigue : force, fond, seuil du moment (le coureur gère son effort lui-même)');
 {
   const page = await ouvrir('?type=montagne&km=120&graine=1&k=64');
   await simuler(page, 3 * 3600); await page.waitForTimeout(150);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
     let creux = 1, remonte = 0;
-    for (const p of pts) { creux = Math.min(creux, p.explosion_ratio); if (p.explosion_ratio - creux > remonte) remonte = p.explosion_ratio - creux; }
+    for (const p of pts) { creux = Math.min(creux, p.force_ratio); if (p.force_ratio - creux > remonte) remonte = p.force_ratio - creux; }
     let fondRemonte = 0; for (let k = 1; k < pts.length; k++) fondRemonte = Math.max(fondRemonte, pts[k].fond_ratio - pts[k - 1].fond_ratio);
     return { creux, remonte, fondRemonte, fond0: pts[0].fond_ratio, fond1: pts[pts.length - 1].fond_ratio, seuil0: pts[0].seuil_w, seuil1: pts[pts.length - 1].seuil_w };
   });
-  verdict('l\'explosion se vide dans les côtes, puis se recharge', r.creux < 0.5 && r.remonte > 0.2, `creux à ${(100 * r.creux).toFixed(0)} %, remontée de ${(100 * r.remonte).toFixed(0)} points ensuite`);
+  verdict('la force se vide dans les côtes, puis se recharge', r.creux < 0.5 && r.remonte > 0.2, `creux à ${(100 * r.creux).toFixed(0)} %, remontée de ${(100 * r.remonte).toFixed(0)} points ensuite`);
   verdict('le fond baisse sans jamais remonter, le seuil du moment avec lui', r.fondRemonte <= 1e-12 && r.fond1 < r.fond0 && r.seuil1 < r.seuil0 && r.seuil1 > 0.9 * r.seuil0, `fond ${(100 * r.fond0).toFixed(0)} % → ${(100 * r.fond1).toFixed(0)} % en 3 h ; seuil du moment ${r.seuil0.toFixed(0)} → ${r.seuil1.toFixed(1)} W (−${(100 * (1 - r.seuil1 / r.seuil0)).toFixed(1)} %)`);
   await page.context().close();
 }
@@ -186,7 +186,7 @@ console.log('\n7. Déterminisme : le découpage du temps ne change pas l\'essai'
     const e = await etat(page); await page.context().close(); return e;
   };
   const a = await lire(1), b = await lire(90), c = await lire(360);
-  const egal = ['s_m', 'vitesse_m_s', 'explosion_ratio', 'fond_ratio', 'travail_j'].every((k) => a[k] === b[k] && a[k] === c[k]);
+  const egal = ['s_m', 'vitesse_m_s', 'force_ratio', 'fond_ratio', 'travail_j'].every((k) => a[k] === b[k] && a[k] === c[k]);
   verdict('mêmes valeurs à 1, 90 et 360 appels', egal, `distance ${a.s_m.toFixed(6)} / ${b.s_m.toFixed(6)} / ${c.s_m.toFixed(6)} m ; travail ${a.travail_j.toFixed(3)} / ${b.travail_j.toFixed(3)} / ${c.travail_j.toFixed(3)} J`);
 }
 

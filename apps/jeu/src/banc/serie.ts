@@ -9,7 +9,7 @@ export interface Echantillon {
   readonly seuil_w: number;
   /** Vitesse de sécurité du moment (m/s) : la plus haute vitesse que la route devant permet. */
   readonly limite_m_s: number;
-  readonly explosion_ratio: number;
+  readonly force_ratio: number;
   readonly fond_ratio: number;
   readonly travail_j: number;
   readonly altitude_m: number;

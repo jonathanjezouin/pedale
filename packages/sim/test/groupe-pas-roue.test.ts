@@ -100,15 +100,15 @@ describe('UF 5.5 — passer celui qui décroche (8 coureurs, vallonné)', () => 
     expect(raisons.has('viser_le_groupe')).toBe(true);
   }, 60_000);
 
-  it('retrait des causes : sans le terme « pas plus que mon plan » de « suivre mon plan », ils dépensent plus d’explosion pour suivre et refermer', () => {
+  it('retrait des causes : sans le terme « pas plus que mon plan » de « suivre mon plan », ils dépensent plus de force pour suivre et refermer', () => {
     const depense = (): number => {
       const prec = new Map<string, number>();
       let j = 0;
       fileAvecUnFaible(600, (q) => {
         for (const c of q.monde.coureurs) {
           const a = prec.get(c.id);
-          if (a !== undefined && c.explosion_j < a) j += a - c.explosion_j;
-          prec.set(c.id, c.explosion_j);
+          if (a !== undefined && c.force_j < a) j += a - c.force_j;
+          prec.set(c.id, c.force_j);
         }
       });
       return j;

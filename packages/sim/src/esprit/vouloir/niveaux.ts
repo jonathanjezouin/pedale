@@ -66,7 +66,7 @@ export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Rais
 
 /**
  * Niveau 2 : intention (minutes). Reçoit le cadre de l'objectif, donne celui de la manœuvre. Normalement : suivre son plan.
- * Si la manœuvre remonte que son explosion est vide alors que son plan veut sortir du seuil, il s'en tient à son seuil jusqu'à sa prochaine réévaluation.
+ * Si la manœuvre remonte que sa force est vide alors que son plan veut sortir du seuil, il s'en tient à son seuil jusqu'à sa prochaine réévaluation.
  */
 export function evaluerIntention(
   c: Croyances, cadreRecu: Cadre, cause: string, remontee: Raison | null, plan: PlanEffort | null = null,
@@ -79,7 +79,7 @@ export function evaluerIntention(
   let plafond_w: number;
   let enGroupe = false;
   let effortCourt_w = 0;
-  if (remontee?.code === 'explosion_vide') {
+  if (remontee?.code === 'force_vide') {
     but = 'tenir_mon_seuil';
     plafond_w = seuil_w;
     raisons.push({ code: 'impossibilite_remontee', explication: `La manœuvre ne tient plus (${remontee.explication}) : je m’en tiens à mon seuil (${seuil_w.toFixed(0)} W) le temps de récupérer.` });
@@ -188,15 +188,15 @@ export function eviterLesVoisins(c: Croyances, cible_m: number): number {
 }
 
 /**
- * Impossibilité réelle : son plan veut sortir du seuil, son cadre le lui permet, mais il croit son explosion vide (à son plancher) : il ne peut pas tenir
+ * Impossibilité réelle : son plan veut sortir du seuil, son cadre le lui permet, mais il croit sa force vide (à son plancher) : il ne peut pas tenir
  * ce qu'il veut. Être simplement plafonné par le cadre n'est pas une impossibilité, ni freiner volontairement.
  */
 function impossibiliteDeLaManoeuvre(c: Croyances, intention: Volonte, demandee_w: number, freine: boolean, plan: PlanEffort | null): Raison | null {
   const seuil_w = c.soi.seuilCru_w;
   const plafond_w = borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
-  const impossible = !freine && plan !== null && demandee_w > seuil_w && plafond_w > seuil_w && c.soi.explosionEstimee_ratio <= EFFORT.plancherExplosion_ratio;
+  const impossible = !freine && plan !== null && demandee_w > seuil_w && plafond_w > seuil_w && c.soi.forceEstimee_ratio <= EFFORT.plancherForce_ratio;
   return impossible
-    ? { code: 'explosion_vide', explication: `Mon plan demande ${demandee_w.toFixed(0)} W, au-dessus de mon seuil (${seuil_w.toFixed(0)} W), et mon explosion est vide.` }
+    ? { code: 'force_vide', explication: `Mon plan demande ${demandee_w.toFixed(0)} W, au-dessus de mon seuil (${seuil_w.toFixed(0)} W), et ma force est vide.` }
     : null;
 }
 

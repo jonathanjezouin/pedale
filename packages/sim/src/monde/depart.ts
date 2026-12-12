@@ -7,7 +7,7 @@ import type { VentReel } from './vent.ts';
 
 /**
  * Comment un coureur prend le départ (UF 4.2) : où il se tient et sa forme. Tout est optionnel : par défaut, le coureur de référence sur la ligne, au milieu.
- * `forme_ratio` : +0,05 = 5 % plus fort que le coureur de référence (seuil, explosion, fond et sprint ; même masse). Bornée à ±20 %.
+ * `forme_ratio` : +0,05 = 5 % plus fort que le coureur de référence (seuil, force, fond et sprint ; même masse). Bornée à ±20 %.
  */
 export interface DepartCoureur {
   readonly id?: CoureurId;
@@ -90,8 +90,8 @@ export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME, reconnue =
         ralentiParSecurite_m_s: 0,
         fond_j: R.fond_j * k,
         fondMax_j: R.fond_j * k,
-        explosion_j: R.explosion_j * k,
-        explosionMax_j: R.explosion_j * k,
+        force_j: R.force_j * k,
+        forceMax_j: R.force_j * k,
         travail_j: 0,
         parcoursReconnu: profil,
         arrivee_s: null,

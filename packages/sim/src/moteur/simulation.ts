@@ -15,7 +15,7 @@ export interface Instantane {
     readonly vitesse_m_s: number;
     readonly puissance_w: number;
     readonly fond_ratio: number;
-    readonly explosion_ratio: number;
+    readonly force_ratio: number;
     readonly travail_j: number;
     /** Seuil soutenable du moment (le seuil nominal, abaissé par le fond) : pour les diagnostics, pas pour un coureur. */
     readonly seuil_w: number;
@@ -91,7 +91,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         vitesse_m_s: c.vitesse_m_s,
         puissance_w: c.puissanceDelivree_w,
         fond_ratio: c.fond_j / c.fondMax_j,
-        explosion_ratio: c.explosion_j / c.explosionMax_j,
+        force_ratio: c.force_j / c.forceMax_j,
         travail_j: c.travail_j,
         seuil_w: seuilEffectif_w(c),
         limite_m_s: c.limiteVirage_m_s,

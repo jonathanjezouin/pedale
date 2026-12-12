@@ -10,7 +10,7 @@ import type { Dependances, Partie } from '../src/moteur/index.ts';
 const observation = (vitesse_m_s: number, reserve = 1): Observation => ({
   etage: 'observation',
   instant_s: 12,
-  corps: { vitesse_m_s, puissanceDelivree_w: 200, fond_ratio: reserve, explosion_ratio: 1 },
+  corps: { vitesse_m_s, puissanceDelivree_w: 200, fond_ratio: reserve, force_ratio: 1 },
   position: { s_m: 500, d_m: 0, capRelatif_rad: 0 },
   distanceArrivee_m: 9_500,
   routeDevant: [{ devant_m: 10, pente_ratio: 0, courbure_rad_m: 0, demiLargeurGauche_m: 3, demiLargeurDroite_m: 3 }],

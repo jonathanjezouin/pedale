@@ -20,7 +20,7 @@ export interface Course {
 export function courirLigne(etape: Etape, ligne: Ligne, puissance_w: number, jusqu_m: number, dt_s = 0.25): Course {
   const trajectoire = etape.trajectoire(ligne);
   let m: EtatMonde = creerMonde(etape);
-  // un coureur dont ni le seuil, ni l'explosion, ni le fond ne limitent la puissance : on mesure la route et la physique du virage, pas la fatigue
+  // un coureur dont ni le seuil, ni la force, ni le fond ne limitent la puissance : on mesure la route et la physique du virage, pas la fatigue
   m = { ...m, coureurs: m.coureurs.map((c) => ({ ...c, puissanceMax_w: 2_000, seuil_w: 5_000, sensibiliteFond_ratio: 0, fond_j: 1e12, fondMax_j: 1e12 })) };
   const temps_s = new Float64Array(Math.floor(jusqu_m) + 2).fill(Number.NaN);
   temps_s[0] = 0;

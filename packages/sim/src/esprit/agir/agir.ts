@@ -30,8 +30,8 @@ export function vitesseDeTenue_m_s(r: RoueTenue): number {
   return Math.max(0, r.vitesseRoue_m_s + relative);
 }
 
-/** La force qu'il croit devoir vaincre à sa vitesse (pente, roulement, air moins son abri), d'après son idée de lui (`EFFORT`), plus l'erreur qu'il a constatée. */
-function forceResistante_N(r: RoueTenue, ecartAcceleration_m_s2: number): number {
+/** La résistance qu'il croit devoir vaincre à sa vitesse (pente, roulement, air moins son abri), d'après son idée de lui (`EFFORT`), plus l'erreur qu'il a constatée. */
+function resistanceCrue_N(r: RoueTenue, ecartAcceleration_m_s2: number): number {
   const v = r.vitesse_m_s;
   return EFFORT.masse_kg * EFFORT.gravite_m_s2 * (r.pente_ratio + EFFORT.resistanceRoulement_ratio)
     + (1 - r.abri_ratio) * 0.5 * EFFORT.densiteAir_kg_m3 * EFFORT.surfaceAero_m2 * v * v + EFFORT.masse_kg * ecartAcceleration_m_s2;
@@ -64,10 +64,10 @@ function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number,
   const enFile = !rejoint && Math.abs(v - r.vitesseRoue_m_s) < ROUE.enFile_m_s && r.ecartRoues_m < r.ecartVise_m + ROUE.enFile_m;
   const marge = enFile && r.ecartRoues_m - Math.max(0, v - r.vitesseRoue_m_s) * ROUE.delaiFile_s > ROUE.ecartViseMin_m + ROUE.margeFile_m;
   const voulue_m_s2 = marge && roueAccelere_m_s2 < -ROUE.roueRalentit_m_s2 ? Math.max(brute_m_s2, roueAccelere_m_s2) : brute_m_s2;
-  const force_N = forceResistante_N(r, ecart_m_s2);
-  const vForce = Math.max(v, 1);
-  const puissance_w = freinVirage_ratio > 0 ? 0 : borner(vForce * (EFFORT.masse_kg * voulue_m_s2 + force_N), 0, r.puissanceMax_w);
-  const sansFrein_m_s2 = (puissance_w / vForce - force_N) / EFFORT.masse_kg;
+  const resistance_N = resistanceCrue_N(r, ecart_m_s2);
+  const vMin = Math.max(v, 1);
+  const puissance_w = freinVirage_ratio > 0 ? 0 : borner(vMin * (EFFORT.masse_kg * voulue_m_s2 + resistance_N), 0, r.puissanceMax_w);
+  const sansFrein_m_s2 = (puissance_w / vMin - resistance_N) / EFFORT.masse_kg;
   const manque_m_s2 = sansFrein_m_s2 - voulue_m_s2;
   // il se laisse rejoindre (la roue n'est pas encore devant lui) : roue libre, sans freiner
   // dans une roue, il ne freine que s'il le faut (UF 5.4) : quand, en roue libre, il ne cesserait pas de se rapprocher de la roue avant d'en être

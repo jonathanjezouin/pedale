@@ -1559,13 +1559,15 @@ C'est une file pure, à toutes les tailles et par tous les vents : 1,05 coureur 
 
 **Ce qui ne change pas.** La chaîne des quatre étages, les niveaux de Vouloir et la brique « décider » ; le monde (physique, aspiration, mur, abri décalé, emprises et leur filet, les deux réserves) ; l'Objectif, l'Intention et la planification ; la tenue de roue d'Agir et ses acquis contre l'accordéon ; « m'abriter » en watts, pas d'envie « faire ma part », « rester dans le groupe » mesuré au groupe, une chasse jugée à ce qu'elle coûte et rend ; les mesures du banc de groupe.
 
-### UF 5.8 — La force
+### UF 5.8 — La force  *(réalisée : renommage dans `packages/`, `apps/`, `tools/` et `architecture.md`, `test/force.test.ts` (ex-`explosion.test.ts`) ; version 0.5.8)*
 
 **Renommage pur**, comme celui de l'UF 3.3a : l'explosion (W′) devient la **force** (`explosion_j` → `force_j`, `explosionMax_j` → `forceMax_j`, `explosionEstimee_ratio` → `forceEstimee_ratio`, `EXPLOSION` → `FORCE`, etc.), dans le code, les traces, le banc d'essai et les docs (les mesures figées de `docs/mesures/` et les captures restent telles qu'elles ont été produites). La force au sens mécanique (`force_N`) devient `resistance_N`, pour qu'un mot ne désigne qu'une chose.
 
 **Critères**
 - [auto] Aucun changement de comportement : les mêmes tests passent et échouent qu'avant (590 et les 8 échecs connus de l'UF 5.7) ; le banc navigateur donne les mêmes chiffres.
 - [auto] Plus aucune occurrence d'« explosion » dans `packages/`, `apps/`, `tools/`, `architecture.md` et les UF à venir (l'historique de `chantiers.md` garde ses mots, avec ce renvoi).
+
+**Bilan.** Le renommage est fait par un script (les élisions et les possessifs suivent : « l'explosion » → « la force », « son explosion » → « sa force », « d'explosion » → « de force ») ; une seule tournure à reprendre à la main (une apostrophe échappée dans `tools/mesure-banc.mjs`). Tests : 590 passent, les 8 échecs connus de l'UF 5.7 restent les mêmes ; un test comparait des clés triées par ordre alphabétique (« force » ne se range pas où se rangeait « explosion ») : seul l'ordre attendu change. Banc navigateur (`--rapide`) : 54 sur 58, les 4 échecs étant les mêmes que sur `main` avant le renommage (voir le journal).
 
 ### UF 5.9 — La carte de chaleur
 

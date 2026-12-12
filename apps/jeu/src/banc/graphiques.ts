@@ -73,7 +73,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
   canvas.style.width = '100%';
   canvas.style.height = `${HAUTEUR_TOTALE}px`;
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Courbes de l\'essai selon la distance : altitude, vitesse et limite de sécurité, puissance et seuil, explosion et fond. Flèches gauche et droite : lire les valeurs ; un tableau suit.');
+  canvas.setAttribute('aria-label', 'Courbes de l\'essai selon la distance : altitude, vitesse et limite de sécurité, puissance et seuil, force et fond. Flèches gauche et droite : lire les valeurs ; un tableau suit.');
   const info = el('div', 'courbes-info');
   info.hidden = true;
   info.setAttribute('role', 'status');
@@ -100,7 +100,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
     const v = (n: string) => s.getPropertyValue(n).trim();
     return {
       carte: v('--carte'), texte: v('--texte'), discret: v('--discret'), trait: v('--trait'), accent: v('--accent'),
-      vitesse: v('--serie-1'), puissance: v('--serie-2'), explosion: v('--serie-3'), fond: v('--serie-4'),
+      vitesse: v('--serie-1'), puissance: v('--serie-2'), force: v('--serie-3'), fond: v('--serie-4'),
     };
   }
 
@@ -188,7 +188,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
       };
       if (pan.cle === 'vitesse') { cle(c.vitesse, 'vitesse', false); cle(c.discret, 'limite de sécurité (zone grisée : interdite)', false); }
       if (pan.cle === 'puissance') { cle(c.puissance, 'délivrée', false); cle(c.discret, 'seuil du moment', true); if (planAvenir) cle(c.accent, 'planifiée (plan en pointillés devant)', true); }
-      if (pan.cle === 'reserves') { cle(c.explosion, 'explosion', false); cle(c.fond, 'fond', false); }
+      if (pan.cle === 'reserves') { cle(c.force, 'force', false); cle(c.fond, 'fond', false); }
 
       ctx.save();
       // un peu de marge au-dessus et au-dessous : une courbe à 0 % ou à 100 % ne doit pas être rognée de moitié par le bord du panneau
@@ -235,7 +235,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         ligne(c.puissance, (e) => e.puissance_w);
       } else {
         ligne(c.fond, (e) => e.fond_ratio * 100);
-        ligne(c.explosion, (e) => e.explosion_ratio * 100);
+        ligne(c.force, (e) => e.force_ratio * 100);
       }
       ctx.restore();
 
@@ -250,7 +250,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
         if (pan.cle === 'altitude') marque(cible, cible.altitude_m, c.accent);
         else if (pan.cle === 'vitesse') { if (cible.limite_m_s * 3.6 < dom.max) marque(cible, cible.limite_m_s * 3.6, c.discret); marque(cible, cible.vitesse_m_s * 3.6, c.vitesse); }
         else if (pan.cle === 'puissance') { marque(cible, cible.seuil_w, c.discret); marque(cible, cible.puissance_w, c.puissance); }
-        else { marque(cible, cible.fond_ratio * 100, c.fond); marque(cible, cible.explosion_ratio * 100, c.explosion); }
+        else { marque(cible, cible.fond_ratio * 100, c.fond); marque(cible, cible.force_ratio * 100, c.force); }
       }
     });
 
@@ -306,7 +306,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
     ligne(c.puissance, false, 'puissance', watts(e.puissance_w));
     if (e.planifiee_w != null) ligne(c.accent, true, 'planifiée', watts(e.planifiee_w));
     ligne(c.discret, true, 'seuil du moment', watts(e.seuil_w));
-    ligne(c.explosion, false, 'explosion', pourcent(e.explosion_ratio));
+    ligne(c.force, false, 'force', pourcent(e.force_ratio));
     ligne(c.fond, false, 'fond', pourcent(e.fond_ratio));
     const route = el('div', 'info-route', `altitude ${altitude(e.altitude_m)} · pente ${penteSignee(e.pente_ratio)}`);
     info.append(route);
@@ -345,7 +345,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { sale = true; });
 
   // — tableau de valeurs (toujours disponible : rien n'est réservé à l'infobulle) —
-  const ENTETES = ['Distance', 'Temps', 'Vitesse', 'Limite', 'Puissance', 'Seuil du moment', 'Explosion', 'Fond', 'Altitude', 'Pente'];
+  const ENTETES = ['Distance', 'Temps', 'Vitesse', 'Limite', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Altitude', 'Pente'];
   function remplirTableau(): void {
     tableauSale = false;
     const d = donnees;
@@ -359,7 +359,7 @@ export function monterGraphiques(parent: HTMLElement): VueGraphiques {
       const e = d?.serie.lire(lignes === 1 ? 0 : Math.round((k * (n - 1)) / (lignes - 1)));
       if (!e) continue;
       const l = el('tr');
-      for (const v of [positionKm(e.s_m), duree(e.t_s), kmh(e.vitesse_m_s), e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s), watts(e.puissance_w), watts(e.seuil_w), pourcent(e.explosion_ratio), pourcent(e.fond_ratio), altitude(e.altitude_m), penteSignee(e.pente_ratio)]) l.append(el('td', undefined, v));
+      for (const v of [positionKm(e.s_m), duree(e.t_s), kmh(e.vitesse_m_s), e.limite_m_s >= 24.99 ? 'aucune' : kmh(e.limite_m_s), watts(e.puissance_w), watts(e.seuil_w), pourcent(e.force_ratio), pourcent(e.fond_ratio), altitude(e.altitude_m), penteSignee(e.pente_ratio)]) l.append(el('td', undefined, v));
       tbody.append(l);
     }
     tableau.replaceChildren(thead, tbody);

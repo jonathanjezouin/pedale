@@ -32,8 +32,8 @@ export interface Corps {
   readonly puissanceDelivree_w: number;
   /** Fond (usure de la journée) ressenti : 1 = plein, 0 = vide. Il ne remonte pas pendant l'étape. */
   readonly fond_ratio: number;
-  /** Explosion (W′, ce qu'il reste à dépenser au-dessus du seuil) ressentie : 1 = pleine, 0 = vide. */
-  readonly explosion_ratio: number;
+  /** Force (W′, ce qu'il reste à dépenser au-dessus du seuil) ressentie : 1 = pleine, 0 = vide. */
+  readonly force_ratio: number;
 }
 
 /** Les trois lignes qu'un coureur peut suivre sur la chaussée (UF 3.5). */

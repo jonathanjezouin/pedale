@@ -54,10 +54,10 @@ describe('UF 5.3 — la brique « décider »', () => {
 const autre = (id: string, devant_m: number, lateral_m: number, v = 11, a = 0): CroyanceAutre => ({
   id, ecartDevant_m: devant_m, ecartLateral_m: lateral_m, vitesse_m_s: v, acceleration_m_s2: a, signeDePasser: false, fatigueEstimee_ratio: 0,
 });
-const croyances = (autres: CroyanceAutre[], v = 11, explosion = 1): Croyances => ({
+const croyances = (autres: CroyanceAutre[], v = 11, force = 1): Croyances => ({
   etage: 'croyances', instant_s: 100,
   soi: {
-    vitesse_m_s: v, fondEstime_ratio: 1, explosionEstimee_ratio: explosion, seuilCru_w: 270, fondMaxCru_j: 7e6, explosionMaxCru_j: 18_000, abriEstime_ratio: 0.3,
+    vitesse_m_s: v, fondEstime_ratio: 1, forceEstimee_ratio: force, seuilCru_w: 270, fondMaxCru_j: 7e6, forceMaxCru_j: 18_000, abriEstime_ratio: 0.3,
     decalage_m: 0, chargeJambes_ratio: 0, enTeteDepuis_s: 0, ventDeFace_m_s: 0, ventDeTravers_m_s: 0,
   },
   resteAParcourir: { distance_m: 10_000, tempsEstime_s: 1000, profil: { pas_m: 100, longueur_m: 20_000, pente_ratio: [] }, position_m: 0, finCrue_m: 10_000 },
@@ -79,7 +79,7 @@ describe('UF 5.3 — la Manœuvre arbitre sa place et son effort', () => {
     expect(d.place?.pousse_ratio).not.toBeNull();
     expect(d.raison?.code).toBe('pousser_pour_rester');
   });
-  it('explosion vide et une roue bien plus rapide : il laisse filer, sans s’acharner', () => {
+  it('force vide et une roue bien plus rapide : il laisse filer, sans s’acharner', () => {
     const r = autre('r', 1.75 + 4, 0, 13.5);
     const c = croyances([r], 11, 0.03);
     const d = deciderManoeuvre(c, null, r, situation(c, 220, 1.4 * 270));

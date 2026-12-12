@@ -22,12 +22,12 @@ export const COUREUR_REFERENCE = {
   fond_j: 7_000_000, // fond : 6 h à 70 % du seuil en usent un peu plus de la moitié (voir FOND)
   sensibiliteFond_ratio: 0.08, // fond vide : seuil abaissé de 8 % ; 5 % après une longue étape normale
   seuil_w: 280, // puissance soutenable réelle : 4 W/kg pour 70 kg, un bon coureur
-  explosion_j: 18_000, // W′ : 15 à 25 kJ chez un coureur entraîné
+  force_j: 18_000, // W′ : 15 à 25 kJ chez un coureur entraîné
 } as const;
 
 /**
  * Fond : chaque joule de travail use le fond d'un poids qui croît avec l'intensité I = puissance / seuil nominal :
- * poids = (I / I_réf)^n, I plafonnée à 1 (au-dessus du seuil, c'est l'explosion qui encaisse).
+ * poids = (I / I_réf)^n, I plafonnée à 1 (au-dessus du seuil, c'est la force qui encaisse).
  * Valeurs choisies pour les ordres de grandeur d'une étape, pas tirées d'une publication : 1 h à 90 % du seuil use 4 fois plus
  * que 1 h à 55 % ; 6 h à 70 % en usent 60 % ; un régime d'étape normal ne vide jamais le fond.
  */
@@ -38,11 +38,11 @@ export const FOND = {
 } as const;
 
 /**
- * Explosion (W′) : au-dessus du seuil elle baisse de (P − seuil)·dt ; en dessous elle remonte au rythme
+ * Force (W′) : au-dessus du seuil elle baisse de (P − seuil)·dt ; en dessous elle remonte au rythme
  * rendement × (seuil − P) × (maximum − niveau) / maximum (forme du modèle différentiel de W′, Skiba et al., 2015).
  * La recharge s'annule au seuil (continuité avec la dépense) et ne peut jamais dépasser ce qu'on économise : on ne gagne rien à osciller autour du seuil.
  */
-export const EXPLOSION = {
+export const FORCE = {
   rendementRecharge_ratio: 0.2, // part de l'écart au seuil qui se convertit en recharge ; 0,2 donne une constante de temps au repos d'environ 320 s
 } as const;
 

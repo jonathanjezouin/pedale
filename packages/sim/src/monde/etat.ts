@@ -17,9 +17,9 @@ export interface CoureurReel {
   /** Fond : usure de la journée, en joules pondérés par l'intensité (UF 3.3b). Ne se recharge pas pendant l'étape. */
   readonly fond_j: number;
   readonly fondMax_j: number;
-  /** Explosion (W′) : ce qu'on peut dépenser au-dessus du seuil, avant d'être ramené au seuil (UF 3.3a). */
-  readonly explosion_j: number;
-  readonly explosionMax_j: number;
+  /** Force (W′) : ce qu'on peut dépenser au-dessus du seuil, avant d'être ramené au seuil (UF 3.3a). */
+  readonly force_j: number;
+  readonly forceMax_j: number;
   /** Travail mécanique fourni depuis le départ, ∑ P·dt. Ne se recharge jamais ; distinct du fond (UF 3.3a). */
   readonly travail_j: number;
   /** Le profil de l'étape qu'il a reconnu avant le départ (null : il ne l'a pas reconnu) ; exposé tel quel par l'Observation (UF 3b.2). */
@@ -39,7 +39,7 @@ export interface CoureurReel {
   readonly masse_kg: number;
   /** Puissance maximale de sprint : la physique ne délivre jamais plus. */
   readonly puissanceMax_w: number;
-  /** Puissance soutenable (seuil, « puissance critique ») : au-dessus, l'explosion se vide ; en dessous, elle se recharge. */
+  /** Puissance soutenable (seuil, « puissance critique ») : au-dessus, la force se vide ; en dessous, elle se recharge. */
   readonly seuil_w: number;
   /** Part du seuil perdue quand le fond est vide (0 = le fond n'agit pas sur le seuil). */
   readonly sensibiliteFond_ratio: number;

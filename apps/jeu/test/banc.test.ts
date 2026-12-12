@@ -12,7 +12,7 @@ import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 // UF 3.4 — Banc d'essai : mémoire bornée des courbes, réglages de l'essai, mise en forme.
 
 const point = (t_s: number, s_m = t_s * 10): Echantillon => ({
-  t_s, s_m, vitesse_m_s: 10, puissance_w: 250, seuil_w: 280, limite_m_s: 25, explosion_ratio: 1, fond_ratio: 1, travail_j: 250 * t_s, altitude_m: 100, pente_ratio: 0,
+  t_s, s_m, vitesse_m_s: 10, puissance_w: 250, seuil_w: 280, limite_m_s: 25, force_ratio: 1, fond_ratio: 1, travail_j: 250 * t_s, altitude_m: 100, pente_ratio: 0,
 });
 const n = (s: string): string => s.replace(/[  ]/g, ' ');
 

@@ -19,7 +19,7 @@ export interface MemoireInterpreter {
   readonly routeConnue: RouteConnue | null;
   /** Erreur qu'il commet sur ce qui lui reste à faire : −0,1 = il croit qu'il lui reste 10 % de distance de moins. */
   readonly biaisReste_ratio: number;
-  /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, explosion) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */
+  /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, force) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */
   readonly appreciationForme_ratio: number;
   /** Sa forme, qu'il connaît (trait propre, UF 4.2) : +0,05 = il est 5 % plus fort que le coureur de référence ; ses croyances sur son corps s'y rapportent. */
   readonly forme_ratio: number;

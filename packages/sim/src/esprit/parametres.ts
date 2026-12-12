@@ -91,12 +91,12 @@ export const EFFORT = {
   fondMax_j: 7_000_000, // son fond de départ, d'après sa connaissance de lui
   intensiteReference_ratio: 0.7, // intensité d'un régime d'étape : un joule y pèse 1
   exposant: 2, // à partir de là, un joule pèse (I / I_réf)^2
-  explosionMax_j: 18_000, // ce qu'il croit pouvoir dépenser au-dessus de son seuil
-  surpuissanceMax_ratio: 0.4, // au-dessus de son seuil il envisage jusqu'à +40 % (son explosion le permet sur une côte courte)...
+  forceMax_j: 18_000, // ce qu'il croit pouvoir dépenser au-dessus de son seuil
+  surpuissanceMax_ratio: 0.4, // au-dessus de son seuil il envisage jusqu'à +40 % (sa force le permet sur une côte courte)...
   pasSurpuissance_ratio: 0.05, // ... par pas de 5 % de son seuil
-  rendementRechargeExplosion_ratio: 0.2, // son idée de la recharge de l'explosion sous le seuil (même forme que `EXPLOSION` du monde)
-  plancherExplosion_ratio: 0.03, // il ne compte pas descendre sous 3 % d'explosion : c'est son « vide »
-  niveauxExplosion_n: 31, // finesse de son raisonnement sur son explosion (31 niveaux de son plancher à plein)
+  rendementRechargeForce_ratio: 0.2, // son idée de la recharge de la force sous le seuil (même forme que `FORCE` du monde)
+  plancherForce_ratio: 0.03, // il ne compte pas descendre sous 3 % de force : c'est son « vide »
+  niveauxForce_n: 31, // finesse de son raisonnement sur sa force (31 niveaux de son plancher à plein)
   margeFondArrivee_ratio: 0.08, // il vise à arriver avec 8 % de fond : il ne s'estime pas à ce point près, et sous 5 % il se croit à bout (voir VOULOIR.seuilReserveVide_ratio)
   toleranceFond_ratio: 0.03, // son plan dépense ce qu'il a de fond à 3 % près (il le refait toutes les 30 s)
   prixFondMini_s_par_j: 1e-6, // en deçà, le prix de son fond est nul
@@ -185,7 +185,7 @@ export const ENVIES = {
   contactPlein_m: 2, // ... pleinement s'il serait à moins de 2 m de la roue (entre les roues)...
   contactNul_m: 10, // ... plus du tout au-delà de 10 m
   excesPlanNul_ratio: 0.3, // « suivre mon plan » ne lui trouve plus rien à 30 % de son seuil au-dessus de son plan...
-  partExplosion_ratio: 0.5, // ... et lui retire jusqu'à la moitié de sa note selon la part de son explosion qu'il y laisserait
+  partForce_ratio: 0.5, // ... et lui retire jusqu'à la moitié de sa note selon la part de sa force qu'il y laisserait
   // il garde son choix 3 s au moins, et n'en change que pour 0,03 de plus ; mais pas un choix qui lui fait perdre le groupe (UF 5.5) : si un autre le garde
   // nettement mieux (0,5 de plus pour « rester dans le groupe »), il en change tout de suite
   stabilite: { tenueMini_s: 3, gainChangement: 0.03, rompre: { envie: 'rester dans le groupe', ecart: 0.5 } },
@@ -198,7 +198,7 @@ export const ENVIES = {
    * d'eux) sont autant de maillons où une cassure le décrocherait. Nul jusqu'à 3 maillons, il retire à « rester dans le groupe » jusqu'à `part_ratio` vers
    * 10. Un peu moins de la moitié : le risque seul ne doit jamais valoir de perdre le groupe (la règle `rompre` de l'UF 5.5 joue à 0,5).
    */
-  // Il ne s'en soucie que tant qu'il a encore de la force pour remonter (validé) : pleinement s'il croit son explosion pleine à 80 % au moins, plus du tout
+  // Il ne s'en soucie que tant qu'il a encore de la force pour remonter (validé) : pleinement s'il croit sa force pleine à 80 % au moins, plus du tout
   // à 50 % ou moins (un coureur entamé reste où il est : remonter le long de la file, au vent, le ferait décrocher)
   // Une place le long de la file, à sa hauteur (elle ne le fait pas remonter), ne vaut que si elle l'abrite d'au moins 30 % : sinon, il y roulerait au vent
   risque: { maillonsSansRisque_n: 3, maillonsPlein_n: 10, part_ratio: 0.45, trouGroupe_s: 1, forceNulle_ratio: 0.5, forcePleine_ratio: 0.8, abriACote_ratio: 0.3 },

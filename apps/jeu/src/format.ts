@@ -81,7 +81,7 @@ function scene(o: Observation | Percu): string[] {
     `position ${distance(o.position.s_m)} le long de la route, décalage ${distance(o.position.d_m)}`,
     route,
     `vitesse ${kmh(c.vitesse_m_s)} · puissance ${watts(c.puissanceDelivree_w)}`,
-    `fond ${pourcent(c.fond_ratio)} · explosion ${pourcent(c.explosion_ratio)}`,
+    `fond ${pourcent(c.fond_ratio)} · force ${pourcent(c.force_ratio)}`,
     `arrivée dans ${distance(o.distanceArrivee_m)} · ${o.routeDevant.length} points de route visibles · ${o.coureursVisibles.length} coureur(s) en vue`,
   ];
 }
