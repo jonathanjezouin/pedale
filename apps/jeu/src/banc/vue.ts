@@ -96,7 +96,11 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const inSillage = el('input', 'banc-curseur-sillage'); inSillage.type = 'range'; inSillage.min = '0'; inSillage.max = String(SILLAGE_MAX_POURCENT); inSillage.step = String(PAS_SILLAGE_POURCENT);
   inSillage.title = 'Opacité du sillage dessiné derrière chaque coureur (n\'agit que sur l\'affichage) ; à 0, il est caché';
   const lSillage = el('label', 'champ banc-sillage'); lSillage.append('Sillage', inSillage);
-  pilotage.append(selTemps, selZoom, lSillage, bPause, bRecommencer);
+  // le coureur que l'on suit (caméra, courbes, lecture) : n'importe lequel du groupe ; aussi en cliquant sur lui dans la scène
+  const selSuivi = el('select'); selSuivi.title = 'Le coureur que l\'on suit (caméra, courbes, lecture) ; on peut aussi cliquer sur un coureur dans la scène';
+  const lSuivi = el('label', 'champ'); lSuivi.append('Suivre', selSuivi);
+  const bGrand = el('button', undefined, 'Grande vue'); bGrand.type = 'button'; bGrand.title = 'Agrandit la scène à toute la largeur de la fenêtre (touche G)';
+  pilotage.append(selTemps, selZoom, lSillage, lSuivi, bPause, bRecommencer, bGrand);
 
   // — scène et lecture —
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
@@ -154,12 +158,18 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let derniereLecture = 0;
   let derniereDiag = 0;
   const recents: number[] = [];
+  /** Le coureur suivi (par son identifiant) ; le premier par défaut. */
+  let suiviId = COUREUR;
+  /** Où chaque coureur est dessiné à l'écran à la dernière image (pour le choisir d'un clic). */
+  let ecrans: { id: string; x_m: number; y_m: number }[] = [];
+  const indexSuivi = (i: Instantane): number => Math.max(0, i.coureurs.findIndex((c) => c.id === suiviId));
+  const suivant = (i: Instantane): Instantane['coureurs'][number] | undefined => i.coureurs[indexSuivi(i)];
 
   function echantillon(i: Instantane): Echantillon {
-    const c = i.coureurs[0];
+    const c = suivant(i);
     const s = c ? sim?.etape.lire(Math.min(c.s_m, sim.etape.longueur_m)) : undefined;
     if (!c || !s) throw new Error('Pas de coureur');
-    const volontes = sim?.journal.derniere(COUREUR)?.vouloir.produit;
+    const volontes = sim?.journal.derniere(c.id)?.vouloir.produit;
     const voulue = volontes?.etage === 'volontes' ? volontes.manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur : undefined;
     return {
       planifiee_w: voulue ?? null,
@@ -191,6 +201,10 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     bPause.textContent = 'Pause'; bPause.disabled = false; statut.textContent = '';
     dernierInst = instantane();
     sPrecedents = dernierInst.coureurs.map((c) => c.s_m); dPrecedents = dernierInst.coureurs.map((c) => c.d_m);
+    const ids = dernierInst.coureurs.map((c) => c.id);
+    if (!ids.includes(suiviId)) suiviId = ids[0] ?? COUREUR;
+    selSuivi.replaceChildren(...ids.map((id, k) => new Option(k === 0 ? `${id} (le premier)` : id, id)));
+    selSuivi.value = suiviId; selSuivi.disabled = ids.length < 2;
     serie.ajouter(echantillon(dernierInst), true);
     graphiques.definir({ serie, longueur_m: etape.longueur_m, profil: { s_m: ech.s_m, altitude_m: ech.altitude_m } });
     rendu = new Rendu(cvScene, etape, {
@@ -208,6 +222,14 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         dessinerSillages(ctx, placesAffichees, reglages.sillage_pourcent / 100, (s, d) => { const q = etape.versMonde(s, d); return versEcran(cam, q.x_m, q.y_m); });
       },
       surcoucheCoureurs: (ctx, cam) => {
+        // le coureur suivi, cerclé (dans un groupe, on le retrouve d'un coup d'œil)
+        const lui = ecrans.find((e) => e.id === suiviId);
+        if (lui && (dernierInst?.coureurs.length ?? 0) > 1) {
+          const e = versEcran(cam, lui.x_m, lui.y_m);
+          ctx.save(); ctx.beginPath(); ctx.arc(e.x_px, e.y_px, Math.max(9, 1.1 * cam.zoom_px_m), 0, 2 * Math.PI);
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ctx.stroke();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = '#d4145a'; ctx.stroke(); ctx.restore();
+        }
         if (reglages.sillage_pourcent <= 0) return;
         // l'abri de chacun, à côté de lui (UF 4.5) : l'air en moins que la physique lui compte
         ctx.save();
@@ -252,6 +274,29 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     if (rendu) rendu.options = { ...rendu.options, zoom_px_m: ZOOM_SCENE_PX_M * reglages.zoom };
     history.replaceState(null, '', ecrireReglages(reglages));
   });
+  /** Suit un autre coureur : la caméra, la lecture et les courbes passent à lui (les courbes repartent de cet instant). */
+  function suivre(id: string): void {
+    if (id === suiviId || !dernierInst?.coureurs.some((c) => c.id === id)) return;
+    suiviId = id; selSuivi.value = id;
+    chemin = []; dernierS_chemin = -1e9; planAffiche = null; graphiques.definirPlan(null);
+    serie.vider(); serie.ajouter(echantillon(dernierInst), true); graphiques.marquerSale();
+    majLecture(true);
+  }
+  selSuivi.addEventListener('change', () => suivre(selSuivi.value));
+  cvScene.addEventListener('click', (ev) => {
+    const cam = derniereInfo?.camera;
+    if (!cam) return;
+    const b = cvScene.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
+    let meilleur: string | null = null, d2 = (Math.max(14, 1.5 * cam.zoom_px_m)) ** 2;
+    for (const e of ecrans) { const p = versEcran(cam, e.x_m, e.y_m); const d = (p.x_px - x) ** 2 + (p.y_px - y) ** 2; if (d < d2) { d2 = d; meilleur = e.id; } }
+    if (meilleur) suivre(meilleur);
+  });
+  const basculerGrand = (): void => {
+    const grand = racine.classList.toggle('banc-grand');
+    bGrand.textContent = grand ? 'Vue normale' : 'Grande vue';
+    graphiques.marquerSale();
+  };
+  bGrand.addEventListener('click', basculerGrand);
   const basculerPause = (): void => { if (arrive) return; enPause = !enPause; dernierT = null; bPause.textContent = enPause ? 'Reprendre' : 'Pause'; };
   bPause.addEventListener('click', basculerPause);
   addEventListener('keydown', (e) => {
@@ -259,6 +304,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const c = e.target as HTMLElement;
     if (c.tagName === 'INPUT' || c.tagName === 'SELECT' || c.tagName === 'TEXTAREA') return;
     if (e.key === ' ' && c.tagName !== 'BUTTON') { e.preventDefault(); basculerPause(); }
+    if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) basculerGrand();
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rendu?.rafraichirPalette());
 
@@ -284,7 +330,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       const i = instantane();
       dernierInst = i;
       // Garde : une valeur non finie ne doit jamais atteindre le dessin (une position infinie ou indéfinie peut faire boucler le rendu).
-      const c0 = i.coureurs[0];
+      const c0 = suivant(i);
       if (!c0 || !i.coureurs.every((c) => Number.isFinite(c.s_m + c.vitesse_m_s + c.d_m))) { echecSimulation(i); return; }
       if (c0.s_m - dernierS_chemin >= PAS_CHEMIN_M || c0.s_m < dernierS_chemin) {
         const q = sim.etape.versMonde(c0.s_m, c0.d_m);
@@ -345,7 +391,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   }
 
   function autreLisible(i: Instantane, croyances: unknown): string {
-    const autre = i.coureurs[1], moi = i.coureurs[0];
+    const moi = suivant(i), autre = i.coureurs.find((x) => x !== moi);
     if (!autre || !moi) return 'aucun (essai en solitaire)';
     const vrai = autre.arrivee_s !== null ? 'arrivé' : `vrai : ${ecartLisible(autre.s_m - moi.s_m)}`;
     const c = croyances as { etage?: string; autres?: readonly { id: string; ecartDevant_m: number; ecartLateral_m: number; vitesse_m_s: number }[] } | undefined;
@@ -361,7 +407,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const maintenant = performance.now();
     if (!force && maintenant - derniereLecture < 100) return;
     derniereLecture = maintenant;
-    const c = i.coureurs[0];
+    const c = suivant(i);
     if (!c) return;
     const lieu = sim.etape.lire(Math.min(c.s_m, sim.etape.longueur_m));
     const poser = (nom: string, texte: string): void => { const dd = valeurs.get(nom); if (dd && dd.textContent !== texte) dd.textContent = texte; };
@@ -375,7 +421,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     poser('Explosion', pourcent(c.explosion_ratio));
     poser('Fond', pourcent(c.fond_ratio));
     poser('Travail', `${Math.round(c.travail_j / 1000).toLocaleString('fr-FR')} kJ`);
-    const t = sim.journal.derniere(COUREUR);
+    const t = sim.journal.derniere(c.id);
     if (t?.vouloir.produit.etage === 'volontes') {
       const m = t.vouloir.produit.manoeuvre;
       poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais', 'ligne_rejoindre'].includes(r.code))?.explication) ?? '–');
@@ -422,11 +468,12 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const sP = sPrecedents[k] ?? c.s_m, dP = dPrecedents[k] ?? c.d_m;
     const sA = positionAffichee(sP, c.s_m, accumule_s, dernierInst.pas_s, fige);
     const dA = positionAffichee(dP, c.d_m, accumule_s, dernierInst.pas_s, fige);
-    if (k === 0) sAffichee = sA;
+    if (c.id === suiviId || (k === 0 && !dernierInst.coureurs.some((x) => x.id === suiviId))) sAffichee = sA;
     placesAffichees.push({ s_m: sA, d_m: dA, abri_ratio: c.abri_ratio });
     const sLu = Math.min(Math.max(0, sA), sim.etape.longueur_m);
     const lieu = sim.etape.lire(sLu);
     const q = sim.etape.versMonde(sLu, dA);
+    ecrans.push({ id: c.id, x_m: q.x_m, y_m: q.y_m });
     const posture = postureDe({ ...c, pente_ratio: lieu.pente_ratio }, posturesAffichees[k]);
     posturesAffichees[k] = posture;
     if (reglages.multiplicateur <= MULTIPLICATEUR_MAX_PEDALAGE && !fige) phasesAffichees[k] = phaseJambes(sA);
@@ -442,12 +489,14 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   function dessinerScene(): void {
     if (!rendu || !dernierInst || !sim) return;
     const coureurs: CoureurADessiner[] = [];
-    placesAffichees = [];
+    placesAffichees = []; ecrans = [];
     // les autres d'abord, le coureur suivi par-dessus
-    for (let k = dernierInst.coureurs.length - 1; k >= 0; k--) { const d = coureurAffiche(k); if (d) coureurs.push(d); }
+    const ks = indexSuivi(dernierInst);
+    for (let k = dernierInst.coureurs.length - 1; k >= 0; k--) { if (k === ks) continue; const d = coureurAffiche(k); if (d) coureurs.push(d); }
+    const dSuivi = coureurAffiche(ks); if (dSuivi) coureurs.push(dSuivi);
     const c = coureurs[coureurs.length - 1] ?? null;
     dernierDessine = c;
-    postureAffichee = posturesAffichees[0];
+    postureAffichee = posturesAffichees[ks];
     if (c && figurants > 1) {
       const etape = sim.etape;
       for (let k = 1; k < figurants; k++) {
