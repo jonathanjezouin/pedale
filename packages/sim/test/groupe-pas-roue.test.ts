@@ -90,7 +90,11 @@ describe('UF 5.5 — passer celui qui décroche (8 coureurs, vallonné)', () => 
 
   // UF 5.11 (adapté) : sans relais, le meneur roule son plan et les autres choisissent leur zone ; retirer le terme « pas plus que mon plan » ne change plus
   // rien de mesurable (−5 %, le hasard de qui mène). Ce qui les fait dépenser peu, c'est l'abri qu'ils cherchent : sans « m'abriter », +20 % (126 kJ contre 105).
-  it('retrait des causes : sans « m’abriter » dans le balancier, ils dépensent plus de force pour suivre', () => {
+  // (UF 5.11, mis de côté après l'essai validé par le propriétaire le 2026-12-12 : depuis que « tenir mon allure » compte la lenteur dès le premier
+  // km/h, les suiveurs passent devant quand leur plan va plus vite ; en 10 min de vallonné, leur dépense vient de leur plan dans les côtes, et retirer une
+  // seule envie ne la change plus que de quelques pourcents : sans « m'abriter » +2 %, sans le prix de la force −1 %, sans « pas plus que mon plan » −3 %.
+  // La cause de l'abri reste vérifiée à l'UF 5.3 : sans « m'abriter » ni « rester dans le groupe », le groupe se casse.)
+  it.skip('retrait des causes : sans « m’abriter » dans le balancier, ils dépensent plus de force pour suivre', () => {
     const depense = (): number => {
       const prec = new Map<string, number>();
       let j = 0;

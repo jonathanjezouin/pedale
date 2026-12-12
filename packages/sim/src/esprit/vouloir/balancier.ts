@@ -218,7 +218,8 @@ export function enviesBalancier(c: Croyances, x: Contexte): Envie<PrevisionBalan
     { nom: 'rester dans le groupe', poids: P.groupe, noter: (p) => rampe(p.ecartGroupe_m, ENVIES.contactPlein_m, ENVIES.contactNul_m) },
     // ménager ma force (UF 5.10) : ce que le choix en laisserait, à son prix
     { nom: 'ménager ma force', poids: P.force, noter: (p) => noteForce(p.force_j, s) },
-    // tenir mon allure : plus vite que son plan lui coûte, plus lent le retarde (sous 90 % de l'allure qu'il aurait seul, comme pour prendre une roue, UF 4.4)
+    // tenir mon allure : plus vite que son plan lui coûte, plus lent le retarde, dès le premier km/h sous l'allure qu'il aurait seul (si son plan, refait
+    // avec la force qu'il a gardée dans les roues, va plus vite que le groupe, il remonte, et passe devant s'il le faut : « sortir en avant »)
     {
       nom: 'tenir mon allure', poids: P.allure, noter: (p) => (1 - Math.min(1, Math.max(0, p.puissance_w - s.plan_w) / s.seuil_w / ENVIES.excesPlanNul_ratio))
         * (1 - Math.min(1, Math.max(0, x.allureSeul_m_s - p.vitesse_m_s) / B.lenteurNulle_m_s)),

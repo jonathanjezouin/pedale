@@ -90,11 +90,14 @@ describe('UF 5.9 — la carte de chaleur', () => {
   });
 });
 
-/** Le meneur d'une file, piloté : il alterne 20 s à 380 W et 20 s à 180 W (il accélère et ralentit sans cesse). */
+/**
+ * Le meneur d'une file, piloté : il alterne 20 s à 380 W et 20 s à 240 W (il accélère et ralentit sans cesse). (UF 5.11, adapté : à 180 W, le groupe
+ * roulait trop lentement pour le plan des suiveurs, qui le passaient dès 160 s ; à 240 W, il mène toute la mesure.)
+ */
 const meneurIrregulier: Pilote = (entree) => {
   const t = entree.percu.instant_s;
   const commandes: Commandes = {
-    etage: 'commandes', instant_s: t, puissanceVisee_w: Math.floor(t / 20) % 2 === 0 ? 380 : 180, positionLateraleVisee_m: 0, freinage_ratio: 0,
+    etage: 'commandes', instant_s: t, puissanceVisee_w: Math.floor(t / 20) % 2 === 0 ? 380 : 240, positionLateraleVisee_m: 0, freinage_ratio: 0,
   };
   return commandes;
 };
@@ -108,7 +111,7 @@ describe('UF 5.9 — les à-coups dans une file qui accordéonne (8 coureurs, 7 
     const dep = { ...DEPENDANCES, pilotes: new Map([[meneur, meneurIrregulier]]) };
     const somme = new Map<string, number>(), rang = new Map<string, number>();
     let n = 0;
-    // (à 180 W, le meneur piloté se fait passer vers 450 s : on s'arrête avant, il mène tout du long)
+    // (le meneur piloté mène tout du long de la mesure)
     while (partie.monde.instant_s < 420) {
       partie = pas(partie, dep).partie;
       if (partie.monde.instant_s < 120) continue;
