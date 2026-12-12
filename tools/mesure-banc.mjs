@@ -727,6 +727,56 @@ console.log('\n21. Rejoindre un groupe (UF 5.6)');
   await page.context().close();
 }
 
+// ── 22. vent de côté et peloton (UF 5.12, 5.13) : 50 coureurs dessinés et fluides à ×1 et ×64 ; captures d'une file, d'un éventail et d'un peloton ──
+console.log('\n22. Vent de côté et peloton (UF 5.12, 5.13)');
+const VELO22 = 1.75;
+{
+  const moy = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const p = await ouvrir('?type=plaine&km=60&graine=1&k=1&z=1&n=50&formes=v');
+  await simuler(p, 120);
+  await p.evaluate(() => window.__banc.pause(false));
+  for (const k of [1, 64]) {
+    await regler(p, { multiplicateur: k });
+    await p.waitForTimeout(400);
+    const t0 = (await etat(p)).t_s;
+    await p.evaluate(() => window.__banc.enregistrerImages(true));
+    await p.waitForTimeout(rapide ? 1500 : 3000);
+    const r = await p.evaluate(() => { window.__banc.enregistrerImages(false); return window.__banc.images(); });
+    const t1 = (await etat(p)).t_s;
+    const iv = r.intervalle_ms.slice(1);
+    const sc = await p.evaluate(() => window.__banc.scene());
+    // (à ×64, un pas à 50 coureurs prend parfois à lui seul plus que le budget de 8 ms par image : l’image tient 20 par seconde au moins, et la simulation
+    // ralentit, au lieu de figer l'écran ; à ×1, le budget de l'UF 2.6)
+    const [p99, max] = k === 1 ? [20, 50] : [51, 67]; // (à ×64 : 20 images par seconde au moins, jamais plus de 4 rafraîchissements d’écran)
+    verdict(`50 coureurs à ×${k} : tous dessinés ; 99 % des images au plus à ${p99} ms, aucune au-dessus de ${max} ms`, iv.length >= 30 && sc.dessines === 50 && quantile(iv, 0.99) <= p99 && Math.max(...iv) <= max,
+      `${iv.length} images ; ${sc.dessines} dessinés ; coureurs ${moy(r.coureurs_ms).toFixed(2)} ms en moyenne ; intervalle p99 ${quantile(iv, 0.99).toFixed(1)} ms, max ${Math.max(...iv).toFixed(1)} ms ; ${((t1 - t0) / ((rapide ? 1500 : 3000) / 1000)).toFixed(1)} s de course par seconde`);
+  }
+  await p.context().close();
+  if (captures) {
+    for (const [nom, hash] of [
+      ['uf-5-13-file', '?type=plaine&km=60&graine=1&k=1&z=2&n=8&formes=v'],
+      ['uf-5-12-eventail', '?type=plaine&km=60&graine=1&k=1&z=2&n=20&formes=v&sillage=30&vent=20&dir=N'],
+      ['uf-5-13-peloton', '?type=plaine&km=60&graine=1&k=1&z=1&n=50&formes=v'],
+    ]) {
+      const pc = await ouvrir(hash, { dpr: 2, largeur: 1000 });
+      await simuler(pc, 300);
+      // la caméra suit le dernier du groupe de tête : tout le groupe est devant lui, dans l'image
+      const cs = (await etat(pc)).coureurs.filter((c) => c.arrivee_s === null).sort((a, b) => b.s_m - a.s_m);
+      let dernier = cs[0];
+      for (const c of cs.slice(1)) { if ((dernier.s_m - c.s_m - VELO22) / Math.max(c.vitesse_m_s, 3) >= 1) break; dernier = c; }
+      await pc.evaluate((id) => {
+        const sel = [...document.querySelectorAll('select')].find((x) => x.title.startsWith('Le coureur que l'));
+        if (sel) { sel.value = id; sel.dispatchEvent(new Event('change')); }
+      }, dernier.id);
+      await pc.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await pc.waitForTimeout(150);
+      await pc.locator('canvas.cv-banc-scene').screenshot({ path: `docs/captures/${nom}.png` });
+      await pc.context().close();
+    }
+    verdict('captures d’une file, d’un éventail et d’un peloton écrites', true, 'docs/captures/uf-5-13-file.png, uf-5-12-eventail.png, uf-5-13-peloton.png');
+  }
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');

@@ -132,9 +132,9 @@ describe('banc d’essai : réglages de l’essai', () => {
   });
 
   it('UF 5.1 : 4, 8 ou 20 coureurs partent en paquet, formes identiques ou variées (tirées de la graine) ; aller-retour par l’adresse', () => {
-    expect(NOMBRES_COUREURS).toEqual([1, 2, 4, 8, 20]);
+    expect(NOMBRES_COUREURS).toEqual([1, 2, 4, 8, 20, 50]); // (UF 5.13 : 50, le peloton)
     expect(REGLAGES_DEFAUT.formes).toBe('identiques');
-    for (const n of [4, 8, 20]) for (const formes of FORMES) {
+    for (const n of [4, 8, 20, 50]) for (const formes of FORMES) {
       const r = normaliser({ coureurs: n, formes, graine: 7 });
       expect(lireReglages(ecrireReglages(r))).toEqual(r);
       expect(ecrireReglages(r)).not.toMatch(/[?&](ecart|forme)=/);

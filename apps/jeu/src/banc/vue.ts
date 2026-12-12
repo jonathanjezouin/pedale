@@ -341,8 +341,9 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const longueur = sim.etape.longueur_m;
     const debut_ms = performance.now();
     for (let k = 0; k < n; k++) {
-      // Budget de temps : on regarde l'horloge tous les 16 pas ; si on l'a dépassé, on s'arrête là et le temps simulé restant est abandonné.
-      if (k % 16 === 15 && performance.now() - debut_ms > budget_ms) { budgetAtteint = true; accumule_s = 0; break; }
+      // Budget de temps : on regarde l'horloge à chaque pas (UF 5.13 : à 50 coureurs, un pas peut prendre une dizaine de ms ; avant, tous les 16 pas) ;
+      // si on l'a dépassé, on s'arrête là et le temps simulé restant est abandonné.
+      if (k > 0 && performance.now() - debut_ms > budget_ms) { budgetAtteint = true; accumule_s = 0; break; }
       if (dernierInst) { sPrecedents = dernierInst.coureurs.map((c) => c.s_m); dPrecedents = dernierInst.coureurs.map((c) => c.d_m); }
       sim.avancer(1);
       pasDerniereImage++;

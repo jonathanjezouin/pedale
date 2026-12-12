@@ -49,11 +49,14 @@ export function deriveCrue(travers_m_s: number, enAvant_m_s: number): number {
 export function abriEstime(
   autres: readonly CoureurVisible[], derive_ratio = 0,
 ): { readonly abri_ratio: number; readonly roue: CoureurVisible | null; readonly ecartRoues_m: number } {
-  const sillages = autres
-    .filter((c) => c.ecartDevant_m > 0)
+  // (seuls comptent ceux dont le sillage peut l'atteindre, et pour leur mur, leurs voisins : le même résultat, sans parcourir tout le peloton)
+  const haut = ABRI.longueurVelo_m + ABRI.portee_m;
+  const voisins = autres.filter((c) => c.ecartDevant_m > -ABRI.mur.decalageNul_m && c.ecartDevant_m < haut + ABRI.mur.decalageNul_m);
+  const sillages = voisins
+    .filter((c) => c.ecartDevant_m > 0 && c.ecartDevant_m <= haut)
     .map((c) => ({
       c, x: c.ecartDevant_m - ABRI.longueurVelo_m,
-      r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, decalageCru(c, autres, -c.ecartLateral_m - derive_ratio * c.ecartDevant_m)),
+      r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, decalageCru(c, voisins, -c.ecartLateral_m - derive_ratio * c.ecartDevant_m)),
     }))
     .filter((v) => v.r > 0)
     .sort((a, b) => b.r - a.r);
@@ -81,11 +84,17 @@ export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number
  * L'abri qu'il croit qu'il trouverait en plusieurs endroits (UF 5.9, la carte de chaleur) : le même calcul que `abriEn`, point par point, mais le mur
  * de chaque coureur (ce que ses voisins de gauche et de droite élargissent son sillage) ne dépend que du côté : il n'est calculé qu'une fois.
  */
-export function abrisEn(autres: readonly Vu[], points: readonly { readonly devant_m: number; readonly gauche_m: number }[], derive_ratio = 0): number[] {
+export function abrisEn(tous: readonly Vu[], points: readonly { readonly devant_m: number; readonly gauche_m: number }[], derive_ratio = 0): number[] {
   const M = ABRI.mur;
+  // (seuls comptent ceux dont le sillage peut atteindre un des points, et pour leur mur, leurs voisins : le même résultat, sans parcourir tout le peloton)
+  let dMin = Infinity, dMax = -Infinity;
+  for (const p of points) { dMin = Math.min(dMin, p.devant_m); dMax = Math.max(dMax, p.devant_m); }
+  const bas = dMin + ABRI.longueurVelo_m - ABRI.chevauchement.nul_m, haut = dMax + ABRI.longueurVelo_m + ABRI.portee_m;
+  const autres = tous.filter((c) => c.ecartDevant_m > bas && c.ecartDevant_m <= haut);
+  const voisins = tous.filter((c) => c.ecartDevant_m > bas - M.decalageNul_m && c.ecartDevant_m < haut + M.decalageNul_m);
   const ext = autres.map((c) => {
     let g = 0, d = 0;
-    for (const k of autres) {
+    for (const k of voisins) {
       if (k === c) continue;
       const dd = k.ecartLateral_m - c.ecartLateral_m;
       if (dd === 0) continue;

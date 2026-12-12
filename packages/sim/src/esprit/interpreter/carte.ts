@@ -48,11 +48,15 @@ export function carteDeChaleur(
     for (const gauche_m of lateraux) if (gauche_m === 0 || Math.abs(soi_m + gauche_m) <= utile_m) lieux.push({ devant_m, gauche_m });
   }
   const abris = abrisEn(autres, lieux, derive_ratio);
+  // (son avance ne dépend que de la hauteur ; être libre, que des coureurs tout près : le même résultat, sans parcourir tout le peloton à chaque point)
+  const avances = new Map<number, number>(CARTE.devant_m.map((d) => [d, avanceEn(membres, d)]));
+  const L = Math.max(...CARTE.devant_m.map(Math.abs)) + CARTE.libreDevant_m;
+  const pres = autres.filter((a) => Math.abs(a.ecartDevant_m) < L);
   return lieux.map(({ devant_m, gauche_m }, k) => ({
     devant_m, gauche_m,
     abri_ratio: abris[k] as number,
-    avance_ratio: avanceEn(membres, devant_m),
-    libre: (devant_m === 0 && gauche_m === 0) || libreEn(autres, devant_m, gauche_m),
+    avance_ratio: avances.get(devant_m) as number,
+    libre: (devant_m === 0 && gauche_m === 0) || libreEn(pres, devant_m, gauche_m),
   }));
 }
 

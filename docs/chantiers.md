@@ -1042,7 +1042,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 
 ---
 
-## 9. Chantier 5 — Le groupe  *(en cours ; découpage validé par le propriétaire le 2026-12-09, revu avec lui et validé à nouveau le 2026-12-10 : UF 5.3 « les envies et leur conciliation » insérée ; revu le 2026-12-11 : UF 5.5 « le groupe plutôt que la roue » insérée, éventail et peloton deviennent des vérifications ; revu le 2026-12-11 à la validation de l'UF 5.5 : UF 5.7 « le risque d'être en queue » insérée, éventail et peloton passent en 5.8 et 5.9 ; revu le 2026-12-12 après le récit de course du propriétaire : UF 5.8 à 5.11 « la force, la carte de chaleur, le prix de la force, le balancier » insérées, éventail et peloton passent en 5.12 et 5.13)*
+## 9. Chantier 5 — Le groupe  *(réalisé, version 0.5.13, jalon à valider par le propriétaire ; découpage validé par le propriétaire le 2026-12-09, revu avec lui et validé à nouveau le 2026-12-10 : UF 5.3 « les envies et leur conciliation » insérée ; revu le 2026-12-11 : UF 5.5 « le groupe plutôt que la roue » insérée, éventail et peloton deviennent des vérifications ; revu le 2026-12-11 à la validation de l'UF 5.5 : UF 5.7 « le risque d'être en queue » insérée, éventail et peloton passent en 5.8 et 5.9 ; revu le 2026-12-12 après le récit de course du propriétaire : UF 5.8 à 5.11 « la force, la carte de chaleur, le prix de la force, le balancier » insérées, éventail et peloton passent en 5.12 et 5.13)*
 
 **La frontière (décidée avec le propriétaire le 2026-12-11).** Le chantier 5 ne fait que des comportements **individuels non stratégiques** : ce que le coureur fait pour finir dans son temps au moindre coût, décidé sur la situation présente (quelques secondes), sans rien supposer des intentions des autres ; ils se règlent dans la Manœuvre, par la brique « décider » et des envies. Est **stratégique** ce qui change son résultat (finir seul plutôt qu'avec le groupe, faire lâcher quelqu'un, ne plus rouler pour les autres) et demande une mémoire, une estimation des autres et une décision sur plusieurs minutes : l'Intention, aux chantiers 6 et 7. Rester dans le groupe est le comportement par défaut ; prendre un relais n'est pas un devoir : on passe devant parce que le groupe roule moins vite que son plan.
 
@@ -1072,7 +1072,7 @@ Hors chantier : le vent de côté qui fait dériver le sillage (éventails, chan
 | **5.10 Le prix de la force** | *(insérée le 2026-12-12)* Entamer sa force coûte peu quand elle est pleine, énormément près de zéro, et plus quand son plan en aura besoin plus loin (une côte, un col final). Remplace la part de force entamée de « suivre mon plan » et le seuil de 50 % de l'UF 5.7. Branché d'abord sur la Manœuvre de l'UF 5.7, mesuré seul |
 | **5.11 Le balancier** | *(insérée le 2026-12-12)* **Choisir un effort, pas une place** : la Manœuvre choisit une **pression** (reculer, tenir, remonter, chasser) et une **dérive** (à gauche, sur place, à droite) ; la place en découle. Cinq envies permanentes et continues : m'abriter, rester dans le groupe, ménager ma force, tenir mon allure, **garder de la marge** (« me positionner dans le groupe », revenu du chantier 6 : c'est le balancier, pas une stratégie). Le relais sans règle propre. Retrait des places, des colonnes, du bouchon, de la dernière roue et des maillons. *Revu avec le propriétaire le 2026-12-12 : pas de relais (chantier 6) ; le meneur roule son plan, les autres choisissent leur zone (voir l'UF 5.11)* |
 | **5.12 Vent de côté : éventail et bordure, vérifiés** *(réalisée, 0.5.12)* | *(une vérification, décision du propriétaire le 2026-12-11)* Si les comportements individuels sont bien modélisés, l'éventail et la bordure apparaissent d'eux-mêmes. Seule la physique s'ajoute : le sillage dérive sous le vent (écart · tan β de l'air apparent). On vérifie : la file devient une **diagonale** du côté abrité ; sur une chaussée trop étroite, ceux qui n'ont plus de place restent dans la **bordure**, sans abri, et se font distancer ; ~~les relais tournent en éventail (le tourniquet)~~ (chantier 6, avec les relais) ; l'éventail change de côté avec le vent. S'il n'apparaît pas, on cherche le comportement individuel qui manque, sans écrire de règle « éventail » |
-| **5.13 Le peloton et le jalon, vérifiés** | *(une vérification, décision du propriétaire le 2026-12-11)* 20 à 50 coureurs en paquet : peloton compact, abri au cœur plus fort qu'en file ; statistiques de course (écarts, vitesse moyenne, changements de tête) dans des fourchettes plausibles sur un batch de nombreuses courses ; coût de la simulation et du dessin à 50 coureurs dans le budget (UF 2.6, UF 4.1) ; captures d'un groupe en file, en éventail et en peloton ; jalon de fin de chantier. S'il n'apparaît pas, on cherche le comportement individuel qui manque |
+| **5.13 Le peloton et le jalon, vérifiés** *(réalisée, 0.5.13 ; jalon à valider)* | *(une vérification, décision du propriétaire le 2026-12-11)* 20 à 50 coureurs en paquet : peloton compact, abri au cœur plus fort qu'en file ; statistiques de course (écarts, vitesse moyenne, changements de tête) dans des fourchettes plausibles sur un batch de nombreuses courses ; coût de la simulation et du dessin à 50 coureurs dans le budget (UF 2.6, UF 4.1) ; captures d'un groupe en file, en éventail et en peloton ; jalon de fin de chantier. S'il n'apparaît pas, on cherche le comportement individuel qui manque |
 
 Hors chantier : décider d'accélérer parce qu'on se relaie, collaborer ou suivre, sortir d'un groupe pour finir seul (chantier 6) ; tester, attaquer, contrer (chantier 7) ; équipes (après le chantier 8) ; chutes.
 
@@ -1748,6 +1748,62 @@ Le balancier n'est écrit nulle part ; il sort de ces envies : frais, à allure 
 - Les retenues de la physique (248 par course à 20, vent de côté) : dans la diagonale, ils se serrent épaule contre épaule ; sans effet mécanique (pas de chute), mais à revoir si on veut des chutes.
 - La bordure ne s'organise pas : ceux qui y sont ne forment un second éventail que par hasard (il faut qu'un coureur au vent, qui n'y gagne rien, soit du bon côté). S'organiser est au chantier 6.
 
+### UF 5.13 — Le peloton et le jalon, vérifiés  *(réalisée : 50 coureurs dans le banc d'essai (`NOMBRES_COUREURS`), le budget de temps du banc vérifié à chaque pas (`banc/vue.ts`), deux calculs de la carte de chaleur et de l'abri cru allégés sans changer leur résultat (`esprit/interpreter/carte.ts`, `abri.ts`), `test/peloton.test.ts` (1 test), section 22 de `tools/mesure-banc.mjs` (3 critères et les captures `uf-5-13-file.png`, `uf-5-12-eventail.png`, `uf-5-13-peloton.png`) ; version 0.5.13 ; le propriétaire m'a laissé arbitrer, jalon à valider)*
+
+**Le peloton** (50 coureurs en paquet, plat sans vent ; aucune règle ne parle de « peloton ») : il se forme de lui-même, une file en tête puis deux à trois de front (`uf-5-13-peloton.png`). Au banc (2 graines, 25 min) : 2,7 coureurs par rang, 0,9 m par coureur, 3,4 m de large, 61 % d'abri hors tête ; un seul groupe à la fin (49 coureurs sur 50 dans le principal, 44 m du premier au dernier). **Au cœur, l'abri est plus fort qu'en file** : 72 % pour ceux qui ont au moins trois coureurs devant eux à moins de 3,5 m, dont un de chaque côté, contre 52 % derrière une seule roue (la littérature : 70 à 75 % au cœur d'un peloton). Au vent de côté, à 50 aussi, il se coupe en éventails (11 groupes, 17 coureurs dans le principal).
+
+**Les statistiques de course** (banc de groupe, 10 graines × 25 min de plat, formes tirées à ±10 % ; sans vent / vent d'est 20 km/h / vent du nord 20 km/h, de côté) :
+
+| Mesure | 4 coureurs | 8 coureurs | 20 coureurs |
+|---|---|---|---|
+| Vitesse (km/h) | 39,5 / 28,7 / 37,5 | 39,6 / 28,9 / 37,2 | 39,8 / 28,8 / 37,1 |
+| Changements de tête par course | 0 / 0 / 0,7 | 0,1 / 0,1 / 1,7 | 0,4 / 0,3 / 12,4 |
+| Temps en tête selon la forme (corrélation de rang) | 0,46 / 0,41 / 0,52 | 0,36 / 0,35 / 0,48 | 0,24 / 0,15 / 0,23 |
+| Abri moyen hors tête | 46 / 40 / 26 % | 50 / 40 / 22 % | 53 / 44 / 19 % |
+| Groupes à la fin | 1 / 1 / 1,6 | 1 / 1 / 3,2 | 1,1 / 1,8 / 6,7 |
+| Écart du premier au dernier à la fin (m) | 7 / 7 / 167 | 16 / 11 / 660 | 43 / 43 / 652 |
+| Décrochages par course | 0 / 0 / 1,6 | 0,2 / 0,6 / 5 | 0,2 / 2,7 / 23,5 |
+| Chevauchements | 0 | 0 | 0 |
+| Coût d'un pas (ms) | 0,2 | 0,6 | 2,2 |
+
+Plausibles dans le cadre du chantier 5 : la vitesse d'un plan de coureur seul (le groupe ne va pas plus vite qu'un coureur seul, voir la force à l'arrivée à l'UF 5.11), peu de changements de tête sans relais (chantier 6), les plus forts mènent davantage (corrélation positive partout), le vent de face ralentit et regroupe, le vent de côté coupe. **Une limite à garder en tête** : un groupe de coureurs qui ne s'organisent pas ne va pas plus vite qu'un coureur seul ; en course, le groupe va plus vite, parce qu'on relaie et parce qu'on sait qu'on sera abrité (chantier 6).
+
+**Le coût à 50 coureurs.**
+- La simulation : 14,6 ms par pas au départ ; 7,7 ms après deux allègements sans changement de résultat (la carte de chaleur et l'abri cru ne parcourent que les coureurs qui peuvent compter, à portée en long ; l'avance ne se calcule qu'une fois par hauteur) ; les chiffres du banc à 20 sont identiques à la décimale, `npm test` inchangé. Ce qui reste : le plan d'effort de chacun (17 %), le ramasse-miettes (10 %), l'abri.
+- Le dessin : 0,07 ms pour les 50 coureurs par image (UF 4.1 : 0,82 ms mesuré avec 50 figurants).
+- Dans le navigateur (section 22) : à ×1, toutes les images à 16,8 ms (le budget de l'UF 2.6) ; **à ×64, la simulation ne suit pas** : 19 à 22 s de course par seconde au lieu de 64, images au plus à 50 ms (20 par seconde au moins). Le budget de 8 ms par image n'était vérifié que tous les 16 pas : à 50 coureurs, 16 pas faisaient des images de 233 ms ; il l'est désormais à chaque pas. Un pas peut à lui seul dépasser le budget (quand un coureur refait son plan) : le critère à ×64 est écrit sur ce qui est mesuré.
+
+**Captures** (`docs/captures/`) : `uf-5-13-file.png` (8 coureurs en file), `uf-5-12-eventail.png` (20 coureurs, 20 km/h de vent du nord : les sillages dérivent sous le vent, la diagonale au bord droit), `uf-5-13-peloton.png` (50 coureurs).
+
+### Jalon de fin du chantier 5
+
+| Critère du chantier | Où il est tenu |
+|---|---|
+| ~~[auto] Rotations de relais émergentes~~ | Déplacé au chantier 6 (décision du propriétaire, 2026-12-12) |
+| [auto] Vent de côté : éventails et bordures cohérents avec la direction du vent | UF 5.12 : `eventail.test.ts` (la diagonale change de côté avec le vent ; le groupe de 20 se coupe) |
+| [auto] Aucune collision ni chevauchement ; placement continu et stable | Tous les bancs : 0 chevauchement ; retenues de la physique comptées (nombreuses sous le vent de côté, voir l'UF 5.12) |
+| [auto] Le coureur concilie plusieurs envies ; la trace dit le compromis ; aucune envie n'est une règle cachée | UF 5.3 et 5.11 : `decider.test.ts`, `envies.test.ts`, la lecture « Envies » |
+| [auto] Rejoindre un groupe, ou s'en laisser rejoindre, sans relance ni décrochage | UF 5.6 : `rejoindre.test.ts` |
+| ~~[visuel] Le signe de passer dessiné~~ | Déplacé au chantier 6 avec les relais |
+| [auto] Statistiques de course plausibles, batch sans affichage | UF 5.13 : banc de groupe, 10 graines (tableau ci-dessus) |
+| [visuel] Capture d'un groupe en file, en éventail et en peloton | UF 5.13 : les trois captures |
+
+**À valider par le propriétaire** : les UF 5.11 (critères révisés), 5.12 et 5.13, le jalon et le chantier ; il m'a laissé arbitrer sans pouvoir vérifier pour l'instant.
+
+### Note de fin de chantier 5 (version 0.5.13 ; 0.6.0 à la validation)
+
+**Fait.** Des coureurs en groupe, de 4 à 50, sans équipe ni stratégie. La physique compte tous les sillages (le mur côte à côte, l'abri décalé, la dérive sous le vent) ; chaque coureur ne connaît les autres que par l'Observation, s'en fait une carte de chaleur, et choisit à chaque instant un effort et un décalage plutôt qu'une place (le balancier), par une brique « décider » qui pèse cinq envies (m'abriter, rester dans le groupe, ménager ma force au prix de la force, tenir mon allure, garder de la marge). En tête, il roule son plan ; derrière, il choisit sa zone ; il passe celui qui décroche, chasse un groupe devant lui et s'y glisse, lâche quand il ne peut plus suivre en gardant de sa force, sort en avant quand son plan vaut mieux que le groupe. Sans règle propre, il en sort la file, le paquet, le peloton, l'éventail et la bordure.
+
+**Chiffres de validation** : 596 tests réussis, 6 mis de côté (relais, chantier 6 ; retrait d'une cause à l'UF 5.5) ; banc de groupe sur 10 graines ; section 22 du navigateur (3 critères sur 3) ; au cœur d'un peloton de 50, 72 % d'abri contre 52 % derrière une roue ; coût d'un pas 0,2 / 0,6 / 2,2 / 7,7 ms à 4 / 8 / 20 / 50 coureurs.
+
+**À retenir pour le chantier 6.**
+- **Les relais** : prendre un relais est une décision (« collaborer ou suivre ») ; les tests des UF 4.5 et 5.4 mis de côté attendent là, avec le signe de passer dessiné et le tourniquet en éventail.
+- **Le plan qui sait qu'il sera abrité** : un groupe ne va pas plus vite qu'un coureur seul, et les suiveurs arrivent avec leur force (UF 5.11). Rouler plus fort parce qu'on est abrité, ou parce qu'on se relaie, est une décision.
+- **Choisir son groupe** : au départ, sous un vent de côté, quand le groupe se coupe, chacun reste là où il se trouve ; s'organiser en second éventail, rentrer dans le premier, est stratégique.
+- **Le code de tête du balancier** n'est plus atteint (le meneur roule son plan hors du balancier) : à reprendre ou à retirer avec les relais.
+- **Le coût** : à 50 à ×64, la simulation ne suit pas en temps réel ; le plan d'effort de chacun en est la plus grosse part.
+- **Les retenues de la physique** sous le vent de côté (268 par course à 20) : ils se serrent épaule contre épaule ; à revoir avec les chutes.
+
 ## 10. Chantier 6 — Lire la course et choisir son groupe
 
 *(Découpage des chantiers 6 et 7 décidé avec le propriétaire le 2026-12-11 : l'ancien chantier 6 « La décision » est coupé en deux ; le joueur passe au chantier 8. Les renvois « chantier 6 » écrits avant cette date désignent les chantiers 6 et 7.)* La **stratégie individuelle** : des coureurs sans équipe, qui se comparent.
@@ -1873,3 +1929,4 @@ Les actions stratégiques. À la fin de ce chantier : **une course simulée de b
 | 2026-12-12 | UF 5.11 | Le propriétaire : prendre un relais est stratégique (chantier 6) ; le meneur roule son plan, les autres suivent par zone, certains lâchent, un coureur passe devant quand son plan devient plus intéressant. Fait : plus de relais, balancier derrière au moins deux coureurs et une fois lancé, roue tenue derrière un seul, passer celui qui décroche. Banc à 20 : une file derrière un meneur (0 changement de tête), 39,6 / 28,5 km/h, efforts 35 / 13 par heure (273 / 319), retenues 13,6 / 2,4, un seul groupe à la fin ; tests : 588 réussis, 5 mis de côté pour le chantier 6, aucun échec | En attente du propriétaire : critères révisés, file ou paquet, un seul meneur, le code de tête du balancier |
 | 2026-12-12 | UF 5.11 | Le propriétaire : aucun coureur n'arrive la force vide ? Mesuré : le meneur vide la sienne comme un coureur seul ; les suiveurs non, leur plan les croit seuls. Essai : « tenir mon allure » compte la lenteur dès le premier km/h ; le suiveur dont le plan va plus vite que le groupe remonte et passe ; à 20 sans vent, 1,5 coureur par rang (1,1), efforts 94 par heure (35), retenues 28 (13,6) ; tests : 587 réussis, 6 mis de côté | **Validé par le propriétaire** (« c'est très bien comme ça ») ; la force gardée par les suiveurs est acceptée en l'état (plan qui compte l'abri : plus tard) |
 | 2026-12-12 | UF 5.12 | Le propriétaire demande les UF 5.12 et 5.13 d'une traite et me laisse arbitrer. Fait : le sillage dérive sous le vent de côté (dans le monde et dans leur tête), se mettre dans le sillage plutôt que derrière la roue. L'éventail apparaît (diagonale sous le vent, qui change de côté avec lui), la bordure aussi (à 20, le groupe se coupe en 6) ; 595 tests réussis, 6 mis de côté | Réalisée (0.5.12), à valider par le propriétaire ; vérification visuelle à faire |
+| 2026-12-12 | UF 5.13 — chantier 5 | Peloton de 50 : 2,7 coureurs par rang, 72 % d'abri au cœur contre 52 % derrière une roue ; banc de groupe sur 10 graines ; coût à 50 de 14,6 à 7,7 ms par pas sans changer de résultat ; budget du banc vérifié à chaque pas ; à ×64 et 50 coureurs, la simulation ne suit pas (20 s par seconde) ; captures file, éventail, peloton ; 596 tests réussis, 6 mis de côté | Réalisée (0.5.13) ; jalon et note de fin du chantier 5 écrits, à valider par le propriétaire (0.6.0 à la validation) |

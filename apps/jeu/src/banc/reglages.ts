@@ -19,7 +19,7 @@ export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
 export const ZOOMS = [0.5, 1, 2, 4, 8] as const;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 /** Deux coureurs (UF 4.2) : écart du second au départ (m, + devant le premier) et sa forme (%, par rapport au coureur de référence). */
-export const NOMBRES_COUREURS = [1, 2, 4, 8, 20] as const;
+export const NOMBRES_COUREURS = [1, 2, 4, 8, 20, 50] as const; // (50 : le peloton, UF 5.13)
 /** À partir de 4 coureurs (UF 5.1) : un départ en paquet ; les formes sont identiques, ou tirées de la graine (±10 %). */
 export const PAQUET_DES_N = 4;
 export const FORMES = ['identiques', 'variees'] as const;
