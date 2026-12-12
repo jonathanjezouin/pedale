@@ -119,4 +119,6 @@ export interface PlaceVue {
   readonly decroche?: { readonly trou_m: number; readonly ouverture_m_s: number };
   /** Une place derrière le groupe, au-delà d'un coureur qui décroche (UF 5.5) : il faut d'abord passer celui-là (absent : rien à passer). */
   readonly passe?: CoureurId;
+  /** Une place le long de la file (UF 5.7) : à côté de ce coureur, qui tient la même roue dans l'axe (absent : une place dans un couloir). */
+  readonly longe?: CoureurId;
 }

@@ -88,7 +88,8 @@ export function prevoir(ch: ChoixManoeuvre, s: Situation, abriIci_ratio: number,
       if (trouLui_m <= ROUE.ecartVise_m) vRoue = Math.min(vRoue, vLui);
     }
     const exces = e - ROUE.ecartVise_m;
-    const abri = exces > 3 ? abriIci_ratio : ch.place.abri_ratio;
+    // loin de la roue, il garde l'abri qu'il a ; mais s'il remonte le long de la file (UF 5.7), il n'a que celui du couloir où il remonte
+    const abri = exces > 3 ? (ch.place.longe ? Math.min(abriIci_ratio, ch.place.abri_ratio) : abriIci_ratio) : ch.place.abri_ratio;
     const vVisee = vRoue + (exces > 0 ? Math.min(ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * exces) : Math.max(-ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * exces));
     const vf = Math.max(v, 1);
     const force_N = puissanceNecessaire(vf, s.pente_ratio, s.ventDeFace_m_s, s.ventDeTravers_m_s, abri) / vf;
@@ -117,6 +118,37 @@ export function ecartAuGroupe(place: PlaceVue, p: Prevision): number {
   return d ? p.ecartRoues_m + ABRI.longueurVelo_m + d.trou_m + d.ouverture_m_s * ENVIES.horizon_s : p.ecartRoues_m;
 }
 
+/**
+ * Les maillons devant une place (UF 5.7) : les coureurs devant elle, dans son groupe (de proche en proche, sans trou d'une seconde ou plus), qui roulent
+ * seuls sur leur ligne (personne à côté d'eux, lui compris s'il était à cette place). `x_m`, `y_m` : la place, par rapport à lui. Celui qui fait signe de
+ * passer glisse le long de la file : il n'en est pas un maillon, et il n'est le voisin de personne.
+ */
+export function maillonsDevant(autres: readonly CroyanceAutre[], x_m: number, y_m: number, vitesse_m_s: number): number {
+  const L = ABRI.longueurVelo_m;
+  const vus = autres.filter((a) => !a.signeDePasser);
+  const voisins = [...vus.map((a) => ({ s: a.ecartDevant_m, d: a.ecartLateral_m })), { s: x_m, d: y_m }];
+  const seul = (a: CroyanceAutre): boolean => !voisins.some((b) => Math.abs(b.s - a.ecartDevant_m) < L
+    && Math.abs(b.d - a.ecartLateral_m) >= PLACE.murMin_m && Math.abs(b.d - a.ecartLateral_m) <= PLACE.murMax_m);
+  const devant = vus.filter((a) => a.ecartDevant_m > x_m + L / 2).sort((a, b) => a.ecartDevant_m - b.ecartDevant_m);
+  const trou_m = ENVIES.risque.trouGroupe_s * Math.max(vitesse_m_s, 3);
+  let n = 0, prec = x_m;
+  for (const a of devant) {
+    if (a.ecartDevant_m - prec - L >= trou_m) break;
+    prec = a.ecartDevant_m;
+    if (seul(a)) n++;
+  }
+  return n;
+}
+
+/**
+ * Le risque d'une place (UF 5.7) : la part de « rester dans le groupe » qu'il lui retire, selon ses maillons, tant qu'il a encore de la force pour remonter
+ * (`explosion_ratio` : ce qu'il croit lui rester de son explosion).
+ */
+export const risqueDe = (maillons_n: number, explosion_ratio: number): number => {
+  const R = ENVIES.risque;
+  return R.part_ratio * (1 - rampe(maillons_n, R.maillonsSansRisque_n, R.maillonsPlein_n)) * (1 - rampe(explosion_ratio, R.forceNulle_ratio, R.forcePleine_ratio));
+};
+
 /** Les trois envies de la Manœuvre (UF 5.3). */
 export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvre>[] {
   const P = ENVIES.poids;
@@ -126,16 +158,31 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
     if (!p) { p = prevoir(ch, s, c.soi.abriEstime_ratio, c.soi.vitesse_m_s); cache.set(ch, p); }
     return p;
   };
+  // ce que lui coûte l'air, à la vitesse du coureur qu'il suivrait, sans abri (UF 5.7)
+  const air_w = (v: number): number => puissanceNecessaire(v, s.pente_ratio, s.ventDeFace_m_s, s.ventDeTravers_m_s, 0)
+    - puissanceNecessaire(v, s.pente_ratio, s.ventDeFace_m_s, s.ventDeTravers_m_s, 1);
+  const risques = new Map<PlaceVue, number>();
+  const risque = (p: PlaceVue): number => {
+    let r = risques.get(p);
+    if (r === undefined) {
+      r = risqueDe(maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s), c.soi.explosionEstimee_ratio);
+      risques.set(p, r);
+    }
+    return r;
+  };
   return [
-    // m'abriter : l'abri de la place, moins ce que coûte d'y aller (UF 5.2), et d'autant moins qu'il resterait loin de la roue (le sillage s'éteint en
-    // quelques mètres : sa longueur dans son idée de l'abri)
+    // m'abriter : ce que la place lui épargne en watts (UF 5.7), rapporté à son seuil : son abri, moins ce que coûte d'y aller (UF 5.2) ; et d'autant moins
+    // qu'il resterait loin de la roue (le sillage s'éteint en quelques mètres : sa longueur dans son idée de l'abri)
     {
-      nom: "m'abriter", poids: P.abri, noter: (ch) => valeurPlace(ch.place, c.soi.decalage_m) / ABRI.plafond_ratio
+      nom: "m'abriter", poids: P.abri, noter: (ch) => valeurPlace(ch.place, c.soi.decalage_m) * air_w(ch.devant.vitesse_m_s) / (ENVIES.abriPlein_ratio * s.seuil_w)
         * Math.exp(-Math.max(0, prevu(ch).ecartMoyen_m - ROUE.ecartVise_m) / ABRI.longueur_m),
     },
     // rester dans le groupe : garder le contact du groupe d'ici l'horizon ; derrière un coureur qui décroche (UF 5.5), c'est le groupe devant lui qui
-    // compte : il en serait d'autant plus loin que le trou s'ouvre
-    { nom: 'rester dans le groupe', poids: P.groupe, noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m) },
+    // compte : il en serait d'autant plus loin que le trou s'ouvre ; et, au fond d'une file, la moindre cassure devant lui l'en décrocherait (UF 5.7)
+    {
+      nom: 'rester dans le groupe', poids: P.groupe,
+      noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m) * (1 - risque(ch.place)),
+    },
     // suivre mon plan : ne pas dépenser plus que prévu, ni entamer son explosion
     {
       nom: 'suivre mon plan', poids: P.plan, noter: (ch) => {
@@ -158,7 +205,7 @@ const virgule = (x: number): string => x.toFixed(2).replace('.', ',');
 function lisible(ch: ChoixManoeuvre, c: Croyances): string {
   const soi_m = c.soi.decalage_m;
   const axe_m = soi_m + ch.devant.ecartLateral_m;
-  const ou = Math.abs(ch.place.decalage_m - axe_m) >= PLACE.memeCouloir_m
+  const ou = ch.place.longe ? `le long de la file, à côté de ${ch.place.longe}` : Math.abs(ch.place.decalage_m - axe_m) >= PLACE.memeCouloir_m
     ? `dans le creux derrière ${ch.devant.id} et son voisin`
     : `derrière ${ch.devant.id}`;
   const effort = ch.pousse_ratio === null ? 'à la puissance de mon plan' : `jusqu'à ${pc(ch.pousse_ratio)} de mon seuil`;
@@ -211,7 +258,14 @@ export interface DecisionManoeuvre {
  */
 export function deciderManoeuvre(c: Croyances, precedente: PlaceChoisie | null, roue: CroyanceAutre, s: Situation): DecisionManoeuvre {
   const L = ABRI.longueurVelo_m;
-  const vues = c.places.filter((p) => !c.autres.some((a) => a.id === p.devant && a.signeDePasser));
+  // les places le long de la file (UF 5.7) : seulement si la sienne est risquée, ou s'il y est déjà (dans son couloir) ; et pas plus loin qu'il n'en a
+  // besoin : à côté de la tête de la file, il n'y a plus de risque, mais plus d'abri non plus (il y serait au vent)
+  const force = c.soi.explosionEstimee_ratio;
+  const risquee = risqueDe(maillonsDevant(c.autres, 0, 0, c.soi.vitesse_m_s), force) > 0;
+  const utileDeRemonter = (p: PlaceVue): boolean =>
+    (risquee || Math.abs(p.decalage_m - c.soi.decalage_m) < PLACE.longeLibre_m)
+    && maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s) > ENVIES.risque.maillonsSansRisque_n;
+  const vues = c.places.filter((p) => !c.autres.some((a) => a.id === p.devant && a.signeDePasser) && (!p.longe || utileDeRemonter(p)));
   const places: PlaceVue[] = vues.length > 0 ? vues : [{
     decalage_m: c.soi.decalage_m + roue.ecartLateral_m, ecartDevant_m: roue.ecartDevant_m - L - ROUE.ecartVise_m, abri_ratio: c.soi.abriEstime_ratio, devant: roue.id,
   }];

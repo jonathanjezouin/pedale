@@ -74,16 +74,25 @@ export function placesVues(autres: readonly CroyanceAutre[], soi_m: number, util
     if (d) decroches.set(a, d);
   }
   const places: PlaceVue[] = [];
-  /** La place derrière `devant`, dans le couloir `y`, sauf si un vélo la barre ; `passe` : un coureur qui décroche à passer pour y aller. */
-  const ajouter = (devant: CroyanceAutre, y: number, passe: CroyanceAutre | null): void => {
+  /**
+   * La place derrière `devant`, dans le couloir `y`, sauf si un vélo la barre ; `passe` : un coureur qui décroche à passer pour y aller. `longe` (UF 5.7) :
+   * une place le long de la file, à côté de ce coureur ; il y va en se décalant à sa hauteur, puis en remontant le couloir le long de la file : seul ce
+   * chemin doit être libre.
+   */
+  const ajouter = (devant: CroyanceAutre, y: number, passe: CroyanceAutre | null, longe: CroyanceAutre | null = null): void => {
     const x = devant.ecartDevant_m - L - ROUE.ecartVise_m;
     if (x < -PLACE.reculMax_m) return;
     if (places.some((p) => p.devant === devant.id && Math.abs(p.decalage_m - (soi_m + y)) < PLACE.memeCouloir_m)) return;
     const sMin = Math.min(0, x) - L - PLACE.marge_m, sMax = Math.max(0, x) + L + PLACE.marge_m;
     const yMin = Math.min(0, y) - PLACE.emprise_m, yMax = Math.max(0, y) + PLACE.emprise_m;
-    const dans = autres.filter((a) => a !== devant && a.ecartDevant_m > sMin && a.ecartDevant_m < sMax && a.ecartLateral_m > yMin && a.ecartLateral_m < yMax);
+    const dans = longe
+      ? autres.filter((a) => a !== devant && a.ecartDevant_m > sMin && a.ecartDevant_m < sMax && Math.abs(a.ecartLateral_m - y) < PLACE.longeLibre_m)
+      : autres.filter((a) => a !== devant && a.ecartDevant_m > sMin && a.ecartDevant_m < sMax && a.ecartLateral_m > yMin && a.ecartLateral_m < yMax);
     if (dans.some((a) => !decroches.has(a))) return;
-    const aPasser = passe ?? dans.filter((a) => a.ecartDevant_m > -L).sort((a, b) => b.ecartDevant_m - a.ecartDevant_m)[0] ?? null;
+    // se décaler, à sa hauteur : personne entre lui et le couloir
+    if (longe && autres.some((a) => Math.abs(a.ecartDevant_m) < L + PLACE.marge_m && a.ecartLateral_m * Math.sign(y) > 0
+      && Math.abs(a.ecartLateral_m) < Math.abs(y) + PLACE.longeLibre_m)) return;
+    const aPasser = passe ?? (longe ? null : dans.filter((a) => a.ecartDevant_m > -L).sort((a, b) => b.ecartDevant_m - a.ecartDevant_m)[0] ?? null);
     const d = decroches.get(devant);
     const lui = devantDe(autres, devant);
     places.push({
@@ -91,6 +100,7 @@ export function placesVues(autres: readonly CroyanceAutre[], soi_m: number, util
       ...(lui && { devantLui: { trou_m: lui.ecartDevant_m - devant.ecartDevant_m - L, vitesse_m_s: lui.vitesse_m_s, acceleration_m_s2: lui.acceleration_m_s2 } }),
       ...(d && { decroche: { trou_m: d.trou_m, ouverture_m_s: d.ouverture_m_s } }),
       ...(aPasser && { passe: aPasser.id }),
+      ...(longe && { longe: longe.id }),
     });
   };
   for (const y of couloirs(autres, soi_m, utile_m)) {
@@ -101,6 +111,17 @@ export function placesVues(autres: readonly CroyanceAutre[], soi_m: number, util
     ajouter(devant, y, null);
     const d = decroches.get(devant);
     if (d && Math.abs(soi_m + d.groupe.ecartLateral_m) <= utile_m) ajouter(d.groupe, d.groupe.ecartLateral_m, devant);
+  }
+  // le long de la file (UF 5.7) : à côté de chaque coureur devant lui, à portée, qui tient dans l'axe la roue d'un autre ; de chaque côté, sur la chaussée
+  // qu'il s'autorise. Vouloir ne les garde que si sa place est risquée, ou s'il y est déjà
+  for (const k of autres) {
+    if (k.ecartDevant_m <= -L || k.signeDePasser || decroches.has(k)) continue;
+    const j = devantDe(autres, k);
+    if (!j || Math.abs(j.ecartLateral_m - k.ecartLateral_m) >= PLACE.longeAxe_m) continue;
+    for (const cote of [1, -1]) {
+      const y = j.ecartLateral_m + cote * PLACE.longeCote_m;
+      if (Math.abs(soi_m + y) <= utile_m) ajouter(j, y, null, k);
+    }
   }
   return places;
 }

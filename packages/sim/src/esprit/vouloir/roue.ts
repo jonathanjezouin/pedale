@@ -1,6 +1,6 @@
 // La roue qu'il choisit de tenir (UF 4.4). Tout vient de ce qu'il CROIT des autres (`croyances.autres`), jamais du monde.
 import type { CoureurId, CroyanceAutre, Croyances, Raison, RelaisCede } from '../../contrats/index.ts';
-import { ABRI, RELAIS, ROUE } from '../parametres.ts';
+import { ABRI, PLACE, RELAIS, ROUE } from '../parametres.ts';
 
 const kmh = (m_s: number): string => (m_s * 3.6).toFixed(1).replace('.', ',');
 const m = (x: number): string => x.toFixed(1).replace('.', ',');
@@ -142,10 +142,12 @@ export function derniereRoue(c: Croyances): CroyanceAutre | null {
  */
 export function decalageLeLongDeLaFile(c: Croyances, relais: RelaisCede): number {
   const L = ABRI.longueurVelo_m;
-  const voisin = c.autres.filter((a) => Math.abs(a.ecartDevant_m) < 2 * L).sort((x, y) => Math.abs(x.ecartDevant_m) - Math.abs(y.ecartDevant_m))[0];
+  const voisins = c.autres.filter((a) => Math.abs(a.ecartDevant_m) < 2 * L && !a.signeDePasser);
+  const voisin = [...voisins].sort((x, y) => Math.abs(x.ecartDevant_m) - Math.abs(y.ecartDevant_m))[0];
   if (!voisin) return relais.decalage_m;
-  const axe_m = c.soi.decalage_m + voisin.ecartLateral_m;
-  const cote = relais.decalage_m >= axe_m ? 1 : -1;
+  const cote = relais.decalage_m >= c.soi.decalage_m + voisin.ecartLateral_m ? 1 : -1;
+  // à côté de plusieurs files (UF 5.7), il longe la plus extérieure de son côté
+  const axe_m = c.soi.decalage_m + Math.max(...voisins.map((a) => cote * a.ecartLateral_m)) * cote;
   return axe_m + cote * RELAIS.ecartCote_m;
 }
 
@@ -185,9 +187,16 @@ export function cederLeRelais(c: Croyances, precedent: RelaisCede | null, borner
   const suiveur = suiveurDansLaRoue(c);
   if (!suiveur) return { relais: null, raison: null };
   const soi_m = c.soi.decalage_m;
-  const cote = soi_m > 0 ? -1 : 1;
-  const premier = borner(soi_m + cote * RELAIS.ecartCote_m);
-  const second = borner(soi_m - cote * RELAIS.ecartCote_m);
+  // d'autres files roulent à côté de la sienne (UF 5.7) : il s'écarte au-delà de la plus extérieure, pour glisser le long d'elle sans boucher une file ; du
+  // côté du centre s'il y a la place, de l'autre sinon
+  const dehors = (k: number): number => Math.max(0, ...c.autres.filter((a) => a.ecartDevant_m < L && a.ecartDevant_m > -RELAIS.porteeGlisse_m && !a.signeDePasser)
+    .map((a) => k * a.ecartLateral_m));
+  const vise = (k: number): number => soi_m + k * (dehors(k) + RELAIS.ecartCote_m);
+  const tient = (k: number): boolean => Math.abs(borner(vise(k)) - vise(k)) < PLACE.memeCouloir_m;
+  const prefere = soi_m > 0 ? -1 : 1;
+  const cote = tient(prefere) || !tient(-prefere) ? prefere : -prefere;
+  const premier = borner(vise(cote));
+  const second = borner(vise(-cote));
   const decalage_m = Math.abs(premier - soi_m) >= ROUE.ecartLateralLibre_m || Math.abs(premier - soi_m) >= Math.abs(second - soi_m) ? premier : second;
   return {
     relais: { id: suiveur.id, decalage_m, derniere: null, glisse: false },

@@ -160,6 +160,11 @@ export const PLACE = {
   ouvertureDecroche_m_s: 0.2, // ... et le voit s'éloigner (de plus de 0,2 m/s en moyenne...
   ouvertureVue_s: 5, // ... les 5 s qui viennent, s'ils gardent l'accélération qu'il leur voit) décroche...
   trouRefermable_s: 3, // ... il voit une place derrière le groupe, au-delà de lui, tant que ce trou ne fait pas plus de 3 s à sa vitesse (refermer un vrai trou : UF 5.6)
+  // UF 5.7 : les places le long de la file, à côté d'un coureur, à la hauteur où il tient la roue de celui de devant. Les emprises (0,5 m de large sur toute
+  // la longueur du vélo) interdisent la mi-roue à 0,3 ou 0,45 m : à côté, ce sont deux emprises côte à côte, épaule contre épaule
+  longeCote_m: 0.75, // à 0,75 m d'axe à axe du coureur dont il prend la roue (0,25 m entre les épaules ; le mur est plein jusqu'à 0,8 m)
+  longeAxe_m: 0.3, // ... d'un coureur qui tient la roue de celui de devant dans son axe (à moins de 0,3 m de côté)
+  longeLibre_m: 0.5, // le couloir le long de la file est libre si aucun coureur n'y est à moins de 0,5 m de son axe, de lui jusqu'à la place
 } as const;
 
 /**
@@ -183,6 +188,18 @@ export const ENVIES = {
   // il garde son choix 3 s au moins, et n'en change que pour 0,03 de plus ; mais pas un choix qui lui fait perdre le groupe (UF 5.5) : si un autre le garde
   // nettement mieux (0,5 de plus pour « rester dans le groupe »), il en change tout de suite
   stabilite: { tenueMini_s: 3, gainChangement: 0.03, rompre: { envie: 'rester dans le groupe', ecart: 0.5 } },
+  // m'abriter, en watts (UF 5.7) : ce que la place lui épargne contre l'air, à la vitesse du coureur qu'il y suivrait, rapporté à son seuil ; la note est
+  // pleine quand elle lui épargne autant que son seuil (85 % d'abri à 45 km/h pour le coureur de référence). Dix points d'abri valent ainsi moitié moins à
+  // 30 km/h qu'à 40, et presque rien dans un col
+  abriPlein_ratio: 1,
+  /**
+   * Le risque d'une place (UF 5.7, validé par le propriétaire) : les coureurs devant elle, dans son groupe, qui roulent seuls sur leur ligne (personne à côté
+   * d'eux) sont autant de maillons où une cassure le décrocherait. Nul jusqu'à 3 maillons, il retire à « rester dans le groupe » jusqu'à `part_ratio` vers
+   * 10. Un peu moins de la moitié : le risque seul ne doit jamais valoir de perdre le groupe (la règle `rompre` de l'UF 5.5 joue à 0,5).
+   */
+  // Il ne s'en soucie que tant qu'il a encore de la force pour remonter (validé) : pleinement s'il croit son explosion pleine à 80 % au moins, plus du tout
+  // à 50 % ou moins (un coureur entamé reste où il est : remonter le long de la file, au vent, le ferait décrocher)
+  risque: { maillonsSansRisque_n: 3, maillonsPlein_n: 10, part_ratio: 0.45, trouGroupe_s: 1, forceNulle_ratio: 0.5, forcePleine_ratio: 0.8 },
 } as const;
 
 /**
