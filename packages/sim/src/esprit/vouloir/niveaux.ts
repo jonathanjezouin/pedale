@@ -1,4 +1,4 @@
-import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
 import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
@@ -317,7 +317,9 @@ export function evaluerManoeuvre(
   const autre = !bouchon ? voulue
     : !voulue || bouchon.ecartDevant_m < voulue.ecartDevant_m || (voulue !== bouchon && ecartRoues_m(voulue) < 0) ? bouchon : voulue;
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
-  const positionVisee_m = choix.roue ? (passage ? decalagePassage_m : ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
+  // (derrière sa roue, il se met dans son sillage : sous un vent de côté, il dérive sous le vent, UF 5.12)
+  const sillage_m = (r: CroyanceAutre): number => r.ecartLateral_m + c.soi.deriveSillage_ratio * Math.max(r.ecartDevant_m, ABRI.longueurVelo_m + ROUE.ecartVise_m);
+  const positionVisee_m = choix.roue ? (passage ? decalagePassage_m : ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m : c.soi.decalage_m + sillage_m(choix.roue))
     : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,

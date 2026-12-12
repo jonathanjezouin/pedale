@@ -38,7 +38,15 @@ export function tranchesSillage(opacite: number): TrancheSillage[] {
 }
 
 /** Ce qu'il faut savoir d'un coureur pour dessiner son sillage : sa place sur la route (milieu du vélo). */
-export interface SillageADessiner { readonly s_m: number; readonly d_m: number }
+export interface SillageADessiner {
+  readonly s_m: number;
+  readonly d_m: number;
+  /** De combien son sillage dérive sur le côté par mètre derrière lui, sous le vent de côté (UF 5.12 ; + : vers sa gauche) ; 0 par défaut. */
+  readonly deriveSillage_ratio?: number;
+}
+
+/** L'axe du sillage à `x_m` derrière la roue arrière : décalé de sa dérive, comptée depuis le corps (le milieu du vélo), comme la physique. */
+export const axeSillage_m = (c: SillageADessiner, x_m: number): number => c.d_m + (c.deriveSillage_ratio ?? 0) * (x_m + ASPIRATION.longueurVelo_m / 2);
 
 /**
  * Dessine le sillage de chaque coureur sur la route : `versEcran(s, d)` donne le point de l'écran d'un point de la route. Le sillage commence à la roue
@@ -57,9 +65,9 @@ export function dessinerSillages(
     const xMax_m = Math.min(portee_m, roue_m); // pas avant la ligne de départ
     if (xMax_m <= 0) continue;
     const xs = [0, ...tranches.map((t) => t.x1_m).filter((x) => x < xMax_m), xMax_m];
-    const gauche = xs.map((x) => versEcran(roue_m - x, c.d_m + demiLargeurSillage_m(x)));
-    const droite = xs.map((x) => versEcran(roue_m - x, c.d_m - demiLargeurSillage_m(x))).reverse();
-    const debut = versEcran(roue_m, c.d_m), fin = versEcran(roue_m - portee_m, c.d_m);
+    const gauche = xs.map((x) => versEcran(roue_m - x, axeSillage_m(c, x) + demiLargeurSillage_m(x)));
+    const droite = xs.map((x) => versEcran(roue_m - x, axeSillage_m(c, x) - demiLargeurSillage_m(x))).reverse();
+    const debut = versEcran(roue_m, axeSillage_m(c, 0)), fin = versEcran(roue_m - portee_m, axeSillage_m(c, portee_m));
     const degrade = ctx.createLinearGradient(debut.x_px, debut.y_px, fin.x_px, fin.y_px);
     degrade.addColorStop(0, `rgba(${COULEUR_SILLAGE}, ${intensiteSillage(0, opacite).toFixed(3)})`);
     for (const t of tranches) degrade.addColorStop(t.x1_m / portee_m, `rgba(${COULEUR_SILLAGE}, ${intensiteSillage(t.x1_m, opacite).toFixed(3)})`);

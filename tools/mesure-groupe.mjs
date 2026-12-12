@@ -1,4 +1,4 @@
-// Banc de groupe sans affichage (UF 5.1) : des groupes de 4, 8 et 20 coureurs partis en paquet, sur le plat, sans vent et avec 20 km/h de vent d'est.
+// Banc de groupe sans affichage (UF 5.1) : des groupes de 4, 8 et 20 coureurs partis en paquet, sur le plat, sans vent, avec 20 km/h de vent d’est et (UF 5.12) 20 km/h de vent du nord, de côté.
 // Les mesures sont lues depuis les positions (`packages/sim/test/aide/groupe.ts`), comme le banc de l'archive.
 // Hors de `npm test` (une à deux minutes) : `npm test` en court une version réduite (`test/groupe.test.ts`).
 //   node tools/mesure-groupe.mjs [--graines 20] [--rapide] [--duree 1500] [--tailles 4,8,20] [--identiques] [--sans abri|groupe|plan] [--json fichier.json]
@@ -25,6 +25,7 @@ if (sans) {
 const VENTS = [
   { nom: 'sans vent', vent: undefined },
   { nom: 'vent d’est 20 km/h', vent: { vitesse_m_s: 20 / 3.6, provenance_rad: 0 } },
+  { nom: 'vent du nord 20 km/h (de côté)', vent: { vitesse_m_s: 20 / 3.6, provenance_rad: Math.PI / 2 } },
 ];
 
 function courir(graine, n, vent) {
@@ -82,6 +83,7 @@ const lignes = [
   ['Largeur du groupe principal (m, d’axe à axe)', (r) => f(moy(r.map((x) => x.largeurGroupe_m)), 1)],
   ['Coureurs par rang dans le groupe principal (une file : 1)', (r) => f(moy(r.map((x) => x.coureursParRang_n)), 2)],
   ['Longueur du groupe principal par coureur (m ; une file serrée : ≈ 2,2)', (r) => f(moy(r.map((x) => x.longueurParCoureur_m)), 2)],
+  ['Décalage au coureur juste devant (m ; + : à sa gauche ; une file : 0)', (r) => f(moy(r.map((x) => x.decalageDerriere_m)), 2)],
   ['Coureurs côte à côte (hors tête)', (r) => pc(moy(r.map((x) => x.coteACote_ratio)))],
   ['Groupes à la fin / coureurs dans le principal', (r) => `${f(moy(r.map((x) => x.groupesFin_n)), 1)} / ${f(moy(r.map((x) => x.principalFin_n)), 1)}`],
   ['Écart du premier au dernier à la fin (m)', (r) => f(med(r.map((x) => x.ecartFin_m)))],

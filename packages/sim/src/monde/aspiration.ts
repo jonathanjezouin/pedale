@@ -2,6 +2,7 @@
 import type { CoureurId } from '../contrats/index.ts';
 import type { EtatMonde } from './etat.ts';
 import { ASPIRATION } from './parametres.ts';
+import { airRelatif } from './vent.ts';
 
 /** Poids de 1 (jusqu'à `plein`) à 0 (à partir de `nul`), linéaire entre les deux. */
 const rampe = (x: number, plein: number, nul: number): number => (x <= plein ? 1 : x >= nul ? 0 : (nul - x) / (nul - plein));
@@ -49,6 +50,24 @@ export function extensionsMur(positions: readonly { readonly s_m: number; readon
   });
 }
 
+/**
+ * De combien le sillage d'un coureur dérive sur le côté par mètre derrière lui (UF 5.12) : `−tan β` de son air apparent (positif : vers sa gauche, les d
+ * croissants ; un air venu de la gauche pousse le sillage à droite), borné.
+ */
+export function deriveSillage(travers_m_s: number, enAvant_m_s: number): number {
+  const M = ASPIRATION.deriveMax_ratio;
+  if (travers_m_s === 0) return 0;
+  if (enAvant_m_s <= 0) return -Math.sign(travers_m_s) * M;
+  return Math.max(-M, Math.min(M, -travers_m_s / enAvant_m_s));
+}
+
+/** La dérive du sillage d'un coureur du monde sous le vent de côté (UF 5.12) : son air apparent, à son cap et à sa vitesse. */
+export function deriveDuSillage(monde: EtatMonde, c: EtatMonde['coureurs'][number]): number {
+  if (monde.vent.vitesse_m_s === 0) return 0;
+  const air = airRelatif(monde.vent, monde.etape.lire(Math.min(c.position.s_m, monde.etape.longueur_m)).cap_rad + c.position.capRelatif_rad, c.vitesse_m_s);
+  return deriveSillage(air.travers_m_s, air.enAvant_m_s);
+}
+
 /** Mon décalage à l'axe d'un coureur, réduit de l'extension de son sillage de mon côté (UF 5.2). */
 export const decalageEffectif = (y_m: number, ext: { gauche_m: number; droite_m: number }): number =>
   Math.sign(y_m) * Math.max(0, Math.abs(y_m) - (y_m > 0 ? ext.gauche_m : ext.droite_m));
@@ -65,6 +84,8 @@ export function abris(monde: EtatMonde): ReadonlyMap<CoureurId, number> {
   const portee = ASPIRATION.portee_m + ASPIRATION.longueurVelo_m;
   const positions = enCourse.map((c) => c.position);
   const M = ASPIRATION.mur;
+  // la dérive du sillage de chacun sous le vent de côté (UF 5.12) : son air apparent, à son cap et à sa vitesse
+  const derive = enCourse.map((c) => deriveDuSillage(monde, c));
   enCourse.forEach((moi, i) => {
     const r: number[] = [];
     // il n'élargit pas lui-même le sillage qui l'abrite (UF 5.5 : à mi-roue, décalé, il est à côté de celui de devant) : s'il est assez près de lui pour
@@ -77,7 +98,8 @@ export function abris(monde: EtatMonde): ReadonlyMap<CoureurId, number> {
       const proche = Math.abs(ds) < M.decalageNul_m && Math.abs(autre.position.d_m - moi.position.d_m) < M.lateralNul_m;
       if (proche) sansMoi ??= extensionsMur(positions, i);
       const e = (proche ? sansMoi?.[k] : ext[k]) as { gauche_m: number; droite_m: number };
-      r.push(reductionSillage(ds - ASPIRATION.longueurVelo_m, decalageEffectif(moi.position.d_m - autre.position.d_m, e)));
+      // (l'axe de son sillage, à ma hauteur : décalé de sa dérive sous le vent, UF 5.12)
+      r.push(reductionSillage(ds - ASPIRATION.longueurVelo_m, decalageEffectif(moi.position.d_m - autre.position.d_m - (derive[k] as number) * ds, e)));
     });
     out.set(moi.id, r.length ? cumulSillages(r) : 0);
   });

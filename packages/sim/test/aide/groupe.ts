@@ -19,6 +19,8 @@ export interface CoureurMesure {
 /** Les définitions, en un seul endroit (elles sont reprises dans `chantiers.md`, UF 5.1). */
 export const DEFINITIONS = {
   longueurVelo_m: 1.75,
+  /** L'éventail (UF 5.12) : le décalage se mesure au coureur le plus proche devant, à moins de 4 m (milieu à milieu). */
+  diagonale_m: 4,
   /** Largeur de l'emprise d'un coureur (épaules, guidon) : deux axes à moins de 0,5 m l'un de l'autre, c'est se toucher. */
   largeurCoureur_m: 0.5,
   /** Un nouveau groupe commence derrière un trou d'une seconde ou plus entre les roues (la règle des chronométreurs). */
@@ -128,6 +130,11 @@ export interface BilanGroupe {
   /** En file ou en paquet (UF 5.7) : coureurs par rang dans le groupe principal (une file : 1), et sa longueur par coureur (m ; une file serrée : ≈ 2,2). */
   readonly coureursParRang_n: number;
   readonly longueurParCoureur_m: number;
+  /**
+   * L'éventail (UF 5.12) : décalage latéral moyen de chaque coureur du groupe principal (meneur exclu) au coureur le plus proche devant lui, à moins de
+   * 4 m (+ : à sa gauche). Une file : 0 ; une diagonale : du côté où le vent pousse les sillages.
+   */
+  readonly decalageDerriere_m: number;
   /** Fois où la physique a retenu un coureur de rentrer dans un autre (UF 5.2). */
   readonly contacts_n: number;
   /** Les efforts au-dessus du seuil (UF 5.3) : combien par coureur et par heure, leur durée médiane et au 90e centile (s). */
@@ -177,7 +184,7 @@ export function creerMesureGroupe(debut_s = 60) {
   const histoire: { t: number; v: ReadonlyMap<string, number> }[] = []; // les vitesses des dernières secondes
   const releves: { fin: number; tete: string; queue: string; ref: Map<string, number>; min: Map<string, number> }[] = [];
   const creuxTete: number[] = [], creuxQueue: number[] = [];
-  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0, decaleN = 0, parRangSomme = 0, parCoureurSomme = 0;
+  let abriSomme = 0, abriN = 0, abriFaibleN = 0, longueurSomme = 0, longueurN = 0, coteACoteN = 0, largeurSomme = 0, decaleN = 0, parRangSomme = 0, parCoureurSomme = 0, diagonaleSomme = 0, diagonaleN = 0;
 
   return {
     ajouter(t: number, cs: readonly CoureurMesure[]): void {
@@ -237,6 +244,11 @@ export function creerMesureGroupe(debut_s = 60) {
         longueurSomme += devant.s_m - queue.s_m + D.longueurVelo_m; longueurN++;
         parRangSomme += g.length / rangs(g); parCoureurSomme += (devant.s_m - queue.s_m + D.longueurVelo_m) / g.length;
         largeurSomme += Math.max(...g.map((c) => c.d_m)) - Math.min(...g.map((c) => c.d_m));
+        for (const c of g.slice(1)) {
+          let o: CoureurMesure | null = null;
+          for (const x of g) if (x.s_m > c.s_m && x.s_m - c.s_m < D.diagonale_m && (!o || x.s_m < o.s_m)) o = x;
+          if (o) { diagonaleSomme += c.d_m - o.d_m; diagonaleN++; }
+        }
         for (const c of g.slice(1)) {
           if (g.some((o) => o.s_m > c.s_m && o.s_m - c.s_m < D.longueurVelo_m
             && Math.abs(o.d_m - c.d_m) >= D.decaleMin_m && Math.abs(o.d_m - c.d_m) <= D.decaleMax_m)) decaleN++;
@@ -324,6 +336,7 @@ export function creerMesureGroupe(debut_s = 60) {
         coteACote_ratio: abriN ? coteACoteN / abriN : NaN,
         largeurGroupe_m: longueurN ? largeurSomme / longueurN : NaN,
         coureursParRang_n: longueurN ? parRangSomme / longueurN : NaN,
+        decalageDerriere_m: diagonaleN ? diagonaleSomme / diagonaleN : NaN,
         longueurParCoureur_m: longueurN ? parCoureurSomme / longueurN : NaN,
         effortsParHeure_n: efforts.length / Math.max(ids.length, 1) / Math.max(duree / 3600, 1e-9),
         effortMedian_s: centile(efforts, 0.5), effortP90_s: centile(efforts, 0.9),

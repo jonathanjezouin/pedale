@@ -1,5 +1,5 @@
 import type { CoureurId, Pilote } from '../contrats/index.ts';
-import { seuilEffectif_w, type DepartCoureur, type Etape } from '../monde/index.ts';
+import { deriveDuSillage, seuilEffectif_w, type DepartCoureur, type Etape } from '../monde/index.ts';
 import { creerJournal, type JournalTraces } from '../trace/index.ts';
 import { pas, type Dependances } from './pas.ts';
 import { creerPartie, DEPENDANCES, type ConnaissanceCoureur, type DepartEnPaquet, type ParcoursEtape } from './partie.ts';
@@ -27,6 +27,8 @@ export interface Instantane {
     readonly arrivee_s: number | null;
     /** Abri du dernier pas (UF 4.3) : part de la traînée de l'air évitée dans le sillage des autres. Vérité du monde, pour les diagnostics. */
     readonly abri_ratio: number;
+    /** De combien son sillage dérive sur le côté par mètre derrière lui, sous le vent de côté (UF 5.12 ; + : vers sa gauche). Pour le dessin. */
+    readonly deriveSillage_ratio: number;
     /** Fois où la physique l'a retenu de rentrer dans un autre (UF 5.2). */
     readonly contacts_n: number;
     /** Il fait signe de passer, coude levé (UF 5.4 : il cède le relais). */
@@ -98,6 +100,7 @@ export function creerSimulation(graine: number, options: OptionsSimulation = {})
         ralentiParSecurite_m_s: c.ralentiParSecurite_m_s,
         arrivee_s: c.arrivee_s,
         abri_ratio: c.abri_ratio,
+        deriveSillage_ratio: deriveDuSillage(partie.monde, c),
         contacts_n: c.contacts_n,
         signeDePasser: c.signeDePasser,
       })),

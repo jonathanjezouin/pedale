@@ -26,6 +26,7 @@ const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, force = 1 }: Cas): Cr
     enTeteDepuis_s: 0,
     ventDeFace_m_s: 0,
     ventDeTravers_m_s: 0,
+    deriveSillage_ratio: 0,
   },
   resteAParcourir: { distance_m: reste, tempsEstime_s: reste / Math.max(v, 0.1), profil: MONTEE, position_m: DEPART_M, finCrue_m: DEPART_M + reste },
   routeDevant: [],

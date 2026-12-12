@@ -23,6 +23,11 @@ export interface CroyancesSoi {
    */
   readonly ventDeFace_m_s: number;
   readonly ventDeTravers_m_s: number;
+  /**
+   * De combien il croit que le sillage des autres dérive sur le côté, par mètre derrière eux (UF 5.12), d'après l'air qu'il sent : + vers sa gauche.
+   * Sans vent de côté, 0 : le sillage est dans l'axe de la roue.
+   */
+  readonly deriveSillage_ratio: number;
 }
 
 /** Estimation du reste à parcourir (chantier 3, UF 3.8). */

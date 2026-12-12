@@ -110,6 +110,12 @@ export const ASPIRATION = {
   chevauchement: { plein_m: 0.5, nul_m: 1.05 },
   /** Longueur du vélo, du pneu arrière au pneu avant : la position d'un coureur (s, d) est le milieu de son vélo. */
   longueurVelo_m: 1.75,
+  /**
+   * Le sillage dérive sous le vent de côté (UF 5.12) : il suit l'air apparent du coureur qui le fait. À une distance `ds` derrière lui (milieu à milieu),
+   * son axe est décalé de `ds · tan β` sous le vent, β l'angle de l'air apparent à son avancement. Borné à 1,2 (50°) : au départ arrêté, l'air apparent
+   * peut venir presque de côté, mais le sillage d'un coureur presque à l'arrêt ne compte guère.
+   */
+  deriveMax_ratio: 1.2,
 } as const;
 
 /**

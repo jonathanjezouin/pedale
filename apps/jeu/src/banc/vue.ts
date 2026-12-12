@@ -146,7 +146,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let enregistrement: { intervalle_ms: number[]; dessin_ms: number[]; coureurs_ms: number[] } = { intervalle_ms: [], dessin_ms: [], coureurs_ms: [] };
   let dernierDessine: CoureurADessiner | null = null;
   /** Où chaque coureur est dessiné à cette image (position interpolée sur la route) et l'abri que la physique lui compte : pour son sillage et son étiquette (UF 4.5). */
-  let placesAffichees: { s_m: number; d_m: number; abri_ratio: number }[] = [];
+  let placesAffichees: { s_m: number; d_m: number; abri_ratio: number; deriveSillage_ratio: number }[] = [];
   /** Où le coureur suivi est dessiné à cette image (pour sa carte de chaleur, UF 5.9). */
   let placeSuivi: { s_m: number; d_m: number } | null = null;
   let dernierPercu: Percu | null = null;
@@ -489,7 +489,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const sA = positionAffichee(sP, c.s_m, accumule_s, dernierInst.pas_s, fige);
     const dA = positionAffichee(dP, c.d_m, accumule_s, dernierInst.pas_s, fige);
     if (c.id === suiviId || (k === 0 && !dernierInst.coureurs.some((x) => x.id === suiviId))) sAffichee = sA;
-    placesAffichees.push({ s_m: sA, d_m: dA, abri_ratio: c.abri_ratio });
+    placesAffichees.push({ s_m: sA, d_m: dA, abri_ratio: c.abri_ratio, deriveSillage_ratio: c.deriveSillage_ratio });
     const sLu = Math.min(Math.max(0, sA), sim.etape.longueur_m);
     const lieu = sim.etape.lire(sLu);
     const q = sim.etape.versMonde(sLu, dA);

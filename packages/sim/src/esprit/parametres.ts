@@ -133,6 +133,8 @@ export const ABRI = {
   /** L'abri décalé (UF 5.5) : il sait que le sillage part du corps de l'autre (mêmes valeurs que la loi du monde). */
   chevauchement: { plein_m: 0.5, nul_m: 1.05 },
   longueurVelo_m: 1.75, // il voit les autres de milieu de vélo à milieu de vélo : l'écart entre roues est plus court d'une longueur de vélo
+  // il sait que le sillage dérive sous le vent de côté (UF 5.12) : il en juge par l'air qu'il sent lui-même (même borne que la loi du monde)
+  deriveMax_ratio: 1.2,
 } as const;
 
 /**
@@ -191,6 +193,8 @@ export const CARTE = {
   gauche_m: [-1.2, -0.6, 0, 0.6, 1.2], // ... et de 1,2 m à droite à 1,2 m à gauche
   libreDevant_m: 1.95, // un point n'est pas libre s'il y serait à moins d'une longueur de vélo et 20 cm d'un autre coureur (milieu à milieu)...
   libreCote_m: 0.55, // ... à moins de 0,55 m de côté (deux emprises de 0,5 m, et un peu d'air entre les épaules)
+  // sous un vent de côté (UF 5.12 : le sillage dérive de plus de 0,1 m par mètre), il regarde aussi plus loin du côté où le vent pousse les sillages
+  sousLeVent: { derive_ratio: 0.1, gauche_m: [1.8, 2.4] },
   trou_s: 1, // son groupe : ceux qui se suivent avec lui sans trou d'une seconde entre les roues (la règle des chronométreurs, UF 5.1)
   acoupsTemps_s: 30, // il ressent les à-coups sur une trentaine de secondes : la moyenne glissante de ses relances
 } as const;

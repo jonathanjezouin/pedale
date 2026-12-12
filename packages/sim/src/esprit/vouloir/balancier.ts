@@ -68,7 +68,8 @@ export function roueDuCouloir(autres: readonly CroyanceAutre[], gauche_m: number
 
 /** La carte, lue entre ses points : l'abri et l'avance en (devant, gauche), par interpolation ; null : en dehors de ce qu'il en a (hors de la chaussée). */
 function lireCarte(carte: readonly PointCarte[], devant_m: number, gauche_m: number): { abri_ratio: number; avance_ratio: number } | null {
-  const D = CARTE.devant_m, G = CARTE.gauche_m;
+  // (ses points de côté : ceux de la carte, plus loin sous un vent de côté, UF 5.12)
+  const D = CARTE.devant_m, G = [...new Set(carte.map((p) => p.gauche_m))].sort((a, b) => a - b);
   const x = Math.min(D[D.length - 1] as number, Math.max(D[0] as number, devant_m));
   if (gauche_m < (G[0] as number) - 1e-9 || gauche_m > (G[G.length - 1] as number) + 1e-9) return null;
   const indice = (T: readonly number[], v: number): number => {
@@ -121,8 +122,13 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
   // les décalages qu'il envisage : son couloir (dans l'axe de la roue qu'il a devant lui ; en tête, sa ligne), un pas de côté, et celui où il allait
   const roue0 = roueDuCouloir(c.autres, 0);
   const couloir_m = tete ? x.ligne_m : roue0 ? soi_m + roue0.ecartLateral_m : soi_m;
+  // sous un vent de côté (UF 5.12), le sillage du coureur le plus proche devant lui n'est plus dans l'axe de sa roue : il l'envisage aussi
+  const derive = c.soi.deriveSillage_ratio;
+  const proche = Math.abs(derive) > CARTE.sousLeVent.derive_ratio
+    ? devant.filter((a) => a.ecartDevant_m > 0).reduce<CroyanceAutre | null>((p, a) => (!p || a.ecartDevant_m < p.ecartDevant_m ? a : p), null) : null;
+  const sillage_m = proche ? [soi_m + proche.ecartLateral_m + derive * Math.max(proche.ecartDevant_m, L + ROUE.ecartVise_m)] : [];
   const decalages: number[] = [];
-  for (const d of [couloir_m, ...(precedent ? [precedent.decalage_m] : []), soi_m - BALANCIER.derive_m, soi_m + BALANCIER.derive_m]) {
+  for (const d of [couloir_m, ...sillage_m, ...(precedent ? [precedent.decalage_m] : []), soi_m - BALANCIER.derive_m, soi_m + BALANCIER.derive_m]) {
     const b = x.bornerD(d);
     if (Math.abs(b - d) > BALANCIER.memeDecalage_m) continue;
     if (decalages.some((e) => Math.abs(e - b) < BALANCIER.memeDecalage_m)) continue;

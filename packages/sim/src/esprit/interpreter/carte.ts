@@ -38,12 +38,16 @@ export function libreEn(autres: readonly CroyanceAutre[], devant_m: number, gauc
  * La carte de chaleur : pour chaque point autour de lui (`CARTE.devant_m` × `CARTE.gauche_m`), l'abri qu'il y croit, son avance dans le groupe et s'il y
  * serait libre. Son propre point (0, 0) est toujours libre : il y est. Les points hors de la chaussée qu'il s'autorise (`soi_m`, `utile_m`) n'y sont pas.
  */
-export function carteDeChaleur(autres: readonly CroyanceAutre[], membres: readonly CroyanceAutre[], soi_m: number, utile_m: number): PointCarte[] {
+export function carteDeChaleur(
+  autres: readonly CroyanceAutre[], membres: readonly CroyanceAutre[], soi_m: number, utile_m: number, derive_ratio = 0,
+): PointCarte[] {
   const lieux: { devant_m: number; gauche_m: number }[] = [];
+  const cote = Math.abs(derive_ratio) > CARTE.sousLeVent.derive_ratio ? Math.sign(derive_ratio) : 0;
+  const lateraux = cote === 0 ? CARTE.gauche_m : [...CARTE.gauche_m, ...CARTE.sousLeVent.gauche_m.map((g) => cote * g)].sort((a, b) => a - b);
   for (const devant_m of CARTE.devant_m) {
-    for (const gauche_m of CARTE.gauche_m) if (gauche_m === 0 || Math.abs(soi_m + gauche_m) <= utile_m) lieux.push({ devant_m, gauche_m });
+    for (const gauche_m of lateraux) if (gauche_m === 0 || Math.abs(soi_m + gauche_m) <= utile_m) lieux.push({ devant_m, gauche_m });
   }
-  const abris = abrisEn(autres, lieux);
+  const abris = abrisEn(autres, lieux, derive_ratio);
   return lieux.map(({ devant_m, gauche_m }, k) => ({
     devant_m, gauche_m,
     abri_ratio: abris[k] as number,
@@ -67,6 +71,7 @@ export function ressentirAcoups(acoups_m_s2: number, acceleration_m_s2: number, 
 /** Le groupe tel qu'il le croit (null : il est seul), et les à-coups qu'il garde en mémoire. */
 export function croireGroupe(
   autres: readonly CroyanceAutre[], vitesse_m_s: number, acceleration_m_s2: number, acoupsPrecedents_m_s2: number, dt_s: number, soi_m: number, utile_m: number,
+  derive_ratio = 0,
 ): { readonly groupe: CroyancesGroupe | null; readonly acoups_m_s2: number } {
   const membres = groupeDe(autres, vitesse_m_s);
   const acoups_m_s2 = ressentirAcoups(acoupsPrecedents_m_s2, acceleration_m_s2, membres, dt_s);
@@ -80,7 +85,7 @@ export function croireGroupe(
       avance_ratio: avanceEn(membres, 0),
       allure_m_s: membres.reduce((s, a) => s + a.vitesse_m_s, 0) / membres.length,
       acoups_m_s2,
-      carte: carteDeChaleur(autres, membres, soi_m, utile_m),
+      carte: carteDeChaleur(autres, membres, soi_m, utile_m, derive_ratio),
     },
     acoups_m_s2,
   };

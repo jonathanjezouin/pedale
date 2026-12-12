@@ -14,7 +14,7 @@ const croyances = (autres: CroyanceAutre[], t = 100, d_m = 0): Croyances => ({
   etage: 'croyances', instant_s: t,
   soi: {
     vitesse_m_s: 10, fondEstime_ratio: 1, forceEstimee_ratio: 1, seuilCru_w: 270, fondMaxCru_j: 7e6, forceMaxCru_j: 18_000, abriEstime_ratio: 0,
-    decalage_m: d_m, chargeJambes_ratio: 0, enTeteDepuis_s: 0, ventDeFace_m_s: -10, ventDeTravers_m_s: 0,
+    decalage_m: d_m, chargeJambes_ratio: 0, enTeteDepuis_s: 0, ventDeFace_m_s: -10, ventDeTravers_m_s: 0, deriveSillage_ratio: 0,
   },
   resteAParcourir: { distance_m: 10_000, tempsEstime_s: 1000, profil: { pas_m: 100, longueur_m: 20_000, pente_ratio: [] }, position_m: 0, finCrue_m: 10_000 },
   routeDevant: [], routeConnue: { pas_m: 5, debut_m: 0, courbure_rad_m: [], demiChaussee_m: [], ecartLecture_m: [] }, virages: [],

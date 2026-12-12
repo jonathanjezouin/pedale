@@ -34,11 +34,27 @@ function decalageCru(c: Vu, autres: readonly Vu[], y_m: number): number {
   return Math.sign(y_m) * Math.max(0, Math.abs(y_m) - ext);
 }
 
-/** Son abri estimé et la roue qui l'abrite le plus (null : il est au vent). */
-export function abriEstime(autres: readonly CoureurVisible[]): { readonly abri_ratio: number; readonly roue: CoureurVisible | null; readonly ecartRoues_m: number } {
+/**
+ * De combien il croit que le sillage des autres dérive sur le côté, par mètre derrière eux (UF 5.12), d'après l'air qu'il sent lui-même : `−tan β`
+ * (positif : vers la gauche ; un air venu de la gauche pousse le sillage à droite), borné. Ceux qui roulent avec lui sentent à peu près le même air.
+ */
+export function deriveCrue(travers_m_s: number, enAvant_m_s: number): number {
+  const M = ABRI.deriveMax_ratio;
+  if (travers_m_s === 0) return 0;
+  if (enAvant_m_s <= 0) return -Math.sign(travers_m_s) * M;
+  return Math.max(-M, Math.min(M, -travers_m_s / enAvant_m_s));
+}
+
+/** Son abri estimé et la roue qui l'abrite le plus (null : il est au vent). `derive_ratio` : la dérive des sillages sous le vent (UF 5.12). */
+export function abriEstime(
+  autres: readonly CoureurVisible[], derive_ratio = 0,
+): { readonly abri_ratio: number; readonly roue: CoureurVisible | null; readonly ecartRoues_m: number } {
   const sillages = autres
     .filter((c) => c.ecartDevant_m > 0)
-    .map((c) => ({ c, x: c.ecartDevant_m - ABRI.longueurVelo_m, r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, decalageCru(c, autres, -c.ecartLateral_m)) }))
+    .map((c) => ({
+      c, x: c.ecartDevant_m - ABRI.longueurVelo_m,
+      r: sillageCru(c.ecartDevant_m - ABRI.longueurVelo_m, decalageCru(c, autres, -c.ecartLateral_m - derive_ratio * c.ecartDevant_m)),
+    }))
     .filter((v) => v.r > 0)
     .sort((a, b) => b.r - a.r);
   const abri = Math.min(ABRI.plafond_ratio, 1 - sillages.reduce((p, v) => p * (1 - v.r), 1));
@@ -50,11 +66,11 @@ export function abriEstime(autres: readonly CoureurVisible[]): { readonly abri_r
  * L'abri qu'il croit qu'il trouverait ailleurs (UF 5.2) : s'il était `devant_m` plus loin et `gauche_m` plus à gauche qu'il n'est, les autres restant où il les voit.
  * Un coureur qu'il verrait alors à moins de 2 cm de lui (celui dont il prendrait la place) ne compte pas.
  */
-export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number): number {
+export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number, derive_ratio = 0): number {
   let reste = 1;
   for (const c of autres) {
     const x = c.ecartDevant_m - devant_m - ABRI.longueurVelo_m;
-    const y = gauche_m - c.ecartLateral_m;
+    const y = gauche_m - c.ecartLateral_m - derive_ratio * (c.ecartDevant_m - devant_m);
     if (x <= -ABRI.chevauchement.nul_m || x > ABRI.portee_m) continue;
     reste *= 1 - sillageCru(x, decalageCru(c, autres, y));
   }
@@ -65,7 +81,7 @@ export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number
  * L'abri qu'il croit qu'il trouverait en plusieurs endroits (UF 5.9, la carte de chaleur) : le même calcul que `abriEn`, point par point, mais le mur
  * de chaque coureur (ce que ses voisins de gauche et de droite élargissent son sillage) ne dépend que du côté : il n'est calculé qu'une fois.
  */
-export function abrisEn(autres: readonly Vu[], points: readonly { readonly devant_m: number; readonly gauche_m: number }[]): number[] {
+export function abrisEn(autres: readonly Vu[], points: readonly { readonly devant_m: number; readonly gauche_m: number }[], derive_ratio = 0): number[] {
   const M = ABRI.mur;
   const ext = autres.map((c) => {
     let g = 0, d = 0;
@@ -85,7 +101,7 @@ export function abrisEn(autres: readonly Vu[], points: readonly { readonly devan
     autres.forEach((c, i) => {
       const x = c.ecartDevant_m - devant_m - ABRI.longueurVelo_m;
       if (x <= -ABRI.chevauchement.nul_m || x > ABRI.portee_m) return;
-      const y = gauche_m - c.ecartLateral_m;
+      const y = gauche_m - c.ecartLateral_m - derive_ratio * (c.ecartDevant_m - devant_m); // (l'axe de son sillage, décalé sous le vent : UF 5.12)
       const e = ext[i] as { g: number; d: number };
       // comme `decalageCru` : vers la gauche (y > 0), les voisins de gauche ; sinon, ceux de droite (y = 0 : aucun décalage)
       const yMur = Math.sign(y) * Math.max(0, Math.abs(y) - (y > 0 ? e.g : e.d));

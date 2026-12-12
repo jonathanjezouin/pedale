@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASPIRATION, creerSimulation, reductionSillage } from '@pedale/sim';
 import {
+  axeSillage_m,
   LARGEUR_CONE_SIGMA, OPACITE_MAX, PAS_SILLAGE_M, demiLargeurSillage_m, dessinerSillages, etiquetteAbri, intensiteSillage, tranchesSillage,
 } from '../src/coureurs/sillage.ts';
 
@@ -68,3 +69,19 @@ describe('UF 4.5 — le sillage dessiné suit la loi de l’aspiration', () => {
     expect(meneur.abri_ratio).toBe(0);
   });
 });
+
+describe('UF 5.12 — le sillage dessiné dérive sous le vent, comme la physique', () => {
+  it('sans dérive, dans l’axe du coureur ; avec une dérive, décalé d’autant par mètre depuis son corps', () => {
+    expect(axeSillage_m({ s_m: 100, d_m: 0.5 }, 3)).toBe(0.5);
+    expect(axeSillage_m({ s_m: 100, d_m: 0.5, deriveSillage_ratio: -0.5 }, 3)).toBeCloseTo(0.5 - 0.5 * (3 + ASPIRATION.longueurVelo_m / 2), 12);
+  });
+  it('l’instantané donne la dérive : nulle sans vent ; sous un vent venu de la gauche (du nord, la route va vers l’est), vers la droite', () => {
+    const calme = creerSimulation(1, { coureurs: 2 });
+    calme.avancer(400);
+    expect(calme.instantane().coureurs.every((c) => c.deriveSillage_ratio === 0)).toBe(true);
+    const cote = creerSimulation(1, { coureurs: 2, parcours: { type: 'plaine', longueur_m: 20_000, vent: { vitesse_m_s: 20 / 3.6, provenance_rad: Math.PI / 2 } } });
+    cote.avancer(400);
+    expect(cote.instantane().coureurs.every((c) => c.deriveSillage_ratio < -0.2)).toBe(true);
+  });
+});
+

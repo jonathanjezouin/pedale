@@ -1,6 +1,6 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
 import { CONDUITE, EFFORT, RELAIS } from '../parametres.ts';
-import { abriEstime } from './abri.ts';
+import { abriEstime, deriveCrue } from './abri.ts';
 import { croireGroupe } from './carte.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
@@ -43,7 +43,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
   const routeConnue = retenirRoute(memoire.routeConnue, percu);
   // Ce qu'il croit de son corps : son modèle de lui, à sa forme (qu'il connaît), déformé par son appréciation (UF 3.8, 4.2).
   const forme = (1 + memoire.forme_ratio) * (1 + memoire.appreciationForme_ratio);
-  const abri = abriEstime(percu.coureursVisibles);
+  // le sillage des autres dérive sous le vent de côté (UF 5.12) : il en juge par l'air qu'il sent (sa direction, par rapport à son avancement)
+  const derive_ratio = deriveCrue(percu.vent.vitesse_m_s * Math.sin(percu.vent.provenance_rad), percu.vent.vitesse_m_s * Math.cos(percu.vent.provenance_rad));
+  const abri = abriEstime(percu.coureursVisibles, derive_ratio);
   // La charge de ses jambes (UF 4.5) : elle monte quand il pédale fort au-dessus d'une part de son seuil, redescend sinon.
   const seuilCru_w = EFFORT.seuil_w * forme;
   const dtLecture_s = memoire.dernierInstant_s === null ? 0 : percu.instant_s - memoire.dernierInstant_s;
@@ -68,7 +70,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
   });
   // son groupe, la carte de chaleur autour de lui et les à-coups qu'il ressent (UF 5.9)
   const accelerationSoi_m_s2 = memoire.vitessePrecedente_m_s !== null && dtLecture_s > 0 ? (percu.corps.vitesse_m_s - memoire.vitessePrecedente_m_s) / dtLecture_s : 0;
-  const { groupe, acoups_m_s2 } = croireGroupe(autres, percu.corps.vitesse_m_s, accelerationSoi_m_s2, memoire.acoups_m_s2, dtLecture_s, percu.position.d_m, utile_m);
+  const { groupe, acoups_m_s2 } = croireGroupe(autres, percu.corps.vitesse_m_s, accelerationSoi_m_s2, memoire.acoups_m_s2, dtLecture_s, percu.position.d_m, utile_m, derive_ratio);
   return {
     sortie: {
       etage: 'croyances',
@@ -87,6 +89,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         // l'air qu'il sent, c'est le vent composé avec son avancement : le vent lui-même, c'est ce qu'il sent moins sa vitesse (UF 5.2)
         ventDeFace_m_s: percu.vent.vitesse_m_s * Math.cos(percu.vent.provenance_rad) - percu.corps.vitesse_m_s,
         ventDeTravers_m_s: percu.vent.vitesse_m_s * Math.sin(percu.vent.provenance_rad),
+        deriveSillage_ratio: derive_ratio,
       },
       resteAParcourir: {
         distance_m: resteCru_m,
