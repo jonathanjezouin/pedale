@@ -164,6 +164,7 @@ export const PLACE = {
   // la longueur du vélo) interdisent la mi-roue à 0,3 ou 0,45 m : à côté, ce sont deux emprises côte à côte, épaule contre épaule
   longeCote_m: 0.75, // à 0,75 m d'axe à axe du coureur dont il prend la roue (0,25 m entre les épaules ; le mur est plein jusqu'à 0,8 m)
   longeAxe_m: 0.3, // ... d'un coureur qui tient la roue de celui de devant dans son axe (à moins de 0,3 m de côté)
+  longePortee_m: 15, // ... à côté des coureurs à moins de 15 m devant lui (entre les roues) : il remonte la file par étapes
   longeLibre_m: 0.5, // le couloir le long de la file est libre si aucun coureur n'y est à moins de 0,5 m de son axe, de lui jusqu'à la place
 } as const;
 
@@ -199,7 +200,8 @@ export const ENVIES = {
    */
   // Il ne s'en soucie que tant qu'il a encore de la force pour remonter (validé) : pleinement s'il croit son explosion pleine à 80 % au moins, plus du tout
   // à 50 % ou moins (un coureur entamé reste où il est : remonter le long de la file, au vent, le ferait décrocher)
-  risque: { maillonsSansRisque_n: 3, maillonsPlein_n: 10, part_ratio: 0.45, trouGroupe_s: 1, forceNulle_ratio: 0.5, forcePleine_ratio: 0.8 },
+  // Une place le long de la file, à sa hauteur (elle ne le fait pas remonter), ne vaut que si elle l'abrite d'au moins 30 % : sinon, il y roulerait au vent
+  risque: { maillonsSansRisque_n: 3, maillonsPlein_n: 10, part_ratio: 0.45, trouGroupe_s: 1, forceNulle_ratio: 0.5, forcePleine_ratio: 0.8, abriACote_ratio: 0.3 },
 } as const;
 
 /**
@@ -247,7 +249,7 @@ export const ROUE = {
   // il ne l'attend pas à son allure pour devoir ensuite le rattraper : il règle déjà sa vitesse sur la sienne, un peu en dessous, pour qu'il passe et
   // que sa roue arrive devant lui à la même vitesse que lui.
   porteeRejoindre_m: 10, // un coureur à moins de 10 m derrière lui (entre les roues), ou à sa hauteur...
-  ecartLateralRejoindre_m: 0.8, // ... décalé d'au moins 0,8 m (il est en train de passer, pas de se mettre dans sa roue)...
+  ecartLateralRejoindre_m: 0.55, // ... décalé d'au moins 0,55 m (il est en train de passer, pas de se mettre dans sa roue)...
   vitesseRejoindre_m_s: 0.2, // ... et plus rapide que lui de 0,2 m/s au moins (ou qu'il se laisse déjà rejoindre)
   // UF 5.4 : l'accordéon. Dans une roue, freiner pour un rien fait freiner celui de derrière un peu plus fort, et ainsi de suite : en queue d'une
   // file de 20, un ralentissement de 0,1 km/h en tête en devenait un de 8 km/h. Il se laisse d'abord rouler, l'écart se resserre un peu, et il ne
@@ -276,6 +278,7 @@ export const RELAIS = {
   porteeEnTete_m: 30, // il mène quand il ne voit personne devant lui à moins de 30 m (de milieu de vélo à milieu de vélo)
   porteeRoueSuivie_m: 3, // quelqu'un est dans sa roue s'il est derrière lui à moins de 3 m (entre les roues)...
   ecartLateralRoueSuivie_m: 0.6, // ... et à moins de 0,6 m de son axe
+  colonne_m: 0.4, // dans un groupe à plusieurs colonnes (UF 5.7), deux coureurs qui se suivent à moins de 0,4 m de côté sont dans la même colonne (deux colonnes côte à côte : 0,75 m)
   ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer ; puis il se laisse rejoindre par l'autre (`ROUE`), pour prendre sa roue quand elle passe
   porteeRelais_m: 10, // il attend que l'autre l'ait passé ; s'il n'est plus à 10 m derrière lui, il reprend sa route
   // UF 5.4 : céder sans freiner la file

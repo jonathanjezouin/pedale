@@ -115,7 +115,7 @@ export function placesVues(autres: readonly CroyanceAutre[], soi_m: number, util
   // le long de la file (UF 5.7) : à côté de chaque coureur devant lui, à portée, qui tient dans l'axe la roue d'un autre ; de chaque côté, sur la chaussée
   // qu'il s'autorise. Vouloir ne les garde que si sa place est risquée, ou s'il y est déjà
   for (const k of autres) {
-    if (k.ecartDevant_m <= -L || k.signeDePasser || decroches.has(k)) continue;
+    if (k.ecartDevant_m <= -L || k.ecartDevant_m - L > PLACE.longePortee_m || k.signeDePasser || decroches.has(k)) continue;
     const j = devantDe(autres, k);
     if (!j || Math.abs(j.ecartLateral_m - k.ecartLateral_m) >= PLACE.longeAxe_m) continue;
     for (const cote of [1, -1]) {

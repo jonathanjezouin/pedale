@@ -124,14 +124,21 @@ export interface ChoixRelais {
 /**
  * Sa dernière roue (UF 5.4) : la file derrière lui (et à côté de lui, une fois écarté), de roue en roue tant que deux coureurs qui se suivent sont à moins
  * de `trouFile_m` entre les roues ; le dernier. Null : personne derrière lui.
+ * Dans un groupe à plusieurs colonnes (UF 5.7), c'est la colonne qu'il longe, la plus proche de lui de côté : de roue en roue dans cette colonne (à moins
+ * de `colonne_m` de côté l'un de l'autre), pas la dernière roue du groupe entier, qui peut être dans une autre colonne.
  */
 export function derniereRoue(c: Croyances): CroyanceAutre | null {
   const L = ABRI.longueurVelo_m;
-  const derriere = c.autres.filter((a) => a.ecartDevant_m < L).sort((x, y) => y.ecartDevant_m - x.ecartDevant_m);
-  let dernier: CroyanceAutre | null = null, avant_m: number = L;
-  for (const a of derriere) {
-    if (avant_m - a.ecartDevant_m - L > RELAIS.trouFile_m) break;
-    dernier = a; avant_m = a.ecartDevant_m;
+  const derriere = c.autres.filter((a) => a.ecartDevant_m < L && !a.signeDePasser);
+  const proches = derriere.filter((a) => L - a.ecartDevant_m - L <= RELAIS.trouFile_m);
+  let dernier = proches.sort((x, y) => Math.abs(x.ecartLateral_m) - Math.abs(y.ecartLateral_m) || y.ecartDevant_m - x.ecartDevant_m)[0] ?? null;
+  while (dernier) {
+    const d: CroyanceAutre = dernier;
+    const suivant = derriere
+      .filter((a) => a.ecartDevant_m < d.ecartDevant_m && Math.abs(a.ecartLateral_m - d.ecartLateral_m) < RELAIS.colonne_m && d.ecartDevant_m - a.ecartDevant_m - L <= RELAIS.trouFile_m)
+      .sort((x, y) => y.ecartDevant_m - x.ecartDevant_m)[0];
+    if (!suivant) break;
+    dernier = suivant;
   }
   return dernier;
 }

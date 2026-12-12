@@ -1,4 +1,4 @@
-import type { ProfilConnu } from './commun.ts';
+import type { CoureurId, ProfilConnu } from './commun.ts';
 import type { RouteConnue } from './croyances.ts';
 import type { PlanEffort, Volontes } from './volontes.ts';
 
@@ -66,6 +66,8 @@ export interface TenueDeRoue {
   readonly vitesse_m_s: number;
   /** La vitesse qu'il voyait à la roue : d'un pas à l'autre, il voit si elle accélère. */
   readonly vitesseRoue_m_s: number;
+  /** La roue qu'il tenait (UF 5.7 : s'il en change, il ne prend pas l'écart de vitesse entre l'ancienne et la nouvelle pour une accélération ; absent : inconnue). */
+  readonly roue?: CoureurId;
   readonly accelerationPrevue_m_s2: number;
   readonly ecartAcceleration_m_s2: number;
 }

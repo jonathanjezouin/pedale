@@ -52,7 +52,9 @@ function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number,
     ecart_m_s2 = borner(ecart_m_s2 + ROUE.apprentissage_ratio * (precedente.accelerationPrevue_m_s2 - constatee_m_s2), -ROUE.ecartAccelerationMax_m_s2, ROUE.ecartAccelerationMax_m_s2);
   }
   // il voit la roue accélérer ou ralentir (d'un pas à l'autre) et l'accompagne, au lieu d'attendre que l'écart change
-  const roueAccelere_m_s2 = precedente && instant_s > precedente.instant_s ? (r.vitesseRoue_m_s - precedente.vitesseRoue_m_s) / (instant_s - precedente.instant_s) : 0;
+  // (la même roue : s'il vient d'en changer, l'écart de vitesse entre l'ancienne et la nouvelle n'est pas une accélération, UF 5.7)
+  const memeRoue = precedente !== null && (precedente.roue === undefined || precedente.roue === r.id);
+  const roueAccelere_m_s2 = precedente && memeRoue && instant_s > precedente.instant_s ? (r.vitesseRoue_m_s - precedente.vitesseRoue_m_s) / (instant_s - precedente.instant_s) : 0;
   // il se laisse rejoindre (la roue n'est pas encore devant lui) : il lève le pied en douceur, comme il arrive sur une roue par l'arrière
   const rejoint = seLaisseRejoindre(r);
   const decelerationMax_m_s2 = rejoint ? ROUE.decelerationApproche_m_s2 : ROUE.decelerationMax_m_s2;
@@ -78,7 +80,7 @@ function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number,
   const freinage_ratio = Math.max(freinVirage_ratio, freinRoue_ratio);
   // il n'apprend rien d'un pas où il freine pour un virage : la route peut le retenir plus que ses freins (filet de sécurité du monde)
   const prevue_m_s2 = freinVirage_ratio > 0 ? NaN : sansFrein_m_s2 - freinage_ratio * CONDUITE.freinageMaxCorps_m_s2;
-  return { puissance_w, freinage_ratio, tenue: { instant_s, vitesse_m_s: v, vitesseRoue_m_s: r.vitesseRoue_m_s, accelerationPrevue_m_s2: prevue_m_s2, ecartAcceleration_m_s2: ecart_m_s2 } };
+  return { puissance_w, freinage_ratio, tenue: { instant_s, vitesse_m_s: v, vitesseRoue_m_s: r.vitesseRoue_m_s, roue: r.id, accelerationPrevue_m_s2: prevue_m_s2, ecartAcceleration_m_s2: ecart_m_s2 } };
 }
 
 /**

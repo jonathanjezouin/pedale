@@ -125,19 +125,32 @@ export function ecartAuGroupe(place: PlaceVue, p: Prevision): number {
  */
 export function maillonsDevant(autres: readonly CroyanceAutre[], x_m: number, y_m: number, vitesse_m_s: number): number {
   const L = ABRI.longueurVelo_m;
-  const vus = autres.filter((a) => !a.signeDePasser);
-  const voisins = [...vus.map((a) => ({ s: a.ecartDevant_m, d: a.ecartLateral_m })), { s: x_m, d: y_m }];
-  const seul = (a: CroyanceAutre): boolean => !voisins.some((b) => Math.abs(b.s - a.ecartDevant_m) < L
-    && Math.abs(b.d - a.ecartLateral_m) >= PLACE.murMin_m && Math.abs(b.d - a.ecartLateral_m) <= PLACE.murMax_m);
-  const devant = vus.filter((a) => a.ecartDevant_m > x_m + L / 2).sort((a, b) => a.ecartDevant_m - b.ecartDevant_m);
+  const { devant, seuls } = lignes(autres);
+  const aCote = (a: CroyanceAutre): boolean => Math.abs(x_m - a.ecartDevant_m) < L
+    && Math.abs(y_m - a.ecartLateral_m) >= PLACE.murMin_m && Math.abs(y_m - a.ecartLateral_m) <= PLACE.murMax_m;
   const trou_m = ENVIES.risque.trouGroupe_s * Math.max(vitesse_m_s, 3);
   let n = 0, prec = x_m;
   for (const a of devant) {
+    if (a.ecartDevant_m <= x_m + L / 2) continue;
     if (a.ecartDevant_m - prec - L >= trou_m) break;
     prec = a.ecartDevant_m;
-    if (seul(a)) n++;
+    if (seuls.has(a) && !aCote(a)) n++;
   }
   return n;
+}
+
+/** Ceux qu'il voit, de l'arrière vers l'avant, et ceux qui roulent seuls sur leur ligne (sans lui) : calculé une fois par ce qu'il voit. */
+const lignesVues = new WeakMap<readonly CroyanceAutre[], { devant: CroyanceAutre[]; seuls: Set<CroyanceAutre> }>();
+function lignes(autres: readonly CroyanceAutre[]): { devant: CroyanceAutre[]; seuls: Set<CroyanceAutre> } {
+  let r = lignesVues.get(autres);
+  if (r) return r;
+  const L = ABRI.longueurVelo_m;
+  const vus = autres.filter((a) => !a.signeDePasser);
+  const seuls = new Set(vus.filter((a) => !vus.some((b) => Math.abs(b.ecartDevant_m - a.ecartDevant_m) < L
+    && Math.abs(b.ecartLateral_m - a.ecartLateral_m) >= PLACE.murMin_m && Math.abs(b.ecartLateral_m - a.ecartLateral_m) <= PLACE.murMax_m)));
+  r = { devant: [...vus].sort((a, b) => a.ecartDevant_m - b.ecartDevant_m), seuls };
+  lignesVues.set(autres, r);
+  return r;
 }
 
 /**
@@ -178,10 +191,12 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
         * Math.exp(-Math.max(0, prevu(ch).ecartMoyen_m - ROUE.ecartVise_m) / ABRI.longueur_m),
     },
     // rester dans le groupe : garder le contact du groupe d'ici l'horizon ; derrière un coureur qui décroche (UF 5.5), c'est le groupe devant lui qui
-    // compte : il en serait d'autant plus loin que le trou s'ouvre ; et, au fond d'une file, la moindre cassure devant lui l'en décrocherait (UF 5.7)
+    // compte : il en serait d'autant plus loin que le trou s'ouvre ; et, au fond d'une file, la moindre cassure devant lui l'en décrocherait (UF 5.7) ;
+    // ce risque-là ne compte que tant qu'il est au contact : lâché, il n'est plus au fond de la file, il est derrière, et il veut d'abord y revenir
     {
       nom: 'rester dans le groupe', poids: P.groupe,
-      noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m) * (1 - risque(ch.place)),
+      noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m)
+        * (1 - risque(ch.place) * rampe(ch.devant.ecartDevant_m - ABRI.longueurVelo_m, ENVIES.contactPlein_m, ENVIES.contactNul_m)),
     },
     // suivre mon plan : ne pas dépenser plus que prévu, ni entamer son explosion
     {
@@ -262,8 +277,10 @@ export function deciderManoeuvre(c: Croyances, precedente: PlaceChoisie | null, 
   // besoin : à côté de la tête de la file, il n'y a plus de risque, mais plus d'abri non plus (il y serait au vent)
   const force = c.soi.explosionEstimee_ratio;
   const risquee = risqueDe(maillonsDevant(c.autres, 0, 0, c.soi.vitesse_m_s), force) > 0;
+  // (une place à sa hauteur, qui ne le fait pas remonter, ne vaut que si elle l'abrite : sinon, il roulerait au vent à côté de la file)
   const utileDeRemonter = (p: PlaceVue): boolean =>
-    (risquee || Math.abs(p.decalage_m - c.soi.decalage_m) < PLACE.longeLibre_m)
+    (p.ecartDevant_m >= L || p.abri_ratio >= ENVIES.risque.abriACote_ratio)
+    && (risquee || Math.abs(p.decalage_m - c.soi.decalage_m) < PLACE.longeLibre_m)
     && maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s) > ENVIES.risque.maillonsSansRisque_n;
   const vues = c.places.filter((p) => !c.autres.some((a) => a.id === p.devant && a.signeDePasser) && (!p.longe || utileDeRemonter(p)));
   const places: PlaceVue[] = vues.length > 0 ? vues : [{

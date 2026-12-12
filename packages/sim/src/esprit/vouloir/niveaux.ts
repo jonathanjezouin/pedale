@@ -277,10 +277,13 @@ export function evaluerManoeuvre(
   // quoi qu'il fasse, il ne rentre pas dans le coureur juste devant lui, dans son couloir (UF 5.2) : il en tient l'écart, s'il est plus près que la roue qu'il vise
   const bouchon = c.autres
     // celui qui a fait signe de passer et glisse le long de la file (UF 5.4), on le longe : il ne bouche que s'il est vraiment dans sa trajectoire
-    .filter((a) => a.ecartDevant_m > 0 && Math.abs(a.ecartLateral_m) < (a.signeDePasser ? PLACE.longer_m : PLACE.emprise_m) && ecartRoues_m(a) < ROUE.attentePassage_m)
+    // (un coureur à sa hauteur, dont la roue chevauche la sienne, ne le bouche pas : il est à côté de lui, pas devant, UF 5.7)
+    .filter((a) => a.ecartDevant_m > 0 && ecartRoues_m(a) >= 0 && Math.abs(a.ecartLateral_m) < (a.signeDePasser ? PLACE.longer_m : PLACE.emprise_m) && ecartRoues_m(a) < ROUE.attentePassage_m)
     .sort((a, b) => a.ecartDevant_m - b.ecartDevant_m)[0] ?? null;
   const voulue = choix.roue ?? (attend ? passage?.autre ?? null : null);
-  const autre = relais || !bouchon ? voulue : !voulue || bouchon.ecartDevant_m < voulue.ecartDevant_m ? bouchon : voulue;
+  // (une roue visée en diagonale, pas encore devant lui, dans une autre colonne, UF 5.7 : c'est le coureur de son couloir qui le borne)
+  const autre = relais || !bouchon ? voulue
+    : !voulue || bouchon.ecartDevant_m < voulue.ecartDevant_m || (voulue !== bouchon && ecartRoues_m(voulue) < 0) ? bouchon : voulue;
   // en tête, tant qu'un coureur qui a fait son tour glisse le long de la file derrière lui (UF 5.4), il garde sa ligne : la file ne se rabat pas sur lui
   const glisseurDerriere = c.autres.some((a) => a.signeDePasser && a.ecartDevant_m < 0 && a.ecartDevant_m > -RELAIS.porteeGlisse_m);
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
