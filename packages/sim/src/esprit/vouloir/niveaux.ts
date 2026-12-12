@@ -244,14 +244,16 @@ export function evaluerManoeuvre(
   // hors de son groupe : la roue d'un coureur à portée devant lui (UF 4.4), ou celui qu'il voit plus loin et qu'il pourrait chasser (UF 5.6)
   const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue) : { roue: null, raison: null };
   const groupe = c.groupe;
-  const devantDansLeGroupe = groupe !== null && groupe.devant_n > 0;
-  const horsGroupe = roueDevant.roue !== null && !(groupe?.membres.includes(roueDevant.roue.id) ?? false);
   // il revient encore sur la roue devant lui (loin, et nettement plus vite qu'elle) : il la prend d'abord (UF 4.4), le balancier viendra au contact
   const approchee = roueDevant.roue;
   const enApproche = approchee !== null && ecartRoues_m(approchee) > BALANCIER.contact.ecart_m && c.soi.vitesse_m_s - approchee.vitesse_m_s > BALANCIER.contact.rapprochement_m_s;
-  // dans son groupe (UF 5.11) : quelqu'un de son groupe devant lui, ou il en est la tête et personne d'autre n'est à prendre devant
+  // dans son groupe (UF 5.11) : au moins deux coureurs de son groupe devant lui
+  // (en tête, il roule son plan, comme seul ; derrière un seul coureur, il en tient la roue, UF 4.4 ; le balancier, c'est choisir sa zone dans un groupe
+  // devant lui — prendre un relais est une décision du chantier 6)
+  // (lancé seulement : au départ arrêté, chacun prend la roue devant lui, UF 4.4)
+  const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
-    && (devantDansLeGroupe || (groupe.derriere_n > 0 && !horsGroupe && cibleAChasser(c) === null));
+    && lance && groupe.devant_n >= 2;
   const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureSeul_m_s as number, ligne_m: conduite.positionVisee_m, bornerD }, ecartVise_m) : null;
 
   if (decisionB) {

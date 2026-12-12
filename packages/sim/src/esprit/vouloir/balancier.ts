@@ -152,7 +152,7 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
       const devant_m = pression === 'tenir' ? Math.min(Math.max(...CARTE.devant_m), fermeture_m) : dv * H;
       // il ne passe pas à travers la roue de son couloir
       if (roue && pression !== 'reculer' && pression !== 'tenir' && devant_m > ecartRoues_m(roue) - ROUE.ecartVise_m) continue;
-      if ((pression === 'remonter' || pression === 'fort') && devant.length > 0 && devant_m > teteDuGroupe_m) continue;
+      if (pression === 'fort' && devant.length > 0 && devant_m > teteDuGroupe_m) continue;
       // (en tête, ou au vent, reculer dans son couloir, si : celui qui est dans sa roue la tient, et les autres le passent)
       const verifie = !(auVent && pression === 'reculer' && !lateral);
       if (verifie && devant_m !== 0 && !libre(c.autres, devant_m, gauche_m)) continue;
@@ -209,7 +209,7 @@ export function enviesBalancier(c: Croyances, x: Contexte): Envie<PrevisionBalan
   const B = BALANCIER, P = B.poids;
   // (en tête, ses jambes fraîches le gardent devant : l'abri compte moins tant qu'il n'a pas fait son tour)
   const mene = (c.groupe?.devant_n ?? 0) === 0;
-  const jambes = mene ? B.abriFrais_ratio + (1 - B.abriFrais_ratio) * Math.min(1, c.soi.chargeJambes_ratio) : 1;
+  const jambes = mene ? 0 : 1;
   const acoups = c.groupe?.acoups_m_s2 ?? 0;
   return [
     // m'abriter : ce que l'endroit où il serait lui épargne contre l'air, en watts, rapporté à son seuil (UF 5.7) ; moins, les jambes fraîches
@@ -246,6 +246,14 @@ function raisonDe(r: ChoixNote<PrevisionBalancier>, tete: boolean): Raison {
   if (groupe < 0.5) return { code: 'laisser_filer', explication: `Je laisse filer : ${lisible(r.choix)} (${notes}).` };
   if (tete && r.choix.choix.pression !== 'reculer') return { code: 'mener', explication: `Je mène à mon allure : ${notes}.` };
   return { code: `balancier_${r.choix.choix.pression}`, explication: `${lisible(r.choix).replace(/^./, (x) => x.toUpperCase())} : ${notes}.` };
+}
+
+/** La roue de son couloir décroche (UF 5.5) et il ne la tient plus : il la passe pour rester avec le groupe, et il le dit. */
+function passeCeluiQuiDecroche(c: Croyances, r: PrevisionBalancier): Raison | null {
+  const ici = roueDuCouloir(c.autres, 0);
+  if (!ici || !decrochage(c.autres, ici)) return null;
+  if (r.choix.pression === 'tenir' && r.roue?.id === ici.id) return null;
+  return { code: 'viser_le_groupe', explication: `${ici.id} décroche : ${lisible(r)}, pour rester avec le groupe.` };
 }
 
 /** Ce que rend le balancier : son choix (dont il se souvient), ce qu'il veut qu'Agir tienne, où il va sur la chaussée, et le relais qu'il cède. */
@@ -297,6 +305,7 @@ export function deciderBalancier(c: Croyances, precedent: Balancier | null, x: C
   const vraieRoue = (a: CroyanceAutre): RoueTenue => base(a.id, a.vitesse_m_s, ecartRoues_m(a), a.ecartLateral_m, ecartVise_m);
   let roue: RoueTenue | null;
   if (r.choix.pression === 'tenir' && r.roue) roue = vraieRoue(r.roue);
+  else if (tete && r.choix.pression === 'tenir') roue = null;
   else if (tete) {
     // (reculer, en tête : rouler un peu moins vite que son plan ; ceux qui le suivent ne le prennent plus pour l'allure du groupe, ils le passent)
     // (en tête, reculer, c'est lever le pied : jamais accélérer)
@@ -327,6 +336,6 @@ export function deciderBalancier(c: Croyances, precedent: Balancier | null, x: C
     positionVisee_m,
     relais,
     arbitrage: { niveau: 'manoeuvre', retenu: trace(d.retenu, lisible), autre: d.autre ? trace(d.autre, lisible) : null, garde: d.garde },
-    raison: raisonDe(d.retenu, mene),
+    raison: passeCeluiQuiDecroche(c, r) ?? raisonDe(d.retenu, mene),
   };
 }

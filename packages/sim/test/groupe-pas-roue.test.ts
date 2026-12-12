@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CroyanceAutre } from '../src/contrats/index.ts';
 import { decrochage, devantDe } from '../src/esprit/vouloir/chasse.ts';
-import { ENVIES, PLACE } from '../src/esprit/parametres.ts';
+import { BALANCIER, PLACE } from '../src/esprit/parametres.ts';
 import { reductionSillage } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, pas, type Partie } from '../src/moteur/index.ts';
 import { groupes, type CoureurMesure } from './aide/groupe.ts';
@@ -88,7 +88,9 @@ describe('UF 5.5 — passer celui qui décroche (8 coureurs, vallonné)', () => 
     expect(raisons.has('viser_le_groupe')).toBe(true);
   }, 60_000);
 
-  it('retrait des causes : sans le terme « pas plus que mon plan » de « suivre mon plan », ils dépensent plus de force pour suivre et refermer', () => {
+  // UF 5.11 (adapté) : sans relais, le meneur roule son plan et les autres choisissent leur zone ; retirer le terme « pas plus que mon plan » ne change plus
+  // rien de mesurable (−5 %, le hasard de qui mène). Ce qui les fait dépenser peu, c'est l'abri qu'ils cherchent : sans « m'abriter », +20 % (126 kJ contre 105).
+  it('retrait des causes : sans « m’abriter » dans le balancier, ils dépensent plus de force pour suivre', () => {
     const depense = (): number => {
       const prec = new Map<string, number>();
       let j = 0;
@@ -102,12 +104,11 @@ describe('UF 5.5 — passer celui qui décroche (8 coureurs, vallonné)', () => 
       return j;
     };
     const avec = depense();
-    const e = ENVIES as unknown as Record<string, number>;
-    const avant = e.excesPlanNul_ratio as number;
-    e.excesPlanNul_ratio = 1e9;
+    const poids = BALANCIER.poids as unknown as Record<string, number>;
+    const avant = poids.abri as number;
+    poids.abri = 0;
     let sans: number;
-    try { sans = depense(); } finally { e.excesPlanNul_ratio = avant; }
-    // mesuré : +6 % (95,6 kJ contre 90,4) ; l'essentiel de leur dépense est leur plan lui-même, dans les côtes
-    expect(sans).toBeGreaterThan(avec * 1.03);
+    try { sans = depense(); } finally { poids.abri = avant; }
+    expect(sans).toBeGreaterThan(avec * 1.1);
   }, 120_000);
 });

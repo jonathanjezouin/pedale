@@ -51,9 +51,10 @@ describe('UF 5.3 — rester dans le groupe, pas coûte que coûte', () => {
       forceMin = Math.min(forceMin, f.force_j / f.forceMax_j);
       for (const r of p.memoires[faible]?.vouloir.courantes?.manoeuvre.raisons ?? []) codes.add(r.code);
     }, 'vallonne');
-    // à 5 min, il est encore dans le groupe ; il l'a lâché avant la fin (UF 5.6, décision du propriétaire : depuis qu'une chasse se juge jusqu'à être de
+    // à 4 min, il est encore dans le groupe ; il l'a lâché avant la fin (UF 5.6, décision du propriétaire : depuis qu'une chasse se juge jusqu'à être de
     // nouveau à l'abri, il s'accroche plus longtemps et ne lâche que vers 1440 s ; « loin derrière, à plus de 100 m » devient « il a lâché »)
-    expect(retard.find((x) => x.t === 300)?.m ?? Infinity).toBeLessThan(10);
+    // (UF 5.11, adapté : sans relais, le meneur roule son plan, plus vite qu'avant ; le faible lâche dans la première côte, vers 270 s, au lieu de 1440)
+    expect(retard.find((x) => x.t === 240)?.m ?? Infinity).toBeLessThan(10);
     expect(retard.at(-1)?.m ?? 0).toBeGreaterThan(30);
     // il a poussé pour rester, puis il a laissé filer, sans se vider jusqu'au bout
     expect(codes.has('pousser_pour_rester')).toBe(true);

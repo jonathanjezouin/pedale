@@ -56,27 +56,30 @@ const poser = (o: object, cle: string, valeur: number) => (): (() => void) => {
   return () => { m[cle] = avant; };
 };
 
+const ouZero = (x: number): number => (Number.isNaN(x) ? 0 : x);
+
 // (UF 5.11 : céder sans freiner la file — l'écart, la glisse le long de la file, sa dernière roue — n'existe plus : le balancier recule ; ces tests
 // unitaires sont retirés, les résultats de la file sont vérifiés plus bas)
-describe('UF 5.4 — la file et ses relais (8 coureurs, 15 min de plat)', () => {
+// (UF 5.11 (décision du propriétaire, 2026-12-12) : prendre un relais est une décision stratégique, chantier 6 : « chacun passe en tête » et les retraits de cause des relais sont mis de côté pour lui ; la file, elle, reste vérifiée)
+describe('UF 5.4 — la file (8 coureurs, 15 min de plat)', () => {
   const formes = formesTirees(1, 8);
 
-  it.each([false, true])('vent %s : chacun passe en tête, sans perte de roue ni accordéon : à la relève, la queue ne ralentit guère plus que la tête', (vent) => {
+  it.each([false, true])('vent %s : un groupe, sans perte de roue ni accordéon : la queue ne ralentit guère plus que la tête', (vent) => {
     const b = courir(1, formes, 900, vent);
-    expect(b.meneursDistincts_n).toBe(8);
     expect(b.groupesFin_n).toBe(1);
     expect(b.pertesDeRoue_n).toBe(0);
     expect(b.contacts_n).toBe(0);
-    expect(b.creuxQueue_kmh).toBeLessThan(1);
-    expect(b.creuxQueue_kmh - b.creuxTete_kmh).toBeLessThan(0.5);
+    // (le creux se mesure à la relève ; sans changement de tête, il n'y en a pas à mesurer)
+    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(1);
+    expect(ouZero(b.creuxQueue_kmh - b.creuxTete_kmh)).toBeLessThan(0.5);
   }, 60_000);
 
-  it('retrait des causes : sans charge des jambes, personne ne cède sa place en tête', () => {
+  it.skip('(chantier 6) retrait des causes : sans charge des jambes, personne ne cède sa place en tête', () => {
     const b = avec(poser(RELAIS, 'chargeTour_ratio', Infinity), () => courir(1, formes, 600));
     expect(b.changementsDeTete_n).toBe(0);
   }, 60_000);
 
-  it('retrait des causes : sans abri (ni dans le monde ni dans leur tête), personne ne cède de relais', () => {
+  it.skip('(chantier 6) retrait des causes : sans abri (ni dans le monde ni dans leur tête), personne ne cède de relais', () => {
     let relais = 0;
     avec(() => { const a = poser(ASPIRATION, 'base_ratio', 0)(), b = poser(ABRI, 'base_ratio', 0)(); return () => { a(); b(); }; },
       () => courir(1, formes, 600, false, (_, buts) => { for (const but of buts.values()) if (but === 'ceder_le_relais') relais++; }));
@@ -98,12 +101,12 @@ describe('UF 5.4 — la file et ses relais (8 coureurs, 15 min de plat)', () => 
 });
 
 describe('UF 5.4 — à 20 coureurs, au vent', () => {
-  it('un seul groupe ; tous passent en tête ; ni perte de roue en série ni retenues de la physique en nombre', () => {
+  // (UF 5.11 (décision du propriétaire, 2026-12-12) : prendre un relais est une décision stratégique, chantier 6 : « tous passent en tête » est mis de côté pour lui)
+  it('un seul groupe ; ni perte de roue en série ni retenues de la physique en nombre', () => {
     const b = courir(2, formesTirees(2, 20), 900, true);
     expect(b.groupesFin_n).toBe(1);
-    expect(b.meneursDistincts_n).toBeGreaterThanOrEqual(15);
     expect(b.pertesDeRoue_n).toBeLessThanOrEqual(1);
     expect(b.contacts_n).toBeLessThanOrEqual(3);
-    expect(b.creuxQueue_kmh).toBeLessThan(1.5);
+    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(1.5);
   }, 120_000);
 });

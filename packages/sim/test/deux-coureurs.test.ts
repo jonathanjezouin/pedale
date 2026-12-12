@@ -116,7 +116,11 @@ describe('UF 4.2 — pas de contact ; et, depuis l’UF 4.3, l’aspiration n’
     expect(trajet([{ s_m: 300 }, { s_m: 100, forme_ratio: -0.1 }])).toEqual(seul);
   }, 60_000);
 
-  it('deux coureurs de formes différentes : le plus fort va plus vite ; même graine, même course', () => {
+  // UF 5.11 (décision du propriétaire, 2026-12-12) : prendre un relais est une décision du chantier 6. À deux, sans relais, chacun roule son plan ou suit
+  // l'autre tant qu'il roule à plus de 90 % de son allure seul (UF 4.4) : ils arrivent ensemble, et celui qui a suivi a travaillé nettement moins (ici, le
+  // plus fort mène, le plus faible suit ; vers la fin, le plan du suiveur, refait dans la roue, le fait passer dans une côte : la limite de l'UF 4.4).
+  // Avant, les relais faisaient arriver le plus fort 1 % plus tôt.
+  it('deux coureurs de formes différentes : ils arrivent ensemble, celui qui suit travaille moins ; même graine, même course', () => {
     const course = () => {
       const sim = creerSimulation(3, { parcours: ETAPE, coureurs: [{ s_m: 0, d_m: -1 }, { s_m: 0, d_m: 1, forme_ratio: 0.08 }], capaciteJournal_n: 4 });
       for (let k = 0; k < 20_000 && sim.instantane().coureurs.some((c) => c.arrivee_s === null); k++) sim.avancer(4);
@@ -126,7 +130,9 @@ describe('UF 4.2 — pas de contact ; et, depuis l’UF 4.3, l’aspiration n’
     expect(course()).toEqual(a);
     const [lent, fort] = a.coureurs;
     expect(lent?.arrivee_s).not.toBeNull();
-    expect(fort?.arrivee_s ?? Infinity).toBeLessThan((lent?.arrivee_s ?? 0) * 0.99);
+    expect(Math.abs((fort?.arrivee_s ?? Infinity) - (lent?.arrivee_s ?? 0))).toBeLessThan(5);
+    const travaux = [lent?.travail_j ?? 0, fort?.travail_j ?? 0];
+    expect(Math.min(...travaux)).toBeLessThan(0.9 * Math.max(...travaux));
   }, 60_000);
 });
 

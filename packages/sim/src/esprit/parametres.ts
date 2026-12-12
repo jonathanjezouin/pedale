@@ -204,6 +204,7 @@ export const BALANCIER = {
   horizon_s: 6, // il regarde où il serait dans 6 s (le point de la carte) : 1,8 m plus en arrière, 1,8 ou 4,8 m plus en avant
   derive_m: 0.6, // un pas de côté : une emprise
   memeDecalage_m: 0.15, // deux décalages à moins de 15 cm l'un de l'autre n'en font qu'un
+  lance_ratio: 0.8, // il choisit sa zone une fois lancé, à 80 % de l'allure qu'il aurait seul ; avant (le départ arrêté), il prend la roue devant lui
   contact: { ecart_m: 3, rapprochement_m_s: 0.5 }, // il revient sur une roue à plus de 3 m, plus vite qu'elle de 0,5 m/s : il la prend d'abord (UF 4.4)
   evaluation_s: 20, // il juge ce que lui coûte un choix sur 20 s : le temps de s'y rendre, puis d'y rester
   reference_n: 3, // l'allure du groupe autour de lui : la vitesse moyenne des 3 coureurs de son groupe les plus proches devant lui

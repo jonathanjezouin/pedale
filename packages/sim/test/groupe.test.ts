@@ -185,5 +185,5 @@ describe('UF 5.1 — le banc de groupe (version réduite)', () => {
     expect(a.abriHorsTete_ratio).toBeGreaterThan(0.35);
     expect(a.vitesseMoyenne_kmh).toBeGreaterThan(30);
     expect(a.vitesseMoyenne_kmh).toBeLessThan(50);
-  });
+  }, 60_000); // (deux courses de 10 min à 8 : le balancier de l'UF 5.11 coûte plus que les places, il passe les 5 s par défaut)
 });

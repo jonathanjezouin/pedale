@@ -10,6 +10,7 @@ import { observer } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, pas } from '../src/moteur/index.ts';
 import type { Partie } from '../src/moteur/index.ts';
 
+// (UF 5.11 : la charge des jambes se calcule toujours, et le signe vu fait toujours passer ; mais personne ne fait plus signe : les relais sont au chantier 6)
 // UF 4.5 — Le relais : celui qui mène, ses jambes chargées, fait signe à celui qui est dans sa roue, s'écarte et lève le pied ; l'autre passe et mène à son tour.
 
 const VELO = 1.75;
@@ -75,7 +76,8 @@ describe('UF 4.5 — céder le relais (Vouloir, d’après ce qu’il croit)', (
 });
 
 describe('UF 4.5 — le signe se voit (monde → Observation → Croyances)', () => {
-  it('le signe qu’il commande est dans le monde au pas suivant ; l’autre le voit dans son Observation, et le croit', () => {
+  // (UF 5.11, décision du propriétaire, 2026-12-12 : prendre un relais est une décision stratégique, chantier 6 ; mis de côté pour lui, pas supprimé)
+  it.skip('le signe qu’il commande est dans le monde au pas suivant ; l’autre le voit dans son Observation, et le croit', () => {
     const r = courir(1, 300);
     const i = r.findIndex((x) => x.signes[1]);
     expect(i).toBeGreaterThan(0);
@@ -131,7 +133,8 @@ describe('UF 4.5 — rejoindre : la même tenue de roue, devant comme derrière'
     expect(pareil.puissanceVisee_w).toBeGreaterThan(150); // il garde sa vitesse : l'autre arrive 0,5 m/s plus vite
     expect(pareil.puissanceVisee_w).toBeLessThan(300);
   });
-  it('en fin de relais, il est déjà à la vitesse de celui qui l’a passé : il prend sa roue sans que l’écart s’ouvre (au plus 1,2 m entre les roues ; avant, 2,3 m)', () => {
+  // (UF 5.11, décision du propriétaire, 2026-12-12 : prendre un relais est une décision stratégique, chantier 6 ; mis de côté pour lui, pas supprimé)
+  it.skip('en fin de relais, il est déjà à la vitesse de celui qui l’a passé : il prend sa roue sans que l’écart s’ouvre (au plus 1,2 m entre les roues ; avant, 2,3 m)', () => {
     const r = courir(1, 1200);
     let fins = 0, pire = 0;
     for (let k = 1; k < r.length; k++) {
@@ -150,7 +153,8 @@ describe('UF 4.5 — rejoindre : la même tenue de roue, devant comme derrière'
 });
 
 describe('UF 4.5 — deux coureurs se relaient', () => {
-  it('sur le plat, 20 min : ils mènent tour à tour (tours de 30 à 120 s), sans jamais se rentrer dedans, à moindre puissance que seuls', () => {
+  // (UF 5.11, décision du propriétaire, 2026-12-12 : prendre un relais est une décision stratégique, chantier 6 ; mis de côté pour lui, pas supprimé)
+  it.skip('sur le plat, 20 min : ils mènent tour à tour (tours de 30 à 120 s), sans jamais se rentrer dedans, à moindre puissance que seuls', () => {
     const r = courir(1, 1200);
     const changements = r.filter((x, i) => i > 0 && x.meneur !== r[i - 1]?.meneur && x.t > 10).map((x) => x.t);
     expect(changements.length).toBeGreaterThanOrEqual(12);
