@@ -1,7 +1,7 @@
 import type { Arbitrage, Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
 import { ABRI, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
+import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
 import { deciderManoeuvre, plafondDe, prevoir, situation, type ChoixManoeuvre } from './place.ts';
@@ -245,7 +245,9 @@ export function evaluerManoeuvre(
   // s'accorde pour la tenir, dans le cadre de son intention
   const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) : 0;
   const cadreMax_w = borneDe(intention.cadre, 'puissanceEffortCourt_w')?.max ?? borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
-  const sit = situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w);
+  // le besoin de force de son plan devant lui (UF 5.10) : il rend la force d'aujourd'hui plus chère
+  const besoin_ratio = plan ? besoinDeForce(plan, c.resteAParcourir.position_m, c.soi.seuilCru_w, c.soi.forceMaxCru_j) : 0;
+  const sit = situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w, besoin_ratio);
   const decisionRoue = roueDevant.roue ? deciderManoeuvre(c, placePrecedente, roueDevant.roue, sit) : null;
   // personne à portée de roue, mais un coureur en vue devant (UF 5.6) : il pèse aussi de le recoller, contre rouler à son plan ; il ne chasse que si
   // ses envies le disent (un effort au-dessus de son plan) ; sinon, rien ne change

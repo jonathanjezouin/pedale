@@ -1,9 +1,9 @@
 // La place qu'il prend dans le groupe et l'effort qu'il s'accorde pour la tenir (UF 5.2, UF 5.3) : la brique « décider » arbitre trois envies.
 // Tout vient de ce qu'il CROIT (`croyances.places`, `croyances.autres`, son idée de l'effort), jamais du monde.
 import type { Arbitrage, ChoixArbitre, CroyanceAutre, Croyances, PlaceChoisie, PlaceVue, Raison } from '../../contrats/index.ts';
-import { ABRI, EFFORT, ENVIES, PLACE, ROUE } from '../parametres.ts';
+import { ABRI, EFFORT, ENVIES, PLACE, PRIX_FORCE, ROUE } from '../parametres.ts';
 import { decider, type ChoixNote, type Envie } from './decider.ts';
-import { puissanceNecessaire } from './planification.ts';
+import { prixDeLaForce, puissanceNecessaire } from './planification.ts';
 
 /** Ce que vaut une place pour son abri (UF 5.2) : l'abri qu'il y croit, moins ce que lui coûte de s'y déplacer (de côté, en avant, en arrière). */
 export function valeurPlace(p: PlaceVue, soi_m: number): number {
@@ -36,9 +36,14 @@ export interface Situation {
   readonly ventDeTravers_m_s: number;
   readonly force_j: number;
   readonly puissanceMax_w: number;
+  /** Ce qu'il croit de sa force (en part) et ce qu'elle vaut au plus (UF 5.10). */
+  readonly force_ratio: number;
+  readonly forceMax_j: number;
+  /** Le besoin de force de son plan devant lui (UF 5.10 : `besoinDeForce`). */
+  readonly besoin_ratio: number;
 }
 
-export function situation(c: Croyances, plan_w: number, puissanceMax_w: number): Situation {
+export function situation(c: Croyances, plan_w: number, puissanceMax_w: number, besoin_ratio = 0): Situation {
   return {
     seuil_w: c.soi.seuilCru_w,
     plan_w,
@@ -47,6 +52,9 @@ export function situation(c: Croyances, plan_w: number, puissanceMax_w: number):
     ventDeTravers_m_s: c.soi.ventDeTravers_m_s,
     force_j: Math.max(0, c.soi.forceEstimee_ratio - EFFORT.plancherForce_ratio) * c.soi.forceMaxCru_j,
     puissanceMax_w,
+    force_ratio: c.soi.forceEstimee_ratio,
+    forceMax_j: c.soi.forceMaxCru_j,
+    besoin_ratio,
   };
 }
 
@@ -157,12 +165,12 @@ function lignes(autres: readonly CroyanceAutre[]): { devant: CroyanceAutre[]; se
  * Le risque d'une place (UF 5.7) : la part de « rester dans le groupe » qu'il lui retire, selon ses maillons, tant qu'il a encore de la force pour remonter
  * (`force_ratio` : ce qu'il croit lui rester de sa force).
  */
-export const risqueDe = (maillons_n: number, force_ratio: number): number => {
+export const risqueDe = (maillons_n: number): number => {
   const R = ENVIES.risque;
-  return R.part_ratio * (1 - rampe(maillons_n, R.maillonsSansRisque_n, R.maillonsPlein_n)) * (1 - rampe(force_ratio, R.forceNulle_ratio, R.forcePleine_ratio));
+  return R.part_ratio * (1 - rampe(maillons_n, R.maillonsSansRisque_n, R.maillonsPlein_n));
 };
 
-/** Les trois envies de la Manœuvre (UF 5.3). */
+/** Les envies de la Manœuvre : m'abriter, rester dans le groupe, suivre mon plan (UF 5.3) ; ménager ma force (UF 5.10). */
 export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvre>[] {
   const P = ENVIES.poids;
   const cache = new Map<ChoixManoeuvre, Prevision>();
@@ -178,7 +186,7 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
   const risque = (p: PlaceVue): number => {
     let r = risques.get(p);
     if (r === undefined) {
-      r = risqueDe(maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s), c.soi.forceEstimee_ratio);
+      r = risqueDe(maillonsDevant(c.autres, p.ecartDevant_m, p.decalage_m - c.soi.decalage_m, c.soi.vitesse_m_s));
       risques.set(p, r);
     }
     return r;
@@ -198,14 +206,15 @@ export function enviesManoeuvre(c: Croyances, s: Situation): Envie<ChoixManoeuvr
       noter: (ch) => rampe(ecartAuGroupe(ch.place, prevu(ch)), ENVIES.contactPlein_m, ENVIES.contactNul_m)
         * (1 - risque(ch.place) * rampe(ch.devant.ecartDevant_m - ABRI.longueurVelo_m, ENVIES.contactPlein_m, ENVIES.contactNul_m)),
     },
-    // suivre mon plan : ne pas dépenser plus que prévu, ni entamer sa force
+    // suivre mon plan : ne pas dépenser plus que prévu
     {
-      nom: 'suivre mon plan', poids: P.plan, noter: (ch) => {
-        const p = prevu(ch);
-        const exces = Math.max(0, p.puissance_w - s.plan_w) / s.seuil_w / ENVIES.excesPlanNul_ratio;
-        const part = s.force_j > 0 ? Math.min(1, p.force_j / s.force_j) : 0;
-        return (1 - Math.min(1, exces)) * (1 - ENVIES.partForce_ratio * part);
-      },
+      nom: 'suivre mon plan', poids: P.plan, noter: (ch) => 1 - Math.min(1, Math.max(0, prevu(ch).puissance_w - s.plan_w) / s.seuil_w / ENVIES.excesPlanNul_ratio),
+    },
+    // ménager ma force (UF 5.10) : ce qu'il en laisserait, au prix qu'elle a pour lui : presque rien quand elle est pleine, beaucoup près de zéro, et plus
+    // quand son plan en aura besoin plus loin
+    {
+      nom: 'ménager ma force', poids: P.force, noter: (ch) =>
+        1 - Math.min(1, prixDeLaForce(s.force_ratio, s.force_ratio - prevu(ch).force_j / Math.max(1, s.forceMax_j), s.besoin_ratio) / PRIX_FORCE.nul),
     },
   ];
 }
@@ -275,8 +284,7 @@ export function deciderManoeuvre(c: Croyances, precedente: PlaceChoisie | null, 
   const L = ABRI.longueurVelo_m;
   // les places le long de la file (UF 5.7) : seulement si la sienne est risquée, ou s'il y est déjà (dans son couloir) ; et pas plus loin qu'il n'en a
   // besoin : à côté de la tête de la file, il n'y a plus de risque, mais plus d'abri non plus (il y serait au vent)
-  const force = c.soi.forceEstimee_ratio;
-  const risquee = risqueDe(maillonsDevant(c.autres, 0, 0, c.soi.vitesse_m_s), force) > 0;
+  const risquee = risqueDe(maillonsDevant(c.autres, 0, 0, c.soi.vitesse_m_s)) > 0;
   // (une place à sa hauteur, qui ne le fait pas remonter, ne vaut que si elle l'abrite : sinon, il roulerait au vent à côté de la file)
   const utileDeRemonter = (p: PlaceVue): boolean =>
     (p.ecartDevant_m >= L || p.abri_ratio >= ENVIES.risque.abriACote_ratio)

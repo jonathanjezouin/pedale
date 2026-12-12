@@ -1,5 +1,5 @@
 import type { Croyances, Penchant, PlanEffort, ProfilConnu } from '../../contrats/index.ts';
-import { ALEAS, EFFORT } from '../parametres.ts';
+import { ALEAS, EFFORT, PRIX_FORCE } from '../parametres.ts';
 
 // Planifier son effort (UF 3.8). Il connaît le profil du parcours ; il choisit la puissance à donner sur chaque tronçon pour finir le plus vite
 // qu'il peut avec ce qu'il lui reste. Tout est calculé avec SES croyances sur son corps et sa machine (`soi.seuilCru_w`, `EFFORT`), pas avec la vérité du monde.
@@ -361,4 +361,29 @@ export function vitessePlanifiee(plan: PlanEffort, position_m: number): number {
   if (n === 0) return 0;
   const k = Math.min(Math.max(Math.floor(position_m / plan.pas_m) - plan.premierTroncon_n, 0), n - 1);
   return plan.vitesse_m_s[k] as number;
+}
+
+/**
+ * Le besoin de force de son plan devant lui (UF 5.10) : ce que le plan prévoit de dépenser au-dessus de son seuil, chaque joule pesé par
+ * exp(−t / `PRIX_FORCE.besoinTemps_s`) (t : le temps qu'il compte mettre pour y arriver), rapporté à sa force. 0 : son plan ne sort pas du seuil d'ici là.
+ */
+export function besoinDeForce(plan: PlanEffort, position_m: number, seuil_w: number, forceMax_j: number): number {
+  if (forceMax_j <= 0) return 0;
+  const tau = PRIX_FORCE.besoinTemps_s;
+  let t = 0, besoin_j = 0;
+  const k0 = Math.max(0, Math.floor(position_m / plan.pas_m) - plan.premierTroncon_n);
+  for (let k = k0; k < plan.puissance_w.length && t < 5 * tau; k++) {
+    const p = plan.puissance_w[k] as number;
+    const d = plan.pas_m / Math.max(plan.vitesse_m_s[k] as number, 0.5);
+    if (p > seuil_w) besoin_j += (p - seuil_w) * d * Math.exp(-t / tau);
+    t += d;
+  }
+  return besoin_j / forceMax_j;
+}
+
+/** Le prix d'entamer sa force de `f0` à `f1` (en part de sa force, UF 5.10), avec le besoin de son plan. 0 s'il n'en entame pas. */
+export function prixDeLaForce(f0: number, f1: number, besoin_ratio: number): number {
+  const a = Math.min(1, Math.max(0, f0)), b = Math.min(a, Math.max(0, f1));
+  const n = PRIX_FORCE.exposant;
+  return (1 + PRIX_FORCE.besoinPoids * Math.min(PRIX_FORCE.besoinMax, Math.max(0, besoin_ratio))) * ((1 - b) ** n - (1 - a) ** n);
 }

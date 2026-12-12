@@ -1590,7 +1590,7 @@ Dans **Interpréter**, trois croyances nouvelles (rien ne s'en sert encore : la 
 - **Rien ne change dans les courses** : le banc de groupe à 20 (5 graines, avec et sans vent) donne les mêmes chiffres, au coût près : 2,2 → 2,9 ms par pas (au-dessus du budget de 2 ms de l'UF 5.7, que l'UF 5.11 doit retrouver en retirant les places).
 - **Au banc d'essai** : la carte du coureur suivi, des disques autour de lui, orangés d'autant plus qu'il s'y croit abrité, gris là où il toucherait quelqu'un (case « Carte ») ; la lecture « Ce qu'il croit du groupe » : « 18 devant, 1 derrière (avance 5 %) · allure 33 km/h · à-coups subis 0,01 m/s² ».
 
-### UF 5.10 — Le prix de la force
+### UF 5.10 — Le prix de la force  *(réalisée : `prixDeLaForce` et `besoinDeForce` dans `esprit/vouloir/planification.ts`, `PRIX_FORCE` dans `esprit/parametres.ts`, l'envie « ménager ma force » dans `esprit/vouloir/place.ts`, `test/prix-force.test.ts` (4 tests) ; version 0.5.10)*
 
 Aujourd'hui, « suivre mon plan » retire jusqu'à la moitié de sa note selon la **part** de sa force qu'il entamerait : 10 % de force coûtent autant pleine que presque vide. Le **prix de la force** :
 - il croît quand elle baisse : faible quand elle est pleine, très élevé près de zéro (entamer, de f₀ à f₁, coûte l'aire sous ce prix entre les deux) ;
@@ -1605,6 +1605,15 @@ Branché d'abord sur la Manœuvre de l'UF 5.7, à la place de la part de force e
 - [auto] Le départ trop rapide : derrière un coureur qui roule trop vite pour lui, il suit tant que sa force est haute et le laisse filer avant de la vider.
 - [auto] Le col final : un plan qui a besoin de sa force plus loin la rend plus chère : il laisse filer plus tôt un même coureur trop rapide qu'avec un parcours plat.
 - [auto] Le banc de groupe ne se dégrade pas (décrochages, pertes de roue).
+
+**Bilan.**
+- **Le prix** : entamer sa force de f₀ à f₁ coûte (1 − f₁)³ − (1 − f₀)³ (`PRIX_FORCE.exposant`) : les 10 premiers pourcents ne coûtent presque rien (0,001), de 30 % à 20 % plus de dix fois ce que coûtent ceux de 90 % à 80 %.
+- **Le besoin** : la force que son plan prévoit de dépenser au-dessus de son seuil plus loin, rapportée à ce qu'il en a, pesée par exp(−t / 600 s) selon le temps qu'il lui faut pour y arriver (`besoinTemps_s`) ; elle multiplie le prix par 1 + 0,5 × besoin (`besoinPoids`, plafonné à 2).
+- **Une envie à part, « ménager ma force »** : 1 − prix / 0,3 (`PRIX_FORCE.nul` : au-delà de ce prix, il n'en veut plus du tout), pesée 1 ; « suivre mon plan » ne compte plus que l'excès de puissance sur son plan et passe à 0,5. Plié dans « suivre mon plan », le prix n'y changeait rien : ce sont les deux envies côte à côte qui font le balancier. Le seuil de 50 % de force de l'UF 5.7 (`forceNulle_ratio`, `forcePleine_ratio`, `partForce_ratio`) disparaît.
+- **Le départ trop rapide** (montagne, graine 4, parcours inconnu, meneur piloté à 380 W) : il le laisse filer à 313 s avec 30 % de sa force (avant : 603 s, 13 %). Sur 5 graines et 340 à 380 W, il ne descend jamais sous 14 % avant de lâcher.
+- **Le vallonné** (graine 4, meneur à 400 W sans relâche) : au contact plus de 90 % du temps, il descend sous 85 % de force dans les côtes et en refait plus de 10 points.
+- **Le col final : montré seulement au niveau du prix** (une côte prévue à 200 s le multiplie par 1,3 ; à 2 000 s, presque rien). En course, la comparaison parcours connu / inconnu ne le montre pas : seul, parcours connu, son plan vide déjà sa force jusqu'à 5 % dans les cols (et 98 % à l'aveugle), si bien que celui qui connaît la montagne suit plus longtemps, parce que son plan l'y autorise. Il faudrait un parcours plat qui finit par un col, que le générateur ne sait pas faire : à reprendre avec le chantier des parcours, ou un parcours écrit à la main pour les tests.
+- **Le banc de groupe à 20** (5 graines) : ni décrochage ni perte de roue de plus (0,2 / 0,0 par course) ; plus d'efforts au-dessus du seuil (102 → 120 par coureur et par heure sans vent, 129 → 160 au vent) et, au vent, plus de retenues de la physique (20 → 34) : sans le seuil de 50 %, il se bat un peu plus pour les places que l'UF 5.7 choisit encore. L'UF 5.11 retire ces places.
 
 ### UF 5.11 — Le balancier
 

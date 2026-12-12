@@ -169,6 +169,20 @@ export const PLACE = {
 } as const;
 
 /**
+ * Le prix de la force (UF 5.10) : ce que lui coûte, à ses yeux, d'entamer sa force. Entamer de f₀ à f₁ (en part de sa force) coûte (1 − f₁)^n − (1 − f₀)^n :
+ * presque rien quand elle est pleine, beaucoup près de zéro (le vallonné se tient, le départ trop rapide le crame). Le prix monte quand son plan en aura
+ * besoin plus loin : la force que son plan prévoit de dépenser au-dessus de son seuil, chaque joule pesé par exp(−t / `besoinTemps_s`) (celle qu'il aura le
+ * temps de refaire compte moins), rapportée à sa force, multiplie le prix par 1 + `besoinPoids` × ce besoin (au plus `besoinMax`). Ce sont SES réglages.
+ */
+export const PRIX_FORCE = {
+  exposant: 3, // (1 − f)^3 : entamer les 10 premiers pourcents ne coûte presque rien ; de 30 % à 20 %, 17 fois plus que de 90 % à 80 %... (voir le test)
+  nul: 0.3, // « ménager ma force » ne lui trouve plus rien quand le prix atteint 0,3 (vider sa force de moitié en partant plein : 0,125, 40 % de sa note)
+  besoinTemps_s: 600, // il pèse la force que son plan dépensera dans les 10 minutes qui viennent plus que celle d'après (il la refera d'ici là)
+  besoinPoids: 0.5,
+  besoinMax: 2,
+} as const;
+
+/**
  * La carte de chaleur et le groupe tels qu'il les croit (UF 5.9). Ce sont SES réglages : où il regarde autour de lui, ce qu'il appelle son groupe,
  * et sur combien de temps il ressent les à-coups.
  */
@@ -186,7 +200,7 @@ export const CARTE = {
  * efforts qu'il envisage pour tenir sa place, et comment il juge de garder le contact. Ce sont SES réglages.
  */
 export const ENVIES = {
-  poids: { abri: 1, groupe: 1, plan: 1 },
+  poids: { abri: 1, groupe: 1, plan: 0.5, force: 1 },
   efforts_ratio: [1, 1.15, 1.4], // pour tenir sa place, il envisage, en plus de la puissance de son plan, son seuil, 115 % et 140 % de son seuil (le plus fort que son objectif lui permet : `VOULOIR.plafondObjectifNormal_ratio`)
   horizon_s: 20, // il juge s'il garde le contact d'ici 20 s...
   // ... ou, s'il lui faut du temps pour refermer (UF 5.6), jusqu'à 15 s après avoir recollé, quand il serait de nouveau à l'abri : une chasse se juge à
@@ -198,7 +212,7 @@ export const ENVIES = {
   contactPlein_m: 2, // ... pleinement s'il serait à moins de 2 m de la roue (entre les roues)...
   contactNul_m: 10, // ... plus du tout au-delà de 10 m
   excesPlanNul_ratio: 0.3, // « suivre mon plan » ne lui trouve plus rien à 30 % de son seuil au-dessus de son plan...
-  partForce_ratio: 0.5, // ... et lui retire jusqu'à la moitié de sa note selon la part de sa force qu'il y laisserait
+  // (la force qu'il y laisserait, c'est l'envie « ménager ma force », au prix de la force : UF 5.10, `PRIX_FORCE`)
   // il garde son choix 3 s au moins, et n'en change que pour 0,03 de plus ; mais pas un choix qui lui fait perdre le groupe (UF 5.5) : si un autre le garde
   // nettement mieux (0,5 de plus pour « rester dans le groupe »), il en change tout de suite
   stabilite: { tenueMini_s: 3, gainChangement: 0.03, rompre: { envie: 'rester dans le groupe', ecart: 0.5 } },
@@ -211,10 +225,9 @@ export const ENVIES = {
    * d'eux) sont autant de maillons où une cassure le décrocherait. Nul jusqu'à 3 maillons, il retire à « rester dans le groupe » jusqu'à `part_ratio` vers
    * 10. Un peu moins de la moitié : le risque seul ne doit jamais valoir de perdre le groupe (la règle `rompre` de l'UF 5.5 joue à 0,5).
    */
-  // Il ne s'en soucie que tant qu'il a encore de la force pour remonter (validé) : pleinement s'il croit sa force pleine à 80 % au moins, plus du tout
-  // à 50 % ou moins (un coureur entamé reste où il est : remonter le long de la file, au vent, le ferait décrocher)
+  // (UF 5.10 : il ne s'en soucie plus seulement tant qu'il a de la force : c'est le prix de la force qui retient un coureur entamé de remonter)
   // Une place le long de la file, à sa hauteur (elle ne le fait pas remonter), ne vaut que si elle l'abrite d'au moins 30 % : sinon, il y roulerait au vent
-  risque: { maillonsSansRisque_n: 3, maillonsPlein_n: 10, part_ratio: 0.45, trouGroupe_s: 1, forceNulle_ratio: 0.5, forcePleine_ratio: 0.8, abriACote_ratio: 0.3 },
+  risque: { maillonsSansRisque_n: 3, maillonsPlein_n: 10, part_ratio: 0.45, trouGroupe_s: 1, abriACote_ratio: 0.3 },
 } as const;
 
 /**
