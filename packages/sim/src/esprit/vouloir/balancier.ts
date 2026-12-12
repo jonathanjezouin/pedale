@@ -221,7 +221,7 @@ export function enviesBalancier(c: Croyances, x: Contexte): Envie<PrevisionBalan
     // tenir mon allure : plus vite que son plan lui coûte, plus lent le retarde (sous 90 % de l'allure qu'il aurait seul, comme pour prendre une roue, UF 4.4)
     {
       nom: 'tenir mon allure', poids: P.allure, noter: (p) => (1 - Math.min(1, Math.max(0, p.puissance_w - s.plan_w) / s.seuil_w / ENVIES.excesPlanNul_ratio))
-        * (1 - Math.min(1, Math.max(0, ROUE.vitesseMinPrise_ratio * x.allureSeul_m_s - p.vitesse_m_s) / B.lenteurNulle_m_s)),
+        * (1 - Math.min(1, Math.max(0, x.allureSeul_m_s - p.vitesse_m_s) / B.lenteurNulle_m_s)),
     },
     // garder de la marge : son avance dans le groupe, d'autant plus qu'il y subit des à-coups
     { nom: 'garder de la marge', poids: P.marge * Math.min(1, B.marge.base_ratio + acoups / B.marge.acoupsPlein_m_s2), noter: (p) => p.avance_ratio },
