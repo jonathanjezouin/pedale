@@ -1,4 +1,4 @@
-import type { Arbitrage, PlaceChoisie, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
+import type { Arbitrage, Balancier, Chasse, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
 import { memeCadre } from './cadre.ts';
 import { detecterEvenements } from './evenements.ts';
 import { evaluerIntention, evaluerManoeuvre, evaluerObjectif } from './niveaux.ts';
@@ -44,22 +44,23 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   const cadreManoeuvreChange = prev ? !memeCadre(prev.intention.cadre, intention.cadre) : true;
   const causeM = cause(prev?.manoeuvre) ?? (cadreManoeuvreChange ? 'cadre_modifie' : null);
   // la manœuvre et la roue qu'elle tient (UF 4.4) : il se souvient de la roue qu'il tenait, pour ne pas la lâcher à la première occasion
-  // (la roue derrière laquelle il attend pour passer quelqu'un ne compte pas : il ne veut pas la garder)
-  // (celle dont il se laissait rejoindre, ou de celui à qui il cédait le relais, compte : quand elle passe devant lui, il la tient)
-  const tenue = prev && ['tenir_la_roue', 'prendre_la_roue', 'se_laisser_rejoindre', 'ceder_le_relais'].includes(prev.manoeuvre.but) ? prev.roue?.id ?? null : null;
+  // (la roue derrière laquelle il attend pour passer quelqu'un ne compte pas : il ne veut pas la garder ; une allure n'est pas une roue)
+  const tenue = prev && (['tenir_la_roue', 'prendre_la_roue'].includes(prev.manoeuvre.but) || prev.manoeuvre.but.startsWith('balancier_')) && !prev.roue?.allure
+    ? prev.roue?.id ?? null : null;
   let roue: RoueTenue | null = prev?.roue ?? null;
-  // le relais qu'il cédait (UF 4.5) : il s'en souvient jusqu'à ce que l'autre l'ait passé
   let relais: RelaisCede | null = prev?.relais ?? null;
-  const relaisPrecedent = relais;
-  // la place qu'il avait dans le groupe (UF 5.2) : il la garde, sauf pour une nettement meilleure
-  const placePrecedente = prev?.place ?? null;
-  let place: PlaceChoisie | null = placePrecedente;
+  // son balancier dans le groupe (UF 5.11) et la roue qu'il chasse hors de son groupe (UF 5.6) : il les garde, sauf pour nettement mieux
+  const balancierPrecedent = prev?.balancier ?? null;
+  const chassePrecedente = prev?.chasse ?? null;
+  let balancier: Balancier | null = balancierPrecedent;
+  let chasse: Chasse | null = chassePrecedente;
   let arbitrage: Arbitrage | null = prev?.arbitrage ?? null;
   const manoeuvrer = (cause_: string): Volonte => {
-    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, relaisPrecedent, placePrecedente);
+    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente);
     roue = m.roue;
     relais = m.relais;
-    place = m.place;
+    balancier = m.balancier;
+    chasse = m.chasse;
     arbitrage = m.arbitrage;
     return m.volonte;
   };
@@ -86,7 +87,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     }
   }
 
-  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, place, arbitrage };
+  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, balancier, chasse, arbitrage };
   const visee_w = manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? 0;
   const raisons: Raison[] = [objectif, intention, manoeuvre].flatMap((n) =>
     n.raisons.map((r) => ({ code: `${n.niveau}:${r.code}`, explication: `[${n.niveau}] ${r.explication}` })),

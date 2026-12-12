@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CroyanceAutre, Croyances } from '../src/contrats/index.ts';
 import { decider, type Envie } from '../src/esprit/vouloir/decider.ts';
-import { deciderManoeuvre, situation } from '../src/esprit/vouloir/place.ts';
-import { placesVues } from '../src/esprit/interpreter/places.ts';
+import { deciderChasse, situation } from '../src/esprit/vouloir/chasse.ts';
 import { ENVIES } from '../src/esprit/parametres.ts';
 
 // UF 5.3 — la brique « décider » : des choix, des envies qui les notent de 0 à 1, des poids ; la plus haute somme pondérée, tenue un moment.
@@ -62,37 +61,37 @@ const croyances = (autres: CroyanceAutre[], v = 11, force = 1): Croyances => ({
   },
   resteAParcourir: { distance_m: 10_000, tempsEstime_s: 1000, profil: { pas_m: 100, longueur_m: 20_000, pente_ratio: [] }, position_m: 0, finCrue_m: 10_000 },
   routeDevant: [], routeConnue: { pas_m: 5, debut_m: 0, courbure_rad_m: [], demiChaussee_m: [], ecartLecture_m: [] }, virages: [],
-  autres, places: placesVues(autres, 0, 2.25), groupe: null,
+  autres, groupe: null,
 });
 
+// (UF 5.11 : hors du groupe — derrière une roue, ou en chasse ; dans le groupe, c'est le balancier)
 describe('UF 5.3 — la Manœuvre arbitre sa place et son effort', () => {
   it('dans la roue, à la même vitesse : il reste à la puissance de son plan', () => {
     const r = autre('r', 2.25, 0);
     const c = croyances([r]);
-    const d = deciderManoeuvre(c, null, r, situation(c, 220, 1.4 * 270));
-    expect(d.place?.pousse_ratio).toBeNull();
+    const d = deciderChasse(c, null, r, situation(c, 220, 1.4 * 270));
+    expect(d.choix?.pousse_ratio).toBeNull();
   });
   it('la roue s’en va (elle roule 1 m/s plus vite et il en est à 3 m) : il pousse au-dessus de son plan pour ne pas perdre le groupe', () => {
     const r = autre('r', 1.75 + 3, 0, 12);
     const c = croyances([r]);
-    const d = deciderManoeuvre(c, null, r, situation(c, 220, 1.4 * 270));
-    expect(d.place?.pousse_ratio).not.toBeNull();
+    const d = deciderChasse(c, null, r, situation(c, 220, 1.4 * 270));
+    expect(d.choix?.pousse_ratio).not.toBeNull();
     expect(d.raison?.code).toBe('pousser_pour_rester');
   });
   it('force vide et une roue bien plus rapide : il laisse filer, sans s’acharner', () => {
     const r = autre('r', 1.75 + 4, 0, 13.5);
     const c = croyances([r], 11, 0.03);
-    const d = deciderManoeuvre(c, null, r, situation(c, 220, 1.4 * 270));
-    expect(d.place?.pousse_ratio ?? 0).toBeLessThanOrEqual(1);
+    const d = deciderChasse(c, null, r, situation(c, 220, 1.4 * 270));
+    expect(d.choix?.pousse_ratio ?? 0).toBeLessThanOrEqual(1);
     expect(d.raison?.code).toBe('laisser_filer');
   });
-  it('règle dure : jamais plus que son cadre, quel que soit ce qu’il voudrait ; jamais une place barrée', () => {
+  it('règle dure : jamais plus que son cadre, quel que soit ce qu’il voudrait', () => {
     const r = autre('r', 1.75 + 5, 0, 13);
     const c = croyances([r, autre('voisin', 0.3, 0.7)]);
-    const d = deciderManoeuvre(c, null, r, situation(c, 220, 280));
+    const d = deciderChasse(c, null, r, situation(c, 220, 280));
     expect(d.puissanceMax_w).toBeLessThanOrEqual(280);
     expect(ENVIES.efforts_ratio.some((x) => x * 270 > 280)).toBe(true);
-    expect(c.places.map((p) => p.devant)).toEqual(['r']); // la place derrière r, côté voisin, est barrée : il ne la voit pas
-    expect(d.place?.devant).toBe('r');
+    expect(d.choix?.devant.id).toBe('r');
   });
 });

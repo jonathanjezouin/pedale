@@ -91,22 +91,38 @@ export interface RoueTenue {
   readonly puissanceMax_w: number;
   /** Quand elle est derrière lui (il se laisse rejoindre) : de combien au plus il roule moins vite qu'elle (UF 5.4 ; absent : la marge ordinaire). */
   readonly margeRejoindre_m_s?: number;
+  /**
+   * Ce n'est pas une roue mais une allure (UF 5.11) : il vise `vitesseRoue_m_s` sans coureur à suivre (`ecartRoues_m` = `ecartVise_m`) ; il ne freine pas
+   * pour elle. « groupe » : l'allure de ceux qu'il a devant lui (il accompagne ce qu'il leur voit faire) ; « tete » : la sienne, en tête (il ne s'accompagne pas lui-même).
+   */
+  readonly allure?: 'groupe' | 'tete';
 }
 
 /**
- * Le relais qu'il cède (UF 4.5, UF 5.4) : il a fait son tour, il fait signe à celui qui est dans sa roue et s'écarte, sans ralentir ; une fois hors de
- * la file, il lève le pied et glisse le long de la file jusqu'à sa dernière roue, qu'il prend. Agir en tire le signe ; Vouloir s'en souvient d'un pas
- * à l'autre (le côté où il s'est écarté ne change pas en cours de route).
+ * Le relais qu'il cède (UF 4.5, UF 5.11) : il mène, et son balancier le fait reculer ; il fait signe à celui qui est derrière lui de passer, et se décale.
+ * Agir en tire le signe.
  */
 export interface RelaisCede {
-  /** Celui à qui il cède le relais. */
-  readonly id: CoureurId;
-  /** Le décalage (à l'axe de la route) où il s'est mis pour le laisser passer. */
+  /** Celui qui est dans sa roue (null : personne juste derrière lui). */
+  readonly id: CoureurId | null;
+  /** Le décalage (à l'axe de la route) où il va. */
   readonly decalage_m: number;
-  /** La dernière roue de la file, vers laquelle il glisse (UF 5.4 ; null : personne derrière lui). */
-  readonly derniere?: CoureurId | null;
-  /** Il est sorti de la file et glisse (UF 5.4) ; avant, il s'écarte sans ralentir. */
-  readonly glisse?: boolean;
+}
+
+/** La pression qu'il met (UF 5.11) : un écart de vitesse à l'allure du groupe autour de lui. */
+export type Pression = 'reculer' | 'tenir' | 'remonter' | 'fort';
+
+/**
+ * Son balancier (UF 5.11) : ce que sa Manœuvre a choisi, une pression et un décalage où aller (à l'axe de la route) ; il s'en souvient d'un pas à
+ * l'autre et n'en change que pour nettement mieux.
+ */
+export interface Balancier {
+  readonly pression: Pression;
+  readonly decalage_m: number;
+  /** La roue qu'il tient dans son couloir, s'il la tient : c'est elle qu'il garde, où qu'elle aille. */
+  readonly roue?: CoureurId | null;
+  /** Depuis quand il l'a choisi. */
+  readonly depuis_s: number;
 }
 
 /** Sortie de VOULOIR : la pile des trois niveaux. */
@@ -122,21 +138,20 @@ export interface Volontes {
   readonly roue: RoueTenue | null;
   /** Le relais qu'il cède (null : il ne cède rien). */
   readonly relais: RelaisCede | null;
-  /** La place qu'il a choisie dans le groupe (UF 5.2 ; null : il n'en cherche pas, il mène, roule seul ou passe quelqu'un). */
-  readonly place?: PlaceChoisie | null;
-  /** Ce que la brique « décider » a arbitré à ce pas (UF 5.3 ; null : rien à arbitrer, il ne tient pas de place). */
+  /** Son balancier dans le groupe (UF 5.11 ; null : il n'est pas dans un groupe). */
+  readonly balancier?: Balancier | null;
+  /** La roue qu'il chasse ou prend hors de son groupe, et l'effort qu'il s'y accorde (UF 5.3, 5.6 ; null : aucune). */
+  readonly chasse?: Chasse | null;
+  /** Ce que la brique « décider » a arbitré à ce pas (UF 5.3 ; null : rien à arbitrer). */
   readonly arbitrage?: Arbitrage | null;
 }
 
-/** La place qu'il a choisie (UF 5.2) : il s'en souvient d'un pas à l'autre, et n'en change que pour une nettement meilleure. */
-export interface PlaceChoisie {
-  readonly decalage_m: number;
-  readonly devant: CoureurId | null;
-  readonly abri_ratio: number;
-  /** Depuis quand il l'a choisie. */
+/** La roue qu'il chasse ou prend hors de son groupe (UF 5.6) : il s'en souvient d'un pas à l'autre, et ne change d'effort que pour nettement mieux. */
+export interface Chasse {
+  readonly devant: CoureurId;
+  /** L'effort qu'il s'accorde : une part de son seuil, ou null pour la puissance de son plan. */
+  readonly pousse_ratio: number | null;
   readonly depuis_s: number;
-  /** L'effort qu'il s'accorde pour la tenir (UF 5.3) : une part de son seuil, ou null pour la puissance de son plan. */
-  readonly pousse_ratio?: number | null;
 }
 
 /** La note d'une envie pour un choix (UF 5.3). */

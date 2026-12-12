@@ -92,8 +92,6 @@ export interface Croyances {
   /** Les virages marqués qu'il voit devant (du plus proche au plus lointain). */
   readonly virages: readonly CroyanceVirage[];
   readonly autres: readonly CroyanceAutre[];
-  /** Les places qu'il voit dans le groupe autour de lui, et l'abri qu'il croit y trouver (UF 5.2). Vide quand il ne voit personne devant. */
-  readonly places: readonly PlaceVue[];
   /** Le groupe où il roule, tel qu'il le croit (UF 5.9) : son allure, son avance, les à-coups qu'il y subit, et la carte de chaleur autour de lui (null : il est seul). */
   readonly groupe: CroyancesGroupe | null;
 }
@@ -115,6 +113,8 @@ export interface PointCarte {
 
 /** Le groupe où il roule (UF 5.9) : ceux qui se suivent avec lui sans trou d'une seconde entre les roues, devant comme derrière. */
 export interface CroyancesGroupe {
+  /** Ceux de son groupe (lui non compris), de devant à derrière (UF 5.11 : c'est à eux qu'il se compare). */
+  readonly membres: readonly CoureurId[];
   /** Combien sont devant lui et derrière lui dans son groupe (lui non compris). */
   readonly devant_n: number;
   readonly derriere_n: number;
@@ -129,31 +129,4 @@ export interface CroyancesGroupe {
   readonly acoups_m_s2: number;
   /** La carte de chaleur : quelques points autour de lui, du plus en arrière au plus en avant, de droite à gauche. */
   readonly carte: readonly PointCarte[];
-}
-
-/**
- * Une place dans le groupe (UF 5.2) : un couloir de la chaussée, et où il y serait, à l'écart voulu derrière le coureur qu'il aurait devant lui dans ce couloir
- * (ou là où il est, s'il n'y a personne devant dans ce couloir). Seules les places libres (personne n'y est déjà) et qu'il peut atteindre (aucun coureur à sa
- * hauteur ne lui barre le chemin) sont vues.
- */
-export interface PlaceVue {
-  /** Le couloir : son décalage à l'axe de la route (m, + à gauche). */
-  readonly decalage_m: number;
-  /** Où serait le milieu de son vélo, par rapport à lui (m, + devant). */
-  readonly ecartDevant_m: number;
-  /** L'abri qu'il croit y trouver. */
-  readonly abri_ratio: number;
-  /** Le coureur qu'il aurait devant lui dans ce couloir, dont il tiendrait l'écart (null : personne). */
-  readonly devant: CoureurId | null;
-  /**
-   * Ce qu'il voit devant ce coureur (UF 5.5) : le coureur le plus proche devant lui, à moins d'un rang de côté et à portée ; le trou entre les roues,
-   * sa vitesse et son accélération (absent : personne).
-   */
-  readonly devantLui?: { readonly trou_m: number; readonly vitesse_m_s: number; readonly acceleration_m_s2: number };
-  /** Ce coureur décroche (UF 5.5) : le trou entre les roues qu'il laisse au groupe devant lui, et à quelle vitesse il le voit s'ouvrir (absent : il ne décroche pas). */
-  readonly decroche?: { readonly trou_m: number; readonly ouverture_m_s: number };
-  /** Une place derrière le groupe, au-delà d'un coureur qui décroche (UF 5.5) : il faut d'abord passer celui-là (absent : rien à passer). */
-  readonly passe?: CoureurId;
-  /** Une place le long de la file (UF 5.7) : à côté de ce coureur, qui tient la même roue dans l'axe (absent : une place dans un couloir). */
-  readonly longe?: CoureurId;
 }

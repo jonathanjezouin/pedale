@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CoureurVisible, Croyances, CroyanceAutre, Observation, RoueTenue, Volontes } from '../src/contrats/index.ts';
 import { chargerJambes } from '../src/esprit/interpreter/interpreter.ts';
 import { RELAIS } from '../src/esprit/parametres.ts';
-import { aPasser, cederLeRelais, choisirRoue, seLaisserRejoindre } from '../src/esprit/vouloir/roue.ts';
+import { aPasser, choisirRoue } from '../src/esprit/vouloir/roue.ts';
 import { agir, seLaisseRejoindre, vitesseDeTenue_m_s } from '../src/esprit/agir/agir.ts';
 import { ROUE } from '../src/esprit/parametres.ts';
 import { memoireInitiale } from '../src/moteur/index.ts';
@@ -63,33 +63,8 @@ describe('UF 4.5 — la charge de ses jambes (Interpréter, d’après la puissa
   });
 });
 
+// (UF 5.11 : céder le relais est un choix du balancier — reculer en tête ; `cederLeRelais` n'existe plus, ses tests unitaires sont retirés)
 describe('UF 4.5 — céder le relais (Vouloir, d’après ce qu’il croit)', () => {
-  const suiveur = autre(-(VELO + 0.5), { id: 's' });
-  it('ses jambes ont chargé, il a mené au moins 30 s, il roule à plus de 25 km/h et quelqu’un est dans sa roue : il lui cède le relais et s’écarte de 1,2 m vers le centre', () => {
-    const r = cederLeRelais(croyances([suiveur], { decalage_m: -1 }), null, libre);
-    expect(r.relais).toMatchObject({ id: 's', decalage_m: -1 + RELAIS.ecartCote_m });
-    expect(r.raison?.code).toBe('ceder_le_relais');
-    expect(r.raison?.explication).toMatch(/j'ai fait mon tour/);
-    expect(cederLeRelais(croyances([suiveur], { decalage_m: 1 }), null, libre).relais?.decalage_m).toBeCloseTo(1 - RELAIS.ecartCote_m, 9);
-    // pas la place du côté du centre (sa chaussée est bornée) : de l'autre côté
-    expect(cederLeRelais(croyances([suiveur], { decalage_m: -1 }), null, (d) => Math.min(d, -0.9)).relais?.decalage_m).toBeCloseTo(-2.2, 9);
-  });
-  it('sinon, il ne cède rien : jambes pas assez chargées, pas mené assez longtemps, en montée (sous 25 km/h), ou personne dans sa roue (trop loin, ou pas dans son axe)', () => {
-    expect(cederLeRelais(croyances([suiveur], { chargeJambes_ratio: 0.9 }), null, libre).relais).toBeNull();
-    expect(cederLeRelais(croyances([suiveur], { enTeteDepuis_s: 20 }), null, libre).relais).toBeNull();
-    expect(cederLeRelais(croyances([suiveur], { vitesse_m_s: 6 }), null, libre).relais).toBeNull();
-    expect(cederLeRelais(croyances([]), null, libre).relais).toBeNull();
-    expect(cederLeRelais(croyances([autre(-(VELO + 4))]), null, libre).relais).toBeNull();
-    expect(cederLeRelais(croyances([autre(-(VELO + 0.5), { ecartLateral_m: 0.8 })]), null, libre).relais).toBeNull();
-  });
-  it('il garde son côté jusqu’à ce que l’autre l’ait passé d’une longueur de vélo ; s’il n’est plus à 10 m, il reprend sa route', () => {
-    const cede = { id: 's', decalage_m: 0.4 };
-    const c = (ecart: number): Croyances => croyances([autre(ecart, { id: 's' })], { chargeJambes_ratio: 0.2, enTeteDepuis_s: 0, decalage_m: 1.5 });
-    expect(cederLeRelais(c(0.5), cede, libre).relais).toMatchObject(cede); // il est à sa hauteur
-    expect(cederLeRelais(c(-8), cede, libre).relais).toMatchObject(cede);
-    expect(cederLeRelais(c(VELO + 0.1), cede, libre)).toMatchObject({ relais: null, raison: { code: 'relais_passe' } });
-    expect(cederLeRelais(c(-(VELO + 11)), cede, libre)).toMatchObject({ relais: null, raison: { code: 'relais_abandonne' } });
-  });
   it('celui qui lui fait signe, il ne prend pas (ou ne garde pas) sa roue : il le passe, même s’il roule aussi vite que lui', () => {
     const meneur = autre(VELO + 0.5, { signeDePasser: true });
     expect(choisirRoue(croyances([meneur]), 10, 'x').roue).toBeNull();
@@ -135,22 +110,6 @@ describe('UF 4.5 — rejoindre : la même tenue de roue, devant comme derrière'
     const base = { niveau: 'manoeuvre' as const, evalueeA_s: 0, but: 'x', raisons: [], visees: [], cadre: [], echeance_s: null, declencheurs: [], impossibilite: null };
     return { etage: 'volontes', instant_s: 0, objectif: base, intention: base, manoeuvre: { ...base, visees: [{ grandeur: 'puissanceVisee_w', valeur: 123 }] }, plan: null, roue: r, relais: null };
   };
-  it('un coureur qui le passe (derrière ou à sa hauteur, décalé, plus rapide, à son allure), il s’en laisse rejoindre ; pas celui qui vient dans sa roue, ni un trop lent, ni un trop rapide pour lui, ni un trop loin', () => {
-    const passant = (ecartDevant_m: number, o: Partial<CroyanceAutre> = {}) => autre(ecartDevant_m, { vitesse_m_s: 11, ecartLateral_m: 1.2, ...o });
-    const r = seLaisserRejoindre(croyances([passant(-(VELO + 4))]), 10, null, null);
-    expect(r.roue?.id).toBe('x');
-    expect(r.raison?.code).toBe('se_laisser_rejoindre');
-    expect(seLaisserRejoindre(croyances([passant(0.5)]), 10, null, null).roue?.id).toBe('x'); // à sa hauteur
-    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4), { ecartLateral_m: 0.2 })]), 10, null, null).roue).toBeNull(); // il vient dans sa roue
-    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4), { vitesse_m_s: 10.1 })]), 10, null, null).roue).toBeNull(); // il ne le rattrape guère
-    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4), { vitesse_m_s: 10.1 })]), 10, 'x', null).roue?.id).toBe('x'); // ... sauf s'il l'attend déjà
-    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4))]), 13, null, null).roue).toBeNull(); // sous 90 % de son allure
-    expect(seLaisserRejoindre(croyances([passant(-(VELO + 4))]), 10, null, null, 10.5).roue).toBeNull(); // plus vite qu'il ne pourrait aller
-    expect(seLaisserRejoindre(croyances([passant(-(2 * VELO + 11))]), 10, null, null).roue).toBeNull(); // à plus de 10 m
-    expect(seLaisserRejoindre(croyances([passant(VELO + 0.1)]), 10, null, null).roue).toBeNull(); // il l'a passé : c'est une roue devant (UF 4.4)
-    // celui à qui il cède le relais, il le vise quelle que soit sa vitesse
-    expect(seLaisserRejoindre(croyances([passant(-(VELO + 1), { vitesse_m_s: 10, ecartLateral_m: 0 })]), 10, null, 'x').roue?.id).toBe('x');
-  });
   it('Agir, la même loi dans les deux sens : derrière lui, il vise la vitesse de l’autre moins 0,5 m/s au plus, de moins en moins à mesure qu’il passe ; devant, comme avant (UF 4.4)', () => {
     expect(seLaisseRejoindre(roue(-6))).toBe(true);
     expect(seLaisseRejoindre(roue(-1, { ecartLateral_m: 0 }))).toBe(false); // roues qui se chevauchent dans son axe : il est trop près

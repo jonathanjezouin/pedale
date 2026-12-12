@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CroyanceAutre } from '../src/contrats/index.ts';
-import { decrochage, placesVues } from '../src/esprit/interpreter/places.ts';
+import { decrochage, devantDe } from '../src/esprit/vouloir/chasse.ts';
 import { ENVIES, PLACE } from '../src/esprit/parametres.ts';
 import { reductionSillage } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, pas, type Partie } from '../src/moteur/index.ts';
@@ -33,12 +33,13 @@ describe('UF 5.5 — l’abri décalé, dans leur tête', () => {
   });
 });
 
-describe('UF 5.5 — viser le groupe (Interpréter)', () => {
+// (UF 5.11 : le décrochage se lit désormais dans Vouloir, `chasse.ts` ; les places vues ont disparu avec la carte de chaleur)
+describe('UF 5.5 — viser le groupe', () => {
   it('il voit décrocher le coureur qui laisse un trou qui s’ouvre, encore petit ; pas celui qui referme en accélérant, ni derrière un vrai trou', () => {
     const groupe = autre('g', 10, { vitesse_m_s: 11 });
     const a = autre('a', 5, { vitesse_m_s: 10 });
     const d = decrochage([groupe, a], a);
-    expect(d?.groupe.id).toBe('g');
+    expect(devantDe([groupe, a], a)?.id).toBe('g');
     expect(d?.trou_m).toBeCloseTo(10 - 5 - VELO, 9);
     expect(d?.ouverture_m_s).toBeCloseTo(1, 9);
     // trou trop petit
@@ -53,19 +54,6 @@ describe('UF 5.5 — viser le groupe (Interpréter)', () => {
     // celui qui fait signe de passer cède le relais, il ne décroche pas
     const cede = autre('c', 5, { vitesse_m_s: 10, signeDePasser: true });
     expect(decrochage([groupe, cede], cede)).toBeNull();
-  });
-
-  it('derrière un coureur qui décroche, il voit aussi la place derrière le groupe, au-delà de lui : il faudra le passer ; celui-là ne lui barre pas le chemin', () => {
-    const autres = [autre('a', VELO + 0.5, { vitesse_m_s: 10 }), autre('g', VELO + 0.5 + VELO + 4, { vitesse_m_s: 11 })];
-    const places = placesVues(autres, 0, 3);
-    const derriereA = places.find((p) => p.devant === 'a');
-    const auDela = places.find((p) => p.devant === 'g');
-    expect(derriereA?.decroche?.trou_m).toBeCloseTo(4, 9);
-    expect(auDela?.passe).toBe('a');
-    // sans décrochage (même vitesse), une seule place, derrière a
-    const sans = placesVues([autres[0] as CroyanceAutre, autre('g', VELO + 0.5 + VELO + 4, { vitesse_m_s: 10 })], 0, 3);
-    expect(sans.map((p) => p.devant)).toEqual(['a']);
-    expect(sans[0]?.decroche).toBeUndefined();
   });
 });
 

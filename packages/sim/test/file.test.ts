@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Croyances, CroyanceAutre, Volontes } from '../src/contrats/index.ts';
 import { ABRI, RELAIS } from '../src/esprit/parametres.ts';
-import { cederLeRelais, decalageLeLongDeLaFile, derniereRoue } from '../src/esprit/vouloir/roue.ts';
 import { ASPIRATION } from '../src/monde/parametres.ts';
 import { creerPartie, DEPENDANCES, formesTirees, pas, type Partie } from '../src/moteur/index.ts';
 import { creerMesureGroupe, type BilanGroupe } from './aide/groupe.ts';
@@ -57,47 +56,8 @@ const poser = (o: object, cle: string, valeur: number) => (): (() => void) => {
   return () => { m[cle] = avant; };
 };
 
-describe('UF 5.4 — céder sans freiner la file (Vouloir)', () => {
-  it('sa dernière roue : la file derrière lui, de roue en roue tant que le trou entre deux roues ne dépasse pas 3 m ; personne derrière : null', () => {
-    const [a, b, c] = derriere([0.5, 0.6, 3.5]);
-    const file = [autre('a', a as number), autre('b', b as number), autre('c', c as number), autre('devant', 5)];
-    expect(derniereRoue(croyances(file))?.id).toBe('b'); // c est à 3,5 m de b : il n'est plus dans la file
-    expect(derniereRoue(croyances([autre('devant', 5)]))).toBeNull();
-    // une fois écarté, il voit encore à sa hauteur celui à qui il a cédé : il fait partie de la file
-    expect(derniereRoue(croyances([autre('a', 0.4, { ecartLateral_m: -1.2 }), autre('b', -1.4, { ecartLateral_m: -1.2 })]))?.id).toBe('b');
-  });
-
-  it('il s’écarte d’abord sans glisser ; une fois hors de la file, il glisse le long d’elle jusqu’à sa dernière roue, puis la prend quand elle arrive devant lui', () => {
-    const [a, b] = derriere([0.5, 0.5]);
-    const file = [autre('a', a as number), autre('b', b as number)];
-    const precedent = { id: 'a', decalage_m: 1.2, derniere: null, glisse: false };
-    const ecarte = cederLeRelais(croyances(file, { decalage_m: 0.3 }), precedent, libre);
-    expect(ecarte.relais).toMatchObject({ id: 'a', glisse: false });
-    expect(ecarte.raison?.explication).toMatch(/sans ralentir/);
-    const dehors = cederLeRelais(croyances(file, { decalage_m: 1.2 - RELAIS.horsDeLaFile_m + 0.01 }), precedent, libre);
-    expect(dehors.relais).toMatchObject({ id: 'a', glisse: true, derniere: 'b' });
-    expect(dehors.raison?.explication).toMatch(/glisse le long de la file/);
-    // la file l'a passé : sa dernière roue est devant lui, il la prend
-    const auBout = cederLeRelais(croyances([autre('a', 6), autre('b', VELO + 0.3)], { decalage_m: 1.2 }), { ...precedent, glisse: true, derniere: 'b' }, libre);
-    expect(auBout.relais).toBeNull();
-    expect(auBout.raison?.code).toBe('relais_passe');
-  });
-
-  it('il longe la file à côté du coureur le plus près de sa hauteur, du côté où il s’est écarté, même si elle serpente', () => {
-    const relais = { id: 'a', decalage_m: 1.2, derniere: 'b', glisse: true };
-    expect(decalageLeLongDeLaFile(croyances([autre('a', -0.5, { ecartLateral_m: -1.5 })], { decalage_m: 1 }), relais)).toBeCloseTo(1 - 1.5 + RELAIS.ecartCote_m, 9);
-    expect(decalageLeLongDeLaFile(croyances([autre('a', 20)], { decalage_m: 1 }), relais)).toBe(1.2); // personne à sa hauteur
-  });
-
-  it('il ne cède le relais que pour aller s’abriter : face au vent, c’est l’air qui compte ; sans abri cru, jamais', () => {
-    const file = [autre('a', -(VELO + 0.5))];
-    // 6 m/s au sol (21,6 km/h), 3 m/s de vent de face : 32 km/h d'air, l'abri vaut la peine
-    expect(cederLeRelais(croyances(file, { vitesse_m_s: 6, ventDeFace_m_s: 3 }), null, libre).relais).not.toBeNull();
-    expect(cederLeRelais(croyances(file, { vitesse_m_s: 6, ventDeFace_m_s: 0 }), null, libre).relais).toBeNull();
-    expect(avec(poser(ABRI, 'base_ratio', 0), () => cederLeRelais(croyances(file), null, libre).relais)).toBeNull();
-  });
-});
-
+// (UF 5.11 : céder sans freiner la file — l'écart, la glisse le long de la file, sa dernière roue — n'existe plus : le balancier recule ; ces tests
+// unitaires sont retirés, les résultats de la file sont vérifiés plus bas)
 describe('UF 5.4 — la file et ses relais (8 coureurs, 15 min de plat)', () => {
   const formes = formesTirees(1, 8);
 

@@ -196,6 +196,38 @@ export const CARTE = {
 } as const;
 
 /**
+ * Le balancier (UF 5.11) : dans son groupe, il ne vise pas une place, il choisit une pression (un écart de vitesse à l'allure de ceux qu'il a devant lui)
+ * et un décalage (rester dans son couloir, glisser d'un pas à gauche ou à droite) ; la carte de chaleur lui dit où cela le mènerait. Ce sont SES réglages.
+ */
+export const BALANCIER = {
+  pressions_m_s: { reculer: -0.3, tenir: 0, remonter: 0.3, fort: 0.8 }, // reculer, tenir, remonter, remonter fort : 0,3 m/s, c'est un vélo en 6 s
+  horizon_s: 6, // il regarde où il serait dans 6 s (le point de la carte) : 1,8 m plus en arrière, 1,8 ou 4,8 m plus en avant
+  derive_m: 0.6, // un pas de côté : une emprise
+  memeDecalage_m: 0.15, // deux décalages à moins de 15 cm l'un de l'autre n'en font qu'un
+  contact: { ecart_m: 3, rapprochement_m_s: 0.5 }, // il revient sur une roue à plus de 3 m, plus vite qu'elle de 0,5 m/s : il la prend d'abord (UF 4.4)
+  evaluation_s: 20, // il juge ce que lui coûte un choix sur 20 s : le temps de s'y rendre, puis d'y rester
+  reference_n: 3, // l'allure du groupe autour de lui : la vitesse moyenne des 3 coureurs de son groupe les plus proches devant lui
+  // en tête, il vise l'allure de son plan, sans à-coup : il ne ralentit pas plus vite que de 0,1 m/s par seconde (la file derrière lui ne freine pas)...
+  teteDeceleration_m_s2: 0.1,
+  teteAcceleration_m_s2: 0.05, // ... ni n'accélère plus vite que de 0,05 m/s par seconde (le groupe derrière lui relance sans passer son seuil)
+  accelerationAllure_m_s2: 0.08, // dans le groupe, il prend l'écart de vitesse qu'il a choisi sans à-coup : 0,08 m/s par seconde au plus...
+  reponseAllure_s: 2, // ... et l'approche en 2 s (sans accompagner ce qu'il voit faire aux autres : côte à côte, chacun suivrait l'autre)
+  /**
+   * En tête, m'abriter compte moins quand ses jambes sont fraîches (UF 4.5, la charge des jambes) : à 15 % de ce qu'il compte quand elles ont fait leur
+   * tour. C'est ce qui le garde en tête quelque temps.
+   */
+  abriFrais_ratio: 0,
+  auVent_ratio: 0.15, // au vent (moins de 15 % d'abri), il peut reculer dans son couloir : celui qui est dans sa roue la tient
+  lenteurNulle_m_s: 2, // « tenir mon allure » ne lui trouve plus rien quand il roulerait 2 m/s (7 km/h) moins vite que son plan seul
+  // garder de la marge : son avance dans le groupe compte d'autant plus qu'il y subit des à-coups ; même sans à-coups, un peu (30 %)
+  marge: { base_ratio: 0.3, acoupsPlein_m_s2: 0.03 },
+  poids: { abri: 1, groupe: 1, force: 1, allure: 0.5, marge: 0.5 },
+  // il garde son choix 5 s au moins et n'en change que pour 0,08 de plus (chaque changement fait relancer ou freiner ceux qui sont dans sa roue) ; mais pas
+  // un choix qui lui fait perdre le groupe (la règle `rompre` de l'UF 5.5)
+  stabilite: { tenueMini_s: 5, gainChangement: 0.08, rompre: { envie: 'rester dans le groupe', ecart: 0.5 } },
+} as const;
+
+/**
  * Ses envies dans la Manœuvre (UF 5.3) : leurs poids (les mêmes pour tous au chantier 5 ; les objectifs et les profils les feront varier au chantier 6), les
  * efforts qu'il envisage pour tenir sa place, et comment il juge de garder le contact. Ce sont SES réglages.
  */

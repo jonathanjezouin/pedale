@@ -1,11 +1,12 @@
-import type { Arbitrage, Cadre, CoureurId, Croyances, Penchant, PlaceChoisie, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
+import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
+import { besoinDeForce, irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
-import { deciderManoeuvre, plafondDe, prevoir, situation, type ChoixManoeuvre } from './place.ts';
-import { aPasser, cederLeRelais, cibleAChasser, passer, choisirRoue, cotePassage, decalageLeLongDeLaFile, ecartRoues_m, raisonPassage, seLaisserRejoindre, suiveurDansLaRoue, type ChoixRoue } from './roue.ts';
+import { deciderBalancier } from './balancier.ts';
+import { decrochage, deciderChasse, devantDe, plafondDe, prevoir, situation, type ChoixChasse } from './chasse.ts';
+import { aPasser, cibleAChasser, passer, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
 
 const EXPLICATION_CAUSE: Record<string, string> = {
   premiere_evaluation: 'Première évaluation de ce niveau.',
@@ -200,121 +201,135 @@ function impossibiliteDeLaManoeuvre(c: Croyances, intention: Volonte, demandee_w
     : null;
 }
 
-/** Ce que rend la manœuvre : sa volonté, et la roue qu'elle tient (null : il roule à son plan). */
+/** Ce que rend la manœuvre : sa volonté, la roue (ou l'allure) qu'elle demande à Agir de tenir, le relais qu'il cède, son balancier ou sa chasse. */
 export interface Manoeuvre {
   readonly volonte: Volonte;
   readonly roue: RoueTenue | null;
   readonly relais: RelaisCede | null;
-  readonly place: PlaceChoisie | null;
+  readonly balancier: Balancier | null;
+  readonly chasse: Chasse | null;
   readonly arbitrage: Arbitrage | null;
 }
 
 /**
  * Niveau 3 : manœuvre (secondes). Donne la puissance de son plan à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
  * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
- * Quand un coureur roule devant lui, à portée et à son allure, il prend sa roue (UF 4.4) : il se met dans son axe et demande à Agir de tenir l'écart voulu,
- * avec un effort borné ; `tenue` est la roue qu'il tenait au pas d'avant (il la lâche plus difficilement qu'il ne la prend).
+ * Dans son groupe, son balancier choisit une pression et un décalage (UF 5.11). Hors de son groupe, il prend la roue d'un coureur à portée (UF 4.4) ou
+ * chasse celui qu'il voit devant (UF 5.6), si ses envies le disent ; `tenue` est la roue qu'il tenait au pas d'avant (il la lâche plus difficilement qu'il ne la prend).
  */
 export function evaluerManoeuvre(
   c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null, tenue: CoureurId | null = null,
-  relaisPrecedent: RelaisCede | null = null, placePrecedente: PlaceChoisie | null = null,
+  balancierPrecedent: Balancier | null = null, chassePrecedente: Chasse | null = null,
 ): Manoeuvre {
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
   const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
-  // il a fait son tour et quelqu'un est dans sa roue : il cède le relais (UF 4.5) : il s'écarte et se laisse rejoindre par lui (plus bas)
-  const cede = cederLeRelais(c, relaisPrecedent, bornerD);
-  const relais = cede.relais;
   const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
-  // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, et pas plus vite que ce qu'il
-  // se permet pour les virages qu'il voit (un coureur qui freine devant un virage ne roule pas trop lentement)
-  // et dans le vent qu'il sent (UF 5.2 : avant, il l'oubliait ; face au vent, il se croyait bien plus rapide seul, et toutes les roues lui semblaient trop lentes)
+  // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, dans le vent qu'il sent (UF 5.2),
+  // et pas plus vite que ce qu'il se permet pour les virages qu'il voit
   const vent = [c.soi.ventDeFace_m_s, c.soi.ventDeTravers_m_s] as const;
   const allureSeul_m_s = plan
     ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
     : null;
-  // la roue qu'il vise : celle de devant qu'il rattrape ou tient (UF 4.4) ; sinon, celle d'un coureur qui le passe, ou de celui à qui il cède le relais,
-  // dont il se laisse rejoindre (UF 4.5) ; la même tenue de roue dans les deux sens
-  const roueDevant = relais ? { roue: null, raison: null } : choisirRoue(c, allureSeul_m_s, tenue);
-  // dans un groupe, il ne prend pas seulement la roue droit devant : il choisit sa place, la plus abritée qu'il peut prendre (UF 5.2), et tient
-  // l'écart au coureur qu'il y a devant lui
-  const pente_ratio = c.routeDevant[0]?.pente_ratio ?? 0;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
-  // la brique « décider » arbitre ses envies (UF 5.3) : m'abriter, rester dans le groupe, suivre mon plan ; elle choisit sa place et l'effort qu'il
-  // s'accorde pour la tenir, dans le cadre de son intention
+  // ce qu'il sait de lui pour choisir (UF 5.3) : la puissance de son plan, ce que son cadre lui permet sur un effort court, le besoin de force de son plan (UF 5.10)
   const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) : 0;
   const cadreMax_w = borneDe(intention.cadre, 'puissanceEffortCourt_w')?.max ?? borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
-  // le besoin de force de son plan devant lui (UF 5.10) : il rend la force d'aujourd'hui plus chère
   const besoin_ratio = plan ? besoinDeForce(plan, c.resteAParcourir.position_m, c.soi.seuilCru_w, c.soi.forceMaxCru_j) : 0;
   const sit = situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w, besoin_ratio);
-  const decisionRoue = roueDevant.roue ? deciderManoeuvre(c, placePrecedente, roueDevant.roue, sit) : null;
+  // il laisse de la place avant un virage où il devra freiner
+  const ecartVise_m = conduite.frein.vitessePermise_m_s < c.soi.vitesse_m_s + ROUE.margeVirage_m_s ? ROUE.ecartViseVirage_m : ROUE.ecartVise_m;
+
+  // hors de son groupe : la roue d'un coureur à portée devant lui (UF 4.4), ou celui qu'il voit plus loin et qu'il pourrait chasser (UF 5.6)
+  const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue) : { roue: null, raison: null };
+  const groupe = c.groupe;
+  const devantDansLeGroupe = groupe !== null && groupe.devant_n > 0;
+  const horsGroupe = roueDevant.roue !== null && !(groupe?.membres.includes(roueDevant.roue.id) ?? false);
+  // il revient encore sur la roue devant lui (loin, et nettement plus vite qu'elle) : il la prend d'abord (UF 4.4), le balancier viendra au contact
+  const approchee = roueDevant.roue;
+  const enApproche = approchee !== null && ecartRoues_m(approchee) > BALANCIER.contact.ecart_m && c.soi.vitesse_m_s - approchee.vitesse_m_s > BALANCIER.contact.rapprochement_m_s;
+  // dans son groupe (UF 5.11) : quelqu'un de son groupe devant lui, ou il en est la tête et personne d'autre n'est à prendre devant
+  const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
+    && (devantDansLeGroupe || (groupe.derriere_n > 0 && !horsGroupe && cibleAChasser(c) === null));
+  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureSeul_m_s as number, ligne_m: conduite.positionVisee_m, bornerD }, ecartVise_m) : null;
+
+  if (decisionB) {
+    const visees: Visee[] = [
+      { grandeur: 'puissanceVisee_w', valeur: visee_w },
+      { grandeur: 'positionLateraleVisee_m', valeur: eviterLesVoisins(c, borner(decisionB.positionVisee_m, 'positionLateraleVisee_m', intention.cadre)) },
+      { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
+      { grandeur: 'ecartRoueProche_m', valeur: decisionB.roue?.ecartVise_m ?? ecartVise_m },
+    ];
+    const raisons: Raison[] = [raisonDeCause(cause)];
+    if (freine && conduite.frein.contrainte) raisons.push(raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, false, { roue: null, raison: null }, null)[1] as Raison);
+    raisons.push(decisionB.raison);
+    if (decisionB.relais) raisons.push({ code: 'ceder_le_relais', explication: `Je mène et je recule : je fais signe${decisionB.relais.id ? ` à ${decisionB.relais.id}` : ''} de passer et je me décale.` });
+    raisons.push(!decisionB.roue || decisionB.roue.allure ? conduite.raisonLigne : { code: 'ligne_roue', explication: `Je me mets dans l'axe de la roue de ${decisionB.roue.id}.` });
+    const volonte: Volonte = {
+      niveau: 'manoeuvre',
+      evalueeA_s: c.instant_s,
+      but: freine ? 'freiner_avant_le_virage' : decisionB.relais ? 'ceder_le_relais' : `balancier_${decisionB.balancier.pression}`,
+      raisons,
+      visees,
+      cadre: [],
+      echeance_s: c.instant_s,
+      declencheurs: [],
+      impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
+    };
+    return { volonte, roue: decisionB.roue, relais: decisionB.relais, balancier: decisionB.balancier, chasse: null, arbitrage: decisionB.arbitrage };
+  }
+
+  // la roue qu'il prendrait décroche de ceux qu'elle suit (UF 5.5) : c'est eux qu'il vise, et il la passe
+  const r0 = roueDevant.roue;
+  const auDela = r0 && decrochage(c.autres, r0) ? devantDe(c.autres, r0) : null;
+  const decisionRoue = r0 ? deciderChasse(c, chassePrecedente, auDela ?? r0, sit) : null;
   // personne à portée de roue, mais un coureur en vue devant (UF 5.6) : il pèse aussi de le recoller, contre rouler à son plan ; il ne chasse que si
   // ses envies le disent (un effort au-dessus de son plan) ; sinon, rien ne change
-  const cible = !roueDevant.roue && !relais && !freine && plan ? cibleAChasser(c) : null;
-  const decisionChasse = cible ? deciderManoeuvre({ ...c, places: [] }, placePrecedente, cible, sit) : null;
+  const cible = !roueDevant.roue && !freine && plan ? cibleAChasser(c) : null;
+  const decisionChasse = cible ? deciderChasse(c, chassePrecedente, cible, sit) : null;
   // il ne chasse pas si son plan le ramène de toute façon : il reviendra à son allure (UF 4.4)
-  const ramene = (ch: ChoixManoeuvre): boolean =>
-    prevoir({ ...ch, pousse_ratio: null }, sit, c.soi.abriEstime_ratio, c.soi.vitesse_m_s).ecartRoues_m - ROUE.ecartVise_m <= ENVIES.contactPlein_m;
+  const ramene = (ch: ChoixChasse): boolean =>
+    prevoir({ ...ch, pousse_ratio: null }, sit, c.autres, c.soi.abriEstime_ratio, c.soi.vitesse_m_s).ecartRoues_m - ROUE.ecartVise_m <= ENVIES.contactPlein_m;
   const chasse = decisionChasse?.choix && decisionChasse.choix.pousse_ratio !== null && plafondDe(decisionChasse.choix, sit) > sit.plan_w + 1
     && !ramene(decisionChasse.choix) ? decisionChasse : null;
   const decision = decisionRoue ?? chasse;
-  const enPlace = decision?.choix?.devant ?? null;
+  const enRoue = decision?.choix?.devant ?? null;
   const raisonChasse: Raison | null = chasse?.choix ? {
     code: 'chasser_le_groupe',
     explication: `${chasse.choix.devant.id} est à ${Math.round(ecartRoues_m(chasse.choix.devant))} m devant moi : je force jusqu'à ${Math.round((chasse.choix.pousse_ratio ?? 1) * 100)} % de mon seuil pour recoller, plutôt que de rouler seul à mon plan.`,
   } : null;
-  const devant: ChoixRoue = !enPlace || !decision ? roueDevant : { roue: enPlace, raison: raisonChasse ?? decision.raison };
-  // il cède le relais (UF 5.4) : tant qu'il s'écarte, il roule comme en tête, sans viser personne ; puis il glisse jusqu'à sa dernière roue
-  const rejoint = devant.roue || (relais && !relais.glisse) ? null
-    : seLaisserRejoindre(c, allureSeul_m_s, tenue, relais ? relais.derniere ?? null : null, vitesseEquilibre(puissanceMax_w, pente_ratio, ...vent));
-  const choix: ChoixRoue = rejoint?.roue ? rejoint : devant;
+  const choix: ChoixRoue = !enRoue || !decision ? roueDevant : { roue: enRoue, raison: raisonChasse ?? decision.raison };
   // un coureur tout près devant, dont il ne prend pas la roue : il se décale pour le passer ; tant qu'il n'est pas dégagé de côté, il reste derrière lui
-  // sa place est derrière le groupe, au-delà d'un coureur qui décroche (UF 5.5) : il le passe, comme un coureur trop lent
-  const decroche = enPlace && choix.roue === enPlace && decision?.choix?.place.passe ? c.autres.find((a) => a.id === decision.choix?.place.passe) ?? null : null;
-  const passage = relais ? null : choix.roue ? (decroche ? passer(c, decroche) : null) : aPasser(c);
+  // la roue qu'il tient décroche (UF 5.5) : il la passe, comme un coureur trop lent
+  const decroche = auDela && choix.roue === auDela && r0 && r0.ecartDevant_m > -ABRI.longueurVelo_m ? r0 : null;
+  const passage = choix.roue ? (decroche ? passer(c, decroche) : null) : aPasser(c);
   const decalagePassage_m = passage ? cotePassage(passage, bornerD) : 0;
   const attend = passage !== null && Math.abs(passage.autre.ecartLateral_m) < ROUE.ecartLateralLibre_m && ecartRoues_m(passage.autre) < ROUE.attentePassage_m;
   const raisonPasse = passage ? raisonPassage(passage, decalagePassage_m, c.soi.decalage_m, attend) : null;
   // quoi qu'il fasse, il ne rentre pas dans le coureur juste devant lui, dans son couloir (UF 5.2) : il en tient l'écart, s'il est plus près que la roue qu'il vise
   const bouchon = c.autres
-    // celui qui a fait signe de passer et glisse le long de la file (UF 5.4), on le longe : il ne bouche que s'il est vraiment dans sa trajectoire
-    // (un coureur à sa hauteur, dont la roue chevauche la sienne, ne le bouche pas : il est à côté de lui, pas devant, UF 5.7)
-    .filter((a) => a.ecartDevant_m > 0 && ecartRoues_m(a) >= 0 && Math.abs(a.ecartLateral_m) < (a.signeDePasser ? PLACE.longer_m : PLACE.emprise_m) && ecartRoues_m(a) < ROUE.attentePassage_m)
+    .filter((a) => a.ecartDevant_m > 0 && ecartRoues_m(a) >= 0 && Math.abs(a.ecartLateral_m) < PLACE.emprise_m && ecartRoues_m(a) < ROUE.attentePassage_m)
     .sort((a, b) => a.ecartDevant_m - b.ecartDevant_m)[0] ?? null;
   const voulue = choix.roue ?? (attend ? passage?.autre ?? null : null);
-  // (une roue visée en diagonale, pas encore devant lui, dans une autre colonne, UF 5.7 : c'est le coureur de son couloir qui le borne)
-  const autre = relais || !bouchon ? voulue
+  const autre = !bouchon ? voulue
     : !voulue || bouchon.ecartDevant_m < voulue.ecartDevant_m || (voulue !== bouchon && ecartRoues_m(voulue) < 0) ? bouchon : voulue;
-  // en tête, tant qu'un coureur qui a fait son tour glisse le long de la file derrière lui (UF 5.4), il garde sa ligne : la file ne se rabat pas sur lui
-  const glisseurDerriere = c.autres.some((a) => a.signeDePasser && a.ecartDevant_m < 0 && a.ecartDevant_m > -RELAIS.porteeGlisse_m);
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
-  const positionVisee_m = relais ? (relais.glisse ? decalageLeLongDeLaFile(c, relais) : relais.decalage_m)
-    : choix.roue ? (passage ? decalagePassage_m : ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m
-      : enPlace && choix.roue === enPlace && decision?.choix ? decision.choix.place.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
-      : passage ? decalagePassage_m : glisseurDerriere ? c.soi.decalage_m : conduite.positionVisee_m;
+  const positionVisee_m = choix.roue ? (passage ? decalagePassage_m : ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m : c.soi.decalage_m + choix.roue.ecartLateral_m)
+    : passage ? decalagePassage_m : conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
-    // il laisse de la place avant un virage où il devra freiner
-    ecartVise_m: conduite.frein.vitessePermise_m_s < c.soi.vitesse_m_s + ROUE.margeVirage_m_s ? ROUE.ecartViseVirage_m : ROUE.ecartVise_m,
+    ecartVise_m,
     ecartRoues_m: ecartRoues_m(autre),
     ecartLateral_m: autre.ecartLateral_m,
     vitesseRoue_m_s: autre.vitesse_m_s,
     vitesse_m_s: c.soi.vitesse_m_s,
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0,
     abri_ratio: c.soi.abriEstime_ratio,
-    puissanceMax_w: enPlace && autre === enPlace && decision ? decision.puissanceMax_w : puissanceMax_w,
-    // il glisse le long d'une file (UF 5.4) ; si sa dernière roue est celle à qui il a cédé (à deux), il la laisse venir comme à l'UF 4.5
-    ...(relais?.glisse && autre.id === relais.derniere && relais.derniere !== relais.id ? { margeRejoindre_m_s: RELAIS.glisse_m_s } : {}),
+    puissanceMax_w: enRoue && autre === enRoue && decision ? decision.puissanceMax_w : puissanceMax_w,
   };
-  // il vient de prendre le relais en tête d'une file (UF 5.4) : tant que celui qui le lui a cédé glisse le long de la file, il garde l'allure du groupe ; il
-  // donne ce qu'il faut pour rouler à la vitesse où il est, si son plan donne moins, jusqu'à `allureFile_ratio` fois son plan. Un coureur moins en forme y est plus près de son seuil : ses jambes chargent plus vite, son tour est plus court
-  const meneLaFile = !freine && plan !== null && !choix.roue && !relais && !passage && glisseurDerriere && suiveurDansLaRoue(c) !== null;
-  const allureFile_w = meneLaFile ? Math.min(puissanceNecessaire(c.soi.vitesse_m_s, pente_ratio, ...vent), RELAIS.allureFile_ratio * demandee_w) : 0;
-  const gardeAllure = allureFile_w > visee_w;
-  const puissance_w = gardeAllure ? borner(allureFile_w, 'puissanceVisee_w', intention.cadre) : visee_w;
   const visees: Visee[] = [
-    { grandeur: 'puissanceVisee_w', valeur: puissance_w },
+    { grandeur: 'puissanceVisee_w', valeur: visee_w },
     { grandeur: 'positionLateraleVisee_m', valeur: eviterLesVoisins(c, borner(positionVisee_m, 'positionLateraleVisee_m', intention.cadre)) },
     { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
     ...(roue ? [{ grandeur: 'ecartRoueProche_m' as const, valeur: roue.ecartVise_m }] : []),
@@ -322,15 +337,14 @@ export function evaluerManoeuvre(
   const volonte: Volonte = {
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
-    but: freine ? 'freiner_avant_le_virage' : relais ? 'ceder_le_relais' : choix.raison?.code === 'se_laisser_rejoindre' ? 'se_laisser_rejoindre' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, puissance_w, demandee_w > visee_w, choix, (relais ? cede.raison : null) ?? raisonPasse
-      ?? (choix.raison?.code === 'se_laisser_rejoindre' ? { code: 'ligne_rejoindre', explication: 'Je garde ma ligne le temps qu’il passe.' } : null) ?? (choix.roue ? null : cede.raison)),
+    but: freine ? 'freiner_avant_le_virage' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
+    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse),
     visees,
     cadre: [],
     echeance_s: c.instant_s, // réévaluée à chaque pas
     declencheurs: [],
     impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
-  const tient = enPlace !== null && choix.roue === enPlace;
-  return { volonte, roue, relais, place: tient ? decision?.place ?? null : null, arbitrage: tient ? decision?.arbitrage ?? null : null };
+  const tient = enRoue !== null && choix.roue === enRoue;
+  return { volonte, roue, relais: null, balancier: null, chasse: tient ? decision?.chasse ?? null : null, arbitrage: tient ? decision?.arbitrage ?? null : null };
 }

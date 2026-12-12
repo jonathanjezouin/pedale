@@ -1651,6 +1651,29 @@ Le balancier n'est écrit nulle part ; il sort de ces envies : frais, à allure 
 
 **Tests.** Les tests qui vérifient un résultat (pas de chevauchement, partage de l'effort, pas d'accordéon, rejoindre sans relance, le coureur faible ne mène pas) sont gardés, adaptés si besoin ; ceux qui vérifient un mécanisme retiré sont retirés. La liste est donnée au bilan.
 
+**État au 2026-12-12 — en cours, non validée** *(le point avec le propriétaire avant de poursuivre ; la version reste 0.5.10)*
+
+*Ce qui est fait.*
+- Le balancier (`vouloir/balancier.ts`) : quatre pressions (reculer, tenir, remonter, fort) × trois dérives (son couloir, un pas à gauche, un pas à droite, et la où il allait) ; il prévoit sur la carte de chaleur (UF 5.9) où il serait d'ici 6 s, ce que cela lui coûte sur 20 s (puissance, force au-delà de son seuil et de son plan) et son écart au groupe ; cinq envies (m'abriter, rester dans le groupe, ménager ma force, tenir mon allure, garder de la marge), arbitrées par « décider » ; il garde son choix 5 s, ou tant qu'un autre ne vaut pas 0,08 de plus ; tenir la roue de son couloir, c'est la même roue où qu'elle aille.
+- Hors du groupe (derrière une roue, en chasse) : `vouloir/chasse.ts`, le reste de `place.ts` (UF 5.3 à 5.6), inchangé dans ses effets ; le décrochage (UF 5.5) s'y lit désormais.
+- Retirés : `interpreter/places.ts`, `vouloir/place.ts`, `Croyances.places`, `PlaceVue`, `PlaceChoisie` ; dans `roue.ts`, céder le relais, se laisser rejoindre, la dernière roue, le glisseur.
+- Agir : une allure à viser (celle des 3 coureurs devant lui qui ne font pas signe, plus la pression ; en tête, celle de son plan) sans freiner, à 0,08 m/s² au plus ; le coureur juste devant lui dans son couloir, il en tient l'écart.
+- Le relais sans règle propre : en tête, l'abri ne compte qu'à proportion de la charge de ses jambes (rien, frais) ; il recule par le côté s'il en a la place, en faisant signe ; au vent, il ne recule que le long du groupe.
+
+*Le banc de groupe à 20* (5 graines, sans vent / vent d'est 20 km/h ; entre parenthèses, l'UF 5.10) : un paquet, plus une file (2,8 / 2,6 coureurs par rang ; 0,9 / 1,0 m par coureur) ; 15 / 10 changements de tête par course, tours médians de 38 / 27 s, 2 / 1 % de moins de 10 s ; le plus présent en tête 38 / 52 % ; pertes de roue 0,4 / 0,2 ; ni décrochage ni chevauchement ; coût d'un pas 1,98 / 1,87 ms (UF 5.9 : 2,9). Ce qui est moins bien : la vitesse (35,2 / 26,2 km/h) ; la forme compte peu dans le temps en tête (corrélation 0,18 / 0,14) ; les efforts au-dessus du seuil (273 / 319 par coureur et par heure ; 120 / 160 à l'UF 5.10 : des pics d'une seconde, quand une roue accélère) ; les retenues de la physique (89 / 76 par course ; 34 au vent à l'UF 5.10) ; 16 % du temps à moins de 10 % d'abri hors tête (sur les côtés du paquet).
+
+*Ce qui ne va pas : 28 tests en échec*, tous des résultats (pas des mécanismes) de petits groupes, faits pour les relais des UF 4.5 et 5.4 :
+- à deux (UF 4.2, 4.3, 4.4, 4.5, 5.10) : le suiveur passe ou longe le meneur, les deux se relaient trop vite ou trop tard, le meneur ne roule plus exactement comme seul ;
+- à 4 et à 8 (UF 5.1, 5.3, 5.4, 5.5, 5.6, 5.9) : le relais à 8 en file, le retrait des causes de l'UF 5.4 (ses paramètres, `RELAIS.chargeTour_ratio`, ne sont plus lus), l'isolé qui recolle à un groupe de 4.
+
+*Ce que les essais ont montré* (les traces dans les notes de session) : les relais du paquet tiennent en partie à un coût surestimé de la tête (la vitesse de route d'un choix compte la moitié de l'approche en plus) ; corrigé, le meneur ne cède presque plus (5 changements de tête par course au lieu de 16) ; donner au meneur la puissance de son plan (comme seul) fait décrocher le groupe (6 décrochages par course). Le relais à deux et le relais en paquet ne se règlent pas avec les mêmes paramètres : c'est une question de conception, pas de réglage.
+
+*À décider avec le propriétaire* : (1) le balancier à deux coureurs, ou la tenue de roue des UF 4.4–4.5 gardée sous trois coureurs ; (2) le relais : une raison propre à la tête (la charge des jambes contre l'air) plutôt qu'un effet de bord du coût ; (3) les critères chiffrés de l'UF 5.11 et la liste des tests à garder, adapter ou retirer (ci-dessous).
+
+*Tests retirés ou adaptés jusqu'ici* (mécanismes retirés) :
+- retirés : `places.test.ts`, « les places qu'il voit » (4) et « la place qu'il choisit » (3) ; `file.test.ts`, « céder sans freiner la file » (4 tests unitaires de `cederLeRelais`, `derniereRoue`, `decalageLeLongDeLaFile`) ; `relais.test.ts`, « céder le relais » (3 tests unitaires de `cederLeRelais`) et « se laisser rejoindre » (1 test unitaire de `seLaisserRejoindre`) ; `groupe-pas-roue.test.ts`, « la place derrière le groupe, au-delà de celui qui décroche » (`placesVues`) ;
+- adaptés : `decider.test.ts`, « la Manœuvre arbitre sa place et son effort » (4 tests : `deciderManoeuvre` → `deciderChasse`, la même décision hors du groupe ; l'assertion sur la place barrée retirée) ; `groupe-pas-roue.test.ts`, « il voit décrocher » (le décrochage lu dans `vouloir/chasse.ts`) ; les croyances de test sans `places` (`conduite`, `plan`, `vouloir`).
+
 ## 10. Chantier 6 — Lire la course et choisir son groupe
 
 *(Découpage des chantiers 6 et 7 décidé avec le propriétaire le 2026-12-11 : l'ancien chantier 6 « La décision » est coupé en deux ; le joueur passe au chantier 8. Les renvois « chantier 6 » écrits avant cette date désignent les chantiers 6 et 7.)* La **stratégie individuelle** : des coureurs sans équipe, qui se comparent.

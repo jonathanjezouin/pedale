@@ -74,6 +74,7 @@ export function croireGroupe(
   const devant_n = membres.filter((a) => a.ecartDevant_m >= 0).length;
   return {
     groupe: {
+      membres: [...membres].sort((a, b) => b.ecartDevant_m - a.ecartDevant_m).map((a) => a.id),
       devant_n,
       derriere_n: membres.length - devant_n,
       avance_ratio: avanceEn(membres, 0),

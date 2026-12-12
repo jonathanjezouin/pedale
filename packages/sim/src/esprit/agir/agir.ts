@@ -1,5 +1,5 @@
 import type { Agir, GrandeurCadree, MemoireAgir, RoueTenue, TenueDeRoue, Volontes } from '../../contrats/index.ts';
-import { ABRI, CONDUITE, EFFORT, ROUE } from '../parametres.ts';
+import { ABRI, BALANCIER, CONDUITE, EFFORT, ROUE } from '../parametres.ts';
 
 const ABRI_VELO_M = ABRI.longueurVelo_m;
 
@@ -53,12 +53,15 @@ function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number,
   }
   // il voit la roue accélérer ou ralentir (d'un pas à l'autre) et l'accompagne, au lieu d'attendre que l'écart change
   // (la même roue : s'il vient d'en changer, l'écart de vitesse entre l'ancienne et la nouvelle n'est pas une accélération, UF 5.7)
-  const memeRoue = precedente !== null && (precedente.roue === undefined || precedente.roue === r.id);
+  // (une allure, UF 5.11, n'est pas une roue : il ne l'accompagne pas)
+  const memeRoue = precedente !== null && (precedente.roue === undefined || precedente.roue === r.id) && !r.allure;
   const roueAccelere_m_s2 = precedente && memeRoue && instant_s > precedente.instant_s ? (r.vitesseRoue_m_s - precedente.vitesseRoue_m_s) / (instant_s - precedente.instant_s) : 0;
   // il se laisse rejoindre (la roue n'est pas encore devant lui) : il lève le pied en douceur, comme il arrive sur une roue par l'arrière
   const rejoint = seLaisseRejoindre(r);
   const decelerationMax_m_s2 = rejoint ? ROUE.decelerationApproche_m_s2 : ROUE.decelerationMax_m_s2;
-  const brute_m_s2 = borner(roueAccelere_m_s2 + (vitesseDeTenue_m_s(r) - v) / ROUE.tempsReponse_s, -decelerationMax_m_s2, ROUE.accelerationMax_m_s2);
+  // une allure (UF 5.11), il la prend sans à-coup
+  const accelerationMax_m_s2 = r.allure ? BALANCIER.accelerationAllure_m_s2 : ROUE.accelerationMax_m_s2;
+  const brute_m_s2 = borner(roueAccelere_m_s2 + (vitesseDeTenue_m_s(r) - v) / (r.allure ? BALANCIER.reponseAllure_s : ROUE.tempsReponse_s), r.allure ? -Math.min(decelerationMax_m_s2, BALANCIER.accelerationAllure_m_s2) : -decelerationMax_m_s2, accelerationMax_m_s2);
   // dans une file (UF 5.4) : quand la roue ralentit, tant qu'il a de la marge, il ne ralentit pas plus fort qu'elle ; l'écart se resserre un peu,
   // mais le ralentissement ne grandit pas de roue en roue jusqu'en queue de la file (quand elle ne ralentit pas, en descente, il garde l'écart)
   const enFile = !rejoint && Math.abs(v - r.vitesseRoue_m_s) < ROUE.enFile_m_s && r.ecartRoues_m < r.ecartVise_m + ROUE.enFile_m;
@@ -76,7 +79,8 @@ function tenirLaRoue(r: RoueTenue, instant_s: number, freinVirage_ratio: number,
   const reste_m = Math.max(r.ecartRoues_m - ROUE.ecartViseMin_m - ROUE.margeFile_m, 0.01);
   const vaToucher = approche_m_s > 0 && (approche_m_s * approche_m_s) / (2 * reste_m) > ROUE.prudence_ratio * (roueAccelere_m_s2 - sansFrein_m_s2);
   const tropPres = r.ecartRoues_m < ROUE.ecartViseMin_m; // déjà trop près (la roue le retient) : il freine pour reprendre de l'air
-  const freinRoue_ratio = puissance_w === 0 && !rejoint && (!enFile || vaToucher || tropPres) && manque_m_s2 > CONDUITE.decelerationNegligeable_m_s2 ? borner(manque_m_s2 / CONDUITE.freinageMaxCorps_m_s2, 0, 1) : 0;
+  // (une allure, UF 5.11, il la laisse venir en roue libre : il ne freine pas pour elle)
+  const freinRoue_ratio = puissance_w === 0 && !rejoint && !r.allure && (!enFile || vaToucher || tropPres) && manque_m_s2 > CONDUITE.decelerationNegligeable_m_s2 ? borner(manque_m_s2 / CONDUITE.freinageMaxCorps_m_s2, 0, 1) : 0;
   const freinage_ratio = Math.max(freinVirage_ratio, freinRoue_ratio);
   // il n'apprend rien d'un pas où il freine pour un virage : la route peut le retenir plus que ses freins (filet de sécurité du monde)
   const prevue_m_s2 = freinVirage_ratio > 0 ? NaN : sansFrein_m_s2 - freinage_ratio * CONDUITE.freinageMaxCorps_m_s2;
@@ -99,6 +103,8 @@ export const agir: Agir = (volontes, memoire) => {
   const resume = r && seLaisseRejoindre(r)
     ? `Je me laisse rejoindre par ${r.id} (${derriere_m > 0 ? `${m(derriere_m)} m derrière moi` : 'à ma hauteur'}, à ${(r.vitesseRoue_m_s * 3.6).toFixed(1).replace('.', ',')} km/h) : `
       + `${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
+    : r?.allure
+    ? `${r.allure === 'tete' ? 'Je mène' : 'Je roule avec le groupe'}, à ${(r.vitesseRoue_m_s * 3.6).toFixed(1).replace('.', ',')} km/h : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
     : r
     ? `Je tiens la roue de ${r.id} (${m(r.ecartRoues_m)} m, je vise ${m(r.ecartVise_m)} m) : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
     : freinage_ratio > 0 ? `Je freine à ${(freinage_ratio * 100).toFixed(0)} %.` : `Je pédale à ${puissanceVisee_w.toFixed(0)} W.`;
@@ -116,7 +122,9 @@ export const agir: Agir = (volontes, memoire) => {
     memoire: memoireSuivante,
     resume: resumeComplet,
     raisons: [
-      r
+      r?.allure
+        ? { code: 'tenir_l_allure', explication: `Je règle mon effort pour rouler à ${(r.vitesseRoue_m_s * 3.6).toFixed(1).replace('.', ',')} km/h, sans dépasser ${r.puissanceMax_w.toFixed(0)} W.` }
+        : r
         ? { code: 'tenir_la_roue', explication: `Je règle mon effort pour rester à ${m(r.ecartVise_m)} m de sa roue, sans dépasser ${r.puissanceMax_w.toFixed(0)} W.` }
         : { code: 'traduction_manoeuvre', explication: freinage_ratio > 0 ? 'Je traduis ma manœuvre en freinage (et je ne pédale pas).' : 'Je traduis ma manœuvre en effort sur les pédales.' },
     ],

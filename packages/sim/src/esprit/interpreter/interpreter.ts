@@ -2,7 +2,6 @@ import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../con
 import { CONDUITE, EFFORT, RELAIS } from '../parametres.ts';
 import { abriEstime } from './abri.ts';
 import { croireGroupe } from './carte.ts';
-import { placesVues } from './places.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
 
@@ -100,7 +99,6 @@ export const interpreter: Interpreter = (percu, memoire) => {
       routeConnue,
       virages: croireVirages(percu.routeDevant),
       autres,
-      places: placesVues(autres, percu.position.d_m, utile_m),
       groupe,
     },
     memoire: {
