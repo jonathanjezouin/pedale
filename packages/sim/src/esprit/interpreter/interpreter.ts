@@ -1,6 +1,7 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
 import { CONDUITE, EFFORT, RELAIS } from '../parametres.ts';
 import { abriEstime } from './abri.ts';
+import { croireGroupe } from './carte.ts';
 import { placesVues } from './places.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
@@ -66,6 +67,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
       fatigueEstimee_ratio: 0,
     };
   });
+  // son groupe, la carte de chaleur autour de lui et les à-coups qu'il ressent (UF 5.9)
+  const accelerationSoi_m_s2 = memoire.vitessePrecedente_m_s !== null && dtLecture_s > 0 ? (percu.corps.vitesse_m_s - memoire.vitessePrecedente_m_s) / dtLecture_s : 0;
+  const { groupe, acoups_m_s2 } = croireGroupe(autres, percu.corps.vitesse_m_s, accelerationSoi_m_s2, memoire.acoups_m_s2, dtLecture_s, percu.position.d_m, utile_m);
   return {
     sortie: {
       etage: 'croyances',
@@ -97,12 +101,15 @@ export const interpreter: Interpreter = (percu, memoire) => {
       virages: croireVirages(percu.routeDevant),
       autres,
       places: placesVues(autres, percu.position.d_m, utile_m),
+      groupe,
     },
     memoire: {
       ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue,
       autresVus: percu.coureursVisibles.map((c) => ({ id: c.id, vitesse_m_s: c.vitesse_m_s })),
       chargeJambes_ratio,
       enTeteDepuis_s,
+      vitessePrecedente_m_s: percu.corps.vitesse_m_s,
+      acoups_m_s2,
     },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [

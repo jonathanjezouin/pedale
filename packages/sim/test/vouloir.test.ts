@@ -31,7 +31,7 @@ const croyances = ({ t, v = 5, reserve = 1, reste = 3_000, force = 1 }: Cas): Cr
   routeDevant: [],
   routeConnue: { pas_m: 5, debut_m: 0, courbure_rad_m: [], demiChaussee_m: [], ecartLecture_m: [] },
   virages: [],
-  autres: [], places: [],
+  autres: [], places: [], groupe: null,
 });
 
 /** Enchaîne des pas de Vouloir en repassant la mémoire, et rend chaque résultat. */

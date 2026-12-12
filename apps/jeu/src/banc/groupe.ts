@@ -2,7 +2,7 @@
 // un trou d'une seconde entre les roues fait un nouveau groupe), le principal (le plus nombreux), qui le mène, sa longueur et l'abri de ceux qui y sont abrités.
 // Mêmes définitions que le banc de groupe sans affichage (`packages/sim/test/aide/groupe.ts`) ; c'est un diagnostic, il ne renvoie rien à la simulation.
 
-import type { Arbitrage, ChoixArbitre } from '@pedale/sim';
+import type { Arbitrage, ChoixArbitre, CroyancesGroupe } from '@pedale/sim';
 
 export interface CoureurVuDuBanc {
   readonly id: string;
@@ -82,4 +82,21 @@ export function arbitrageLisible(a: Arbitrage | null | undefined, raison: string
   if (a.garde) parties.push('Il garde son choix.');
   if (raison) parties.push(`« ${raison} »`);
   return parties.join(' ');
+}
+
+/**
+ * Ce qu'il croit de son groupe (UF 5.9) : combien devant et derrière lui, son avance, l'allure du groupe et les à-coups qu'il y subit.
+ * « 3 devant, 12 derrière (avance 80 %) · allure 38 km/h · à-coups 0,04 m/s² ».
+ */
+export function groupeCruLisible(g: CroyancesGroupe | null | undefined): string {
+  if (!g) return 'Il se croit seul : personne à moins d\'une seconde devant ou derrière lui.';
+  const acoups = g.acoups_m_s2.toFixed(2).replace('.', ',');
+  return `${g.devant_n} devant, ${g.derriere_n} derrière (avance ${Math.round(100 * g.avance_ratio)} %) · allure ${Math.round(g.allure_m_s * 3.6)} km/h · à-coups subis ${acoups} m/s²`;
+}
+
+/** La couleur d'un point de la carte de chaleur (UF 5.9) : d'autant plus chaude et opaque qu'il s'y croit abrité ; un point qui n'est pas libre est gris. */
+export function couleurChaleur(abri_ratio: number, libre: boolean): string {
+  if (!libre) return 'rgba(90, 90, 90, 0.35)';
+  const a = Math.max(0, Math.min(1, abri_ratio));
+  return `rgba(${Math.round(255)}, ${Math.round(200 - 160 * a)}, ${Math.round(60 - 60 * a)}, ${(0.2 + 0.6 * a).toFixed(2)})`;
 }

@@ -94,6 +94,41 @@ export interface Croyances {
   readonly autres: readonly CroyanceAutre[];
   /** Les places qu'il voit dans le groupe autour de lui, et l'abri qu'il croit y trouver (UF 5.2). Vide quand il ne voit personne devant. */
   readonly places: readonly PlaceVue[];
+  /** Le groupe où il roule, tel qu'il le croit (UF 5.9) : son allure, son avance, les à-coups qu'il y subit, et la carte de chaleur autour de lui (null : il est seul). */
+  readonly groupe: CroyancesGroupe | null;
+}
+
+/**
+ * Un point de la carte de chaleur (UF 5.9) : ce qu'il croit qu'il trouverait s'il était `devant_m` plus loin et `gauche_m` plus à gauche qu'il n'est,
+ * les autres restant où il les voit.
+ */
+export interface PointCarte {
+  readonly devant_m: number;
+  readonly gauche_m: number;
+  /** L'abri qu'il croit y trouver (son idée du sillage, du mur et de l'abri décalé). */
+  readonly abri_ratio: number;
+  /** La part de son groupe qu'il aurait derrière lui : 0 derrière le dernier, 1 devant le premier. */
+  readonly avance_ratio: number;
+  /** Il peut y être sans que son emprise touche celle d'un autre (une règle dure : un point qui n'est pas libre ne se choisit pas). */
+  readonly libre: boolean;
+}
+
+/** Le groupe où il roule (UF 5.9) : ceux qui se suivent avec lui sans trou d'une seconde entre les roues, devant comme derrière. */
+export interface CroyancesGroupe {
+  /** Combien sont devant lui et derrière lui dans son groupe (lui non compris). */
+  readonly devant_n: number;
+  readonly derriere_n: number;
+  /** Son avance : la part de son groupe qu'il a derrière lui (0 : dernier, 1 : en tête). */
+  readonly avance_ratio: number;
+  /** L'allure du groupe : la vitesse moyenne des autres coureurs de son groupe. C'est à elle qu'il compare son effort. */
+  readonly allure_m_s: number;
+  /**
+   * Les à-coups qu'il subit (m/s²) : ce que sa place lui fait payer en relances, ressenti sur les dernières dizaines de secondes : ses propres accélérations
+   * au-delà de celles qu'il voit aux coureurs de son groupe devant lui. En queue d'une file qui accordéonne, beaucoup ; en tête, rien.
+   */
+  readonly acoups_m_s2: number;
+  /** La carte de chaleur : quelques points autour de lui, du plus en arrière au plus en avant, de droite à gauche. */
+  readonly carte: readonly PointCarte[];
 }
 
 /**

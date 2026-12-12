@@ -29,6 +29,10 @@ export interface MemoireInterpreter {
   readonly chargeJambes_ratio: number;
   /** L'instant où il s'est retrouvé à mener (null : il a quelqu'un devant lui, ou ne s'est pas encore lu). */
   readonly enTeteDepuis_s: number | null;
+  /** Sa vitesse à la lecture précédente (UF 5.9) : d'une lecture à l'autre, il sent ses propres accélérations (null : avant sa première lecture). */
+  readonly vitessePrecedente_m_s: number | null;
+  /** Les à-coups qu'il ressent (UF 5.9), d'une lecture à l'autre (m/s²). */
+  readonly acoups_m_s2: number;
 }
 
 /** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */

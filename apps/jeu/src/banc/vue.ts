@@ -6,7 +6,7 @@ import { orientationEffective, versEcran } from '../defilement/camera.ts';
 import { Rendu, type InfoImage } from '../defilement/rendu.ts';
 import type { CoureurADessiner } from '../coureurs/dessin.ts';
 import { dessinerSillages, etiquetteAbri } from '../coureurs/sillage.ts';
-import { arbitrageLisible, groupeLisible, lireGroupe } from './groupe.ts';
+import { arbitrageLisible, couleurChaleur, groupeCruLisible, groupeLisible, lireGroupe } from './groupe.ts';
 import { posture as postureDe } from '../coureurs/posture.ts';
 import { NOMS_POSTURE, apparenceDe, phaseJambes, type Posture } from '../coureurs/silhouette.ts';
 import {
@@ -96,17 +96,21 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const inSillage = el('input', 'banc-curseur-sillage'); inSillage.type = 'range'; inSillage.min = '0'; inSillage.max = String(SILLAGE_MAX_POURCENT); inSillage.step = String(PAS_SILLAGE_POURCENT);
   inSillage.title = 'Opacité du sillage dessiné derrière chaque coureur (n\'agit que sur l\'affichage) ; à 0, il est caché';
   const lSillage = el('label', 'champ banc-sillage'); lSillage.append('Sillage', inSillage);
+  // la carte de chaleur du coureur suivi (UF 5.9) : ce qu'il croit trouver autour de lui ; n'agit que sur l'affichage
+  const cbCarte = el('input'); cbCarte.type = 'checkbox'; cbCarte.checked = true;
+  cbCarte.title = 'La carte de chaleur du coureur suivi : l\'abri qu\'il croit trouver autour de lui (gris : il ne pourrait pas y être sans toucher quelqu\'un)';
+  const lCarte = el('label', 'champ banc-carte'); lCarte.append(cbCarte, 'Carte');
   // le coureur que l'on suit (caméra, courbes, lecture) : n'importe lequel du groupe ; aussi en cliquant sur lui dans la scène
   const selSuivi = el('select'); selSuivi.title = 'Le coureur que l\'on suit (caméra, courbes, lecture) ; on peut aussi cliquer sur un coureur dans la scène';
   const lSuivi = el('label', 'champ'); lSuivi.append('Suivre', selSuivi);
   const bGrand = el('button', undefined, 'Grande vue'); bGrand.type = 'button'; bGrand.title = 'Agrandit la scène à toute la largeur de la fenêtre (touche G)';
-  pilotage.append(selTemps, selZoom, lSillage, lSuivi, bPause, bRecommencer, bGrand);
+  pilotage.append(selTemps, selZoom, lSillage, lCarte, lSuivi, bPause, bRecommencer, bGrand);
 
   // — scène et lecture —
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Envies'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Ce qu\'il croit du groupe', 'Envies'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -143,6 +147,8 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   let dernierDessine: CoureurADessiner | null = null;
   /** Où chaque coureur est dessiné à cette image (position interpolée sur la route) et l'abri que la physique lui compte : pour son sillage et son étiquette (UF 4.5). */
   let placesAffichees: { s_m: number; d_m: number; abri_ratio: number }[] = [];
+  /** Où le coureur suivi est dessiné à cette image (pour sa carte de chaleur, UF 5.9). */
+  let placeSuivi: { s_m: number; d_m: number } | null = null;
   let dernierPercu: Percu | null = null;
   /** Le plan d'effort affiché devant le coureur (le dernier reçu). */
   let planAffiche: PlanEffort | null = null;
@@ -220,6 +226,19 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
         }
         // le sillage de chacun (UF 4.5), par-dessus le chemin, sous les coureurs
         dessinerSillages(ctx, placesAffichees, reglages.sillage_pourcent / 100, (s, d) => { const q = etape.versMonde(s, d); return versEcran(cam, q.x_m, q.y_m); });
+        // la carte de chaleur du coureur suivi (UF 5.9), telle qu'il la croit à sa dernière lecture, autour de l'endroit où il est dessiné
+        const croyances = cbCarte.checked && dernierInst ? sim?.journal.derniere(suiviId)?.interpreter.produit : undefined;
+        if (croyances?.etage === 'croyances' && croyances.groupe && placeSuivi) {
+          const r_px = Math.max(3, 0.28 * cam.zoom_px_m);
+          ctx.save();
+          for (const p of croyances.groupe.carte) {
+            const q = etape.versMonde(placeSuivi.s_m + p.devant_m, placeSuivi.d_m + p.gauche_m);
+            const e = versEcran(cam, q.x_m, q.y_m);
+            ctx.beginPath(); ctx.arc(e.x_px, e.y_px, r_px, 0, 2 * Math.PI);
+            ctx.fillStyle = couleurChaleur(p.abri_ratio, p.libre); ctx.fill();
+          }
+          ctx.restore();
+        }
       },
       surcoucheCoureurs: (ctx, cam) => {
         // le coureur suivi, cerclé (dans un groupe, on le retrouve d'un coup d'œil)
@@ -453,6 +472,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     poser('Abri', c.abri_ratio < 0.005 && (cru ?? 0) < 0.005 ? 'au vent' : `${pourcent(c.abri_ratio)} d'air en moins${cru !== null ? ` (il se croit à ${pourcent(cru)})` : ''}`);
     poser('Abri de chacun', i.coureurs.map((x) => `${x.id} : ${x.abri_ratio < 0.005 ? 'au vent' : pourcent(x.abri_ratio)}`).join(' · '));
     poser('Groupe', i.coureurs.length < 2 ? 'Seul.' : groupeLisible(lireGroupe(i.coureurs, c.id), c.id));
+    poser('Ce qu\'il croit du groupe', t?.interpreter.produit.etage === 'croyances' ? groupeCruLisible(t.interpreter.produit.groupe) : '–');
     poser('Vent ressenti', dernierPercu ? ventRessentiLisible(dernierPercu.vent.vitesse_m_s, dernierPercu.vent.provenance_rad) : '–');
   }
 
@@ -494,6 +514,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
     const ks = indexSuivi(dernierInst);
     for (let k = dernierInst.coureurs.length - 1; k >= 0; k--) { if (k === ks) continue; const d = coureurAffiche(k); if (d) coureurs.push(d); }
     const dSuivi = coureurAffiche(ks); if (dSuivi) coureurs.push(dSuivi);
+    placeSuivi = dSuivi ? placesAffichees[placesAffichees.length - 1] ?? null : null;
     const c = coureurs[coureurs.length - 1] ?? null;
     dernierDessine = c;
     postureAffichee = posturesAffichees[ks];

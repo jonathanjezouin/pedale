@@ -70,6 +70,8 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       autresVus: [],
       chargeJambes_ratio: 0,
       enTeteDepuis_s: null,
+      vitessePrecedente_m_s: null,
+      acoups_m_s2: 0,
     },
     vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio, connaissance.decalagePlan_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null, tenue: null },

@@ -1569,7 +1569,7 @@ C'est une file pure, à toutes les tailles et par tous les vents : 1,05 coureur 
 
 **Bilan.** Le renommage est fait par un script (les élisions et les possessifs suivent : « l'explosion » → « la force », « son explosion » → « sa force », « d'explosion » → « de force ») ; une seule tournure à reprendre à la main (une apostrophe échappée dans `tools/mesure-banc.mjs`). Tests : 590 passent, les 8 échecs connus de l'UF 5.7 restent les mêmes ; un test comparait des clés triées par ordre alphabétique (« force » ne se range pas où se rangeait « explosion ») : seul l'ordre attendu change. Banc navigateur (`--rapide`) : 54 sur 58, les 4 échecs étant les mêmes que sur `main` avant le renommage (voir le journal).
 
-### UF 5.9 — La carte de chaleur
+### UF 5.9 — La carte de chaleur  *(réalisée : `esprit/interpreter/carte.ts` (`groupeDe`, `avanceEn`, `libreEn`, `carteDeChaleur`, `ressentirAcoups`, `croireGroupe`), `abrisEn` dans `esprit/interpreter/abri.ts`, `CARTE` dans `esprit/parametres.ts`, `Croyances.groupe` (`CroyancesGroupe`, `PointCarte`), la mémoire des à-coups (`MemoireInterpreter.vitessePrecedente_m_s`, `acoups_m_s2`), la carte dessinée et la lecture « Ce qu'il croit du groupe » au banc d'essai (`banc/vue.ts`, `banc/groupe.ts`), `test/carte.test.ts` (7 tests) ; version 0.5.9)*
 
 Dans **Interpréter**, trois croyances nouvelles (rien ne s'en sert encore : la Manœuvre de l'UF 5.7 reste en place jusqu'à l'UF 5.11).
 1. **La carte** : quelques points autour de lui (devant, derrière, à gauche, à droite, à quelques dizaines de centimètres et quelques mètres), et pour chacun ce qu'il croit y trouver : l'**abri** (`abriEn`, l'idée qu'il a du sillage, du mur et de l'abri décalé), son **avance** (la part du groupe qu'il aurait derrière lui), et s'il y serait **libre** (une emprise n'y chevaucherait pas celle d'un autre : une règle dure, qui retire le point, ne le note pas).
@@ -1582,6 +1582,13 @@ Dans **Interpréter**, trois croyances nouvelles (rien ne s'en sert encore : la 
 - [auto] Les à-coups : dans une file de 8 dont le meneur accélère et ralentit, plus forts en queue qu'au milieu, nuls en tête ; seul, nuls.
 - [auto] Rien ne change dans les courses (mêmes chiffres au banc de groupe) ; coût d'un pas mesuré.
 - [visuel] Au banc d'essai, la carte du coureur suivi, dessinée autour de lui (l'abri en couleur chaude), et la lecture « À-coups ».
+
+**Bilan.**
+- **La carte** : 5 × 5 points, de 4 m derrière lui à 4 m devant, de 1,2 m à droite à 1,2 m à gauche (`CARTE.devant_m`, `gauche_m`) ; l'abri par son idée du sillage (le même calcul que `abriEn`, mais le mur de chaque coureur vu n'est calculé qu'une fois : `abrisEn`) ; l'avance ; libre si aucune emprise n'est à moins de 1,95 m devant ou derrière et 0,55 m de côté. Un test vérifie, sur un quinconce : au cœur, plus chaud qu'à la même place dans une file ; derrière le meneur, plus de deux fois plus chaud qu'à 1,2 m de côté.
+- **Son groupe** : ceux qui se suivent avec lui, de proche en proche, sans trou d'une seconde entre les roues (`CARTE.trou_s`, la règle des chronométreurs de l'UF 5.1) ; l'allure, la moyenne de leurs vitesses ; seul, pas de groupe.
+- **Les à-coups** : la moyenne glissante sur 30 s (`CARTE.acoupsTemps_s`) de ses accélérations au-delà de la moyenne de celles qu'il voit aux coureurs de son groupe devant lui. Mesuré dans une file de 8 dont le meneur, piloté, alterne 20 s à 380 W et 20 s à 180 W : de 0,009 m/s² pour le 2e à 0,036 et 0,040 pour les deux derniers ; nuls pour le meneur.
+- **Rien ne change dans les courses** : le banc de groupe à 20 (5 graines, avec et sans vent) donne les mêmes chiffres, au coût près : 2,2 → 2,9 ms par pas (au-dessus du budget de 2 ms de l'UF 5.7, que l'UF 5.11 doit retrouver en retirant les places).
+- **Au banc d'essai** : la carte du coureur suivi, des disques autour de lui, orangés d'autant plus qu'il s'y croit abrité, gris là où il toucherait quelqu'un (case « Carte ») ; la lecture « Ce qu'il croit du groupe » : « 18 devant, 1 derrière (avance 5 %) · allure 33 km/h · à-coups subis 0,01 m/s² ».
 
 ### UF 5.10 — Le prix de la force
 

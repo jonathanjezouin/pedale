@@ -60,3 +60,40 @@ export function abriEn(autres: readonly Vu[], devant_m: number, gauche_m: number
   }
   return Math.min(ABRI.plafond_ratio, 1 - reste);
 }
+
+/**
+ * L'abri qu'il croit qu'il trouverait en plusieurs endroits (UF 5.9, la carte de chaleur) : le même calcul que `abriEn`, point par point, mais le mur
+ * de chaque coureur (ce que ses voisins de gauche et de droite élargissent son sillage) ne dépend que du côté : il n'est calculé qu'une fois.
+ */
+export function abrisEn(autres: readonly Vu[], points: readonly { readonly devant_m: number; readonly gauche_m: number }[]): number[] {
+  const M = ABRI.mur;
+  const ext = autres.map((c) => {
+    let g = 0, d = 0;
+    for (const k of autres) {
+      if (k === c) continue;
+      const dd = k.ecartLateral_m - c.ecartLateral_m;
+      if (dd === 0) continue;
+      const w = rampe(Math.abs(dd), M.lateralPlein_m, M.lateralNul_m) * rampe(Math.abs(k.ecartDevant_m - c.ecartDevant_m), M.decalagePlein_m, M.decalageNul_m);
+      if (w <= 0) continue;
+      const e = M.remplissage_ratio * w * Math.abs(dd);
+      if (dd > 0) g = Math.max(g, e); else d = Math.max(d, e);
+    }
+    return { g, d };
+  });
+  return points.map(({ devant_m, gauche_m }) => {
+    let reste = 1;
+    autres.forEach((c, i) => {
+      const x = c.ecartDevant_m - devant_m - ABRI.longueurVelo_m;
+      if (x <= -ABRI.chevauchement.nul_m || x > ABRI.portee_m) return;
+      const y = gauche_m - c.ecartLateral_m;
+      const e = ext[i] as { g: number; d: number };
+      // comme `decalageCru` : vers la gauche (y > 0), les voisins de gauche ; sinon, ceux de droite (y = 0 : aucun décalage)
+      const yMur = Math.sign(y) * Math.max(0, Math.abs(y) - (y > 0 ? e.g : e.d));
+      // (loin de côté, le sillage est nul à 10⁻⁵ près : on s'épargne le calcul)
+      const sigma = ABRI.sigma0_m + ABRI.elargissement_ratio * Math.max(0, x);
+      if (yMur * yMur > 24 * sigma * sigma) return;
+      reste *= 1 - sillageCru(x, yMur);
+    });
+    return Math.min(ABRI.plafond_ratio, 1 - reste);
+  });
+}

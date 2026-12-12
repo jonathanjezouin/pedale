@@ -169,6 +169,19 @@ export const PLACE = {
 } as const;
 
 /**
+ * La carte de chaleur et le groupe tels qu'il les croit (UF 5.9). Ce sont SES réglages : où il regarde autour de lui, ce qu'il appelle son groupe,
+ * et sur combien de temps il ressent les à-coups.
+ */
+export const CARTE = {
+  devant_m: [-4, -2, 0, 2, 4], // les points de la carte : de 4 m derrière lui à 4 m devant (milieu du vélo)...
+  gauche_m: [-1.2, -0.6, 0, 0.6, 1.2], // ... et de 1,2 m à droite à 1,2 m à gauche
+  libreDevant_m: 1.95, // un point n'est pas libre s'il y serait à moins d'une longueur de vélo et 20 cm d'un autre coureur (milieu à milieu)...
+  libreCote_m: 0.55, // ... à moins de 0,55 m de côté (deux emprises de 0,5 m, et un peu d'air entre les épaules)
+  trou_s: 1, // son groupe : ceux qui se suivent avec lui sans trou d'une seconde entre les roues (la règle des chronométreurs, UF 5.1)
+  acoupsTemps_s: 30, // il ressent les à-coups sur une trentaine de secondes : la moyenne glissante de ses relances
+} as const;
+
+/**
  * Ses envies dans la Manœuvre (UF 5.3) : leurs poids (les mêmes pour tous au chantier 5 ; les objectifs et les profils les feront varier au chantier 6), les
  * efforts qu'il envisage pour tenir sa place, et comment il juge de garder le contact. Ce sont SES réglages.
  */

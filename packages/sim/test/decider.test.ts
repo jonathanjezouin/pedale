@@ -62,7 +62,7 @@ const croyances = (autres: CroyanceAutre[], v = 11, force = 1): Croyances => ({
   },
   resteAParcourir: { distance_m: 10_000, tempsEstime_s: 1000, profil: { pas_m: 100, longueur_m: 20_000, pente_ratio: [] }, position_m: 0, finCrue_m: 10_000 },
   routeDevant: [], routeConnue: { pas_m: 5, debut_m: 0, courbure_rad_m: [], demiChaussee_m: [], ecartLecture_m: [] }, virages: [],
-  autres, places: placesVues(autres, 0, 2.25),
+  autres, places: placesVues(autres, 0, 2.25), groupe: null,
 });
 
 describe('UF 5.3 — la Manœuvre arbitre sa place et son effort', () => {
