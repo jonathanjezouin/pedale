@@ -1,0 +1,35 @@
+UF 6.4 — empreinte de 15 courses (tools/empreinte-courses.mjs) : 0.6.3 puis 0.6.4. Seul (plaine, 3 vents ; montagne) : identique au bit près ; en groupe, tout change (ils se relaient).
+
+== 0.6.3 ==
+plaine/calme/1 f9bed916ff95 buts 7cedf06fbec3
+plaine/est/1 f50e5816cb2f buts 7cedf06fbec3
+plaine/nord/1 a30547d45a63 buts 7cedf06fbec3
+plaine/calme/4 86650ec2940e buts 2c1fa4b61c4f
+plaine/est/4 d2987d1564bc buts 25bdb498326f
+plaine/nord/4 a26c1dd3aac9 buts baada20f796e
+plaine/calme/8 0e440456817b buts 6ba52a62ec06
+plaine/est/8 fc14e289e060 buts af47cdbbaac8
+plaine/nord/8 3adfda98ec04 buts a546cbf13167
+plaine/calme/20 9c3f85e77d9b buts 8d67ea9203a6
+plaine/est/20 d651ac4de3b2 buts 1469856963fe
+plaine/nord/20 220a72e1e749 buts 3c0c643a2f3b
+vallonne/vallonne/6 078c7d4ca126 buts ba580e8ccb89
+montagne/montagne-seul/1 93d361cc653d buts d4475e3e885a
+montagne/montagne/4 933f94da2489 buts 139f173f9f2a
+
+== 0.6.4 ==
+plaine/calme/1 f9bed916ff95 buts 7cedf06fbec3
+plaine/est/1 f50e5816cb2f buts 7cedf06fbec3
+plaine/nord/1 a30547d45a63 buts 7cedf06fbec3
+plaine/calme/4 5a6ee0802b69 buts e320807f66c4
+plaine/est/4 99e6cd41d912 buts 8eaa44ff1de9
+plaine/nord/4 8be554b81062 buts 87f75ba6f785
+plaine/calme/8 9168d56b59aa buts ee9e09cbeb44
+plaine/est/8 6450ee28f90b buts cfd638601c0e
+plaine/nord/8 f17669a78942 buts 784ab716ce93
+plaine/calme/20 b9988a077161 buts 43edbab1211b
+plaine/est/20 e7e295eb17ef buts 57c050f28d02
+plaine/nord/20 43556e7aeadd buts 03ab5b15f941
+vallonne/vallonne/6 7bb7fc7fb9ec buts 4697162de4db
+montagne/montagne-seul/1 93d361cc653d buts d4475e3e885a
+montagne/montagne/4 6754a94d9805 buts e708e27d7ab4

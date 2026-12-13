@@ -62,7 +62,7 @@ describe('UF 4.2 — ils se voient par l’Observation', () => {
     for (let k = 0; k < 400; k++) p = pas(p, DEPENDANCES).partie;
     const a = reel(p, 'coureur'), b = reel(p, 'coureur-2');
     const oa = observer(p.monde, 'coureur'), ob = observer(p.monde, 'coureur-2');
-    expect(vu(oa, 'coureur-2')).toEqual({ id: 'coureur-2', ecartDevant_m: b.position.s_m - a.position.s_m, ecartLateral_m: b.position.d_m - a.position.d_m, vitesse_m_s: b.vitesse_m_s, signeDePasser: false, peine: peineVue(b.effortLisse_ratio) });
+    expect(vu(oa, 'coureur-2')).toEqual({ id: 'coureur-2', ecartDevant_m: b.position.s_m - a.position.s_m, ecartLateral_m: b.position.d_m - a.position.d_m, vitesse_m_s: b.vitesse_m_s, signeDePasser: b.signeDePasser, peine: peineVue(b.effortLisse_ratio) });
     expect(vu(ob, 'coureur')?.ecartDevant_m).toBe(-(vu(oa, 'coureur-2')?.ecartDevant_m ?? NaN));
     expect(vu(ob, 'coureur')?.ecartLateral_m).toBe(-(vu(oa, 'coureur-2')?.ecartLateral_m ?? NaN));
     expect(oa.coureursVisibles.some((c) => c.id === 'coureur')).toBe(false); // il ne se voit pas lui-même
@@ -121,19 +121,28 @@ describe('UF 4.2 — pas de contact ; et, depuis l’UF 4.3, l’aspiration n’
   // l'autre tant qu'il roule à plus de 90 % de son allure seul (UF 4.4) : ils arrivent ensemble, et celui qui a suivi a travaillé nettement moins (ici, le
   // plus fort mène, le plus faible suit ; vers la fin, le plan du suiveur, refait dans la roue, le fait passer dans une côte : la limite de l'UF 4.4).
   // Avant, les relais faisaient arriver le plus fort 1 % plus tôt.
-  it('deux coureurs de formes différentes : ils arrivent ensemble, celui qui suit travaille moins ; même graine, même course', () => {
+  // (UF 6.4 : ils se relaient ; le plus faible fait des tours plus courts, et ne travaille plus que 10 % de moins que le fort (23 % quand il restait dans sa
+  // roue) ; ils roulent ensemble 80 % de la course, et le plus fort part dans la dernière côte : 28 s à l'arrivée. Avant les relais déjà, sur trois autres
+  // graines, ils finissaient à 54 à 70 s l'un de l'autre : arriver ensemble tenait à cette graine)
+  it('deux coureurs de formes différentes : ils roulent ensemble l’essentiel de la course, le plus faible travaille moins ; même graine, même course', () => {
+    let ensemble = 0, vus = 0;
     const course = () => {
       const sim = creerSimulation(3, { parcours: ETAPE, coureurs: [{ s_m: 0, d_m: -1 }, { s_m: 0, d_m: 1, forme_ratio: 0.08 }], capaciteJournal_n: 4 });
-      for (let k = 0; k < 20_000 && sim.instantane().coureurs.some((c) => c.arrivee_s === null); k++) sim.avancer(4);
+      for (let k = 0; k < 20_000 && sim.instantane().coureurs.some((c) => c.arrivee_s === null); k++) {
+        sim.avancer(4);
+        const [x, y] = sim.instantane().coureurs;
+        if (x && y && x.arrivee_s === null && y.arrivee_s === null) { vus++; if (Math.abs(x.s_m - y.s_m) < 10) ensemble++; }
+      }
       return sim.instantane();
     };
     const a = course();
+    const part = ensemble / vus;
     expect(course()).toEqual(a);
     const [lent, fort] = a.coureurs;
     expect(lent?.arrivee_s).not.toBeNull();
-    expect(Math.abs((fort?.arrivee_s ?? Infinity) - (lent?.arrivee_s ?? 0))).toBeLessThan(5);
-    const travaux = [lent?.travail_j ?? 0, fort?.travail_j ?? 0];
-    expect(Math.min(...travaux)).toBeLessThan(0.9 * Math.max(...travaux));
+    expect(part).toBeGreaterThan(0.75);
+    expect(Math.abs((fort?.arrivee_s ?? Infinity) - (lent?.arrivee_s ?? 0))).toBeLessThan(60);
+    expect(lent?.travail_j ?? Infinity).toBeLessThan(0.95 * (fort?.travail_j ?? 0));
   }, 60_000);
 });
 

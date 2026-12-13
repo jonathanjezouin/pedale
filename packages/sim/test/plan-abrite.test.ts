@@ -31,7 +31,7 @@ describe('UF 6.3 — le plan qui sait qu’il sera abrité', () => {
     const compte = (c: Croyances) => evaluerIntention(c, [], 'premiere_evaluation', null, plan).visees.find((v) => v.grandeur === 'abriCompte_ratio')?.valeur ?? 0;
     const enGroupe = croyances(p, 0.45, [voisin]);
     const v = evaluerIntention(enGroupe, [], 'premiere_evaluation', null, plan);
-    expect(v.but).toBe('rester_dans_le_groupe');
+    expect(v.but).toBe('collaborer'); // (UF 6.4 : avec toute sa force, il collabore ; il compte sur le même abri)
     expect(compte(enGroupe)).toBeCloseTo(0.45);
     expect(v.raisons.find((r) => r.code === 'plan_abrite')?.explication).toMatch(/45 % d'abri/);
     // quand il mène, il s'accorde son seuil pour tenir l'allure de son plan
@@ -40,7 +40,7 @@ describe('UF 6.3 — le plan qui sait qu’il sera abrité', () => {
     expect(compte(croyances(p, 0.45))).toBe(0);
   });
 
-  it('en course (8 coureurs de même forme, 15 min) : il se souvient de l’abri qu’il a eu ; les abrités comptent dessus, celui qui mène moins', () => {
+  it('en course (8 coureurs de même forme, 15 min) : il se souvient de l’abri qu’il a eu ; tous, à tour de rôle abrités, comptent dessus', () => {
     let p: Partie = creerPartie(1, { type: 'plaine', longueur_m: 60_000 }, {}, { paquet_n: 8, formes: new Array(8).fill(0) });
     let mene = 0;
     while (p.monde.instant_s < 900) {
@@ -49,12 +49,9 @@ describe('UF 6.3 — le plan qui sait qu’il sera abrité', () => {
       for (const t of r.traces) if (t.vouloir.produit.etage === 'volontes' && t.vouloir.produit.manoeuvre.raisons.some((x) => x.code === 'mener_abrite')) mene++;
     }
     const vecu = (id: string) => p.memoires[id]?.interpreter.abriVecu_ratio ?? NaN;
-    const tries = [...p.monde.coureurs].sort((a, b) => b.position.s_m - a.position.s_m);
-    const tete = tries[0], queue = tries[tries.length - 1];
-    if (!tete || !queue) throw new Error('personne');
-    expect(vecu(tete.id)).toBeLessThan(vecu(queue.id));
+    // (UF 6.4 : ils se relaient ; celui qui est devant à la fin vient peut-être de prendre son tour : chacun a mené et a été abrité, tous comptent dessus)
     for (const c of p.monde.coureurs) {
-      expect(vecu(c.id)).toBeGreaterThanOrEqual(0);
+      expect(vecu(c.id)).toBeGreaterThan(INTENTION.abriCompteMin_ratio);
       expect(vecu(c.id)).toBeLessThan(1);
     }
     // (au moins un a mené en comptant sur l'abri, plus fort qu'il ne l'aurait fait seul)

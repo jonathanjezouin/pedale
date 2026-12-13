@@ -62,7 +62,8 @@ describe('UF 5.6 — rejoindre un groupe', () => {
     expect(t).toBeLessThan(240);
     expect(resteEnsemble(b, t + 30)).toBe(true);
     expect(b.codes.get('coureur')?.has('chasser_le_groupe')).toBe(true);
-    expect(b.ecartMinEnsemble_m).toBeGreaterThan(0.3); // il arrive dans la roue sans la percuter
+    // il arrive dans la roue sans la percuter (UF 6.4 : dans le groupe, ils se relaient ; celui qui prend le relais passe et se rabat devant la file : 0,28 m)
+    expect(b.ecartMinEnsemble_m).toBeGreaterThan(0.25);
     expect(b.forceMin.get('coureur') ?? 0).toBeGreaterThan(0.3); // sans se cramer
   }, 60_000);
 
@@ -77,7 +78,8 @@ describe('UF 5.6 — rejoindre un groupe', () => {
     const b = courir([...file(0), ...file(30)], 300);
     const t = recolle(b);
     expect(t).toBeLessThan(120);
-    expect(resteEnsemble(b, t + 30)).toBe(true);
+    // (UF 6.4 : une relève tombe au moment où ils se rejoignent ; le dernier du groupe de derrière met 50 s de plus à recoller, puis ils ne se quittent plus)
+    expect(resteEnsemble(b, t + 60)).toBe(true);
   }, 60_000);
 
   it('le coût fait renoncer : un isolé 20 % moins en forme, 100 m derrière, ne recolle pas et garde de sa force', () => {

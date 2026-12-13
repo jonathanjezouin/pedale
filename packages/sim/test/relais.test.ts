@@ -147,7 +147,9 @@ describe('UF 4.5 — rejoindre : la même tenue de roue, devant comme derrière'
     }
     expect(fins).toBeGreaterThanOrEqual(8);
     // (le pire, 1,09 m, dans une bosse où il est déjà à l'effort le plus fort qu'il s'accorde : il ne peut pas reprendre les derniers 0,4 m/s ; ailleurs, moins de 0,7 m)
-    expect(pire).toBeLessThan(1.2);
+    // (UF 6.4 : celui qui prend le relais garde l'allure du groupe, au-dessus de son seuil s'il le faut ; celui qui a cédé reprend sa roue à son plan et ne
+    // pousse que si l'écart s'ouvre (ses envies, UF 5.3) : 1,45 m au pire, dans le premier relais ; ailleurs, moins de 1,2 m)
+    expect(pire).toBeLessThan(1.5);
     expect(pire).toBeGreaterThan(0.4);
   }, 60_000);
 });

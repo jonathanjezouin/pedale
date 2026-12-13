@@ -53,6 +53,8 @@ export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
   poids: { plan: 1, groupe: 1, partager: 0.5, force: 1 },
   forceRelais_ratio: 0.3,
+  forceRelaisFaible_ratio: 0.3, // UF 6.4 : celui qui se croit plus faible que son groupe ménage plus sa force : jusqu'à 60 % de sa force avant de collaborer pleinement (le plus faible de tous) ; quand elle baisse, il saute ses tours
+
   stabilite: { tenueMini_s: 0, gainChangement: 0 },
   abriCompteMin_ratio: 0.05, // sous 5 % d'abri eu ces dernières minutes, il ne compte sur rien (UF 6.3) : son plan est celui d'un coureur seul
 } as const;
@@ -385,13 +387,16 @@ export const RELAIS = {
   colonne_m: 0.4, // dans un groupe à plusieurs colonnes (UF 5.7), deux coureurs qui se suivent à moins de 0,4 m de côté sont dans la même colonne (deux colonnes côte à côte : 0,75 m)
   ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer ; puis il se laisse rejoindre par l'autre (`ROUE`), pour prendre sa roue quand elle passe
   porteeRelais_m: 10, // il attend que l'autre l'ait passé ; s'il n'est plus à 10 m derrière lui, il reprend sa route
+  relanceRefus_s: 120, // UF 6.4 : celui qui ne relaie pas et se retrouve devant fait signe de passer ; si personne n'est venu, il ne refait signe que 2 min plus tard
   attenteRelais_s: 20, // UF 6.4 : celui qu'il a invité à passer ne vient pas (il ne relaie pas) : au bout de 20 s (passer prend une dizaine de secondes), il reprend sa route
-  forceParTour_ratio: 0.1, // UF 6.4 : un tour au-dessus de son seuil lui coûte au plus 10 % de la force qu'il croit avoir (sur `tourMini_s`)
+  tourSelonForce_ratio: 0.4, // UF 6.4 : celui qui se croit le plus faible de son groupe (`faiblesseCrue` à 1) cède le relais à 60 % de la charge et du temps d'un tour ; le plus fort (à −1), à 140 %
+  forceParTour_ratio: 0.03, // UF 6.4 : un tour au-dessus de son seuil lui coûte au plus 3 % de la force qu'il croit avoir (sur `tourMini_s`)
   // UF 5.4 : céder sans freiner la file
   horsDeLaFile_m: 0.2, // il glisse une fois arrivé à 0,2 m du décalage où il s'écarte : avant, il roule comme en tête (la file ne freine pas derrière lui)
   trouFile_m: 3, // la file derrière lui : de roue en roue, tant que deux coureurs qui se suivent sont à moins de 3 m entre les roues ; sa dernière roue est au bout
   porteeGlisse_m: 50, // en tête, il garde sa ligne tant qu'il voit, à moins de 50 m derrière lui, un coureur qui a fait signe de passer (il glisse le long de la file)
   abriUtile_ratio: 0.1, // il ne cède le relais que s'il croit trouver au moins 10 % d'abri dans une roue (retrait des causes : sans abri, chacun roule à son train)
-  allureFile_ratio: 1.1, // en tête d'une file, il garde l'allure du groupe si son plan donne moins, jusqu'à 110 % de son plan
+  penteTourMin_ratio: -0.01, // UF 6.4 : sous −1 % de pente, il ne prend pas de tour au-dessus de son plan (en descente, ça ne rapporte presque rien)
+  allureFile_ratio: 1.05, // UF 6.4 : en tour, il garde l'allure du groupe si son plan donne moins, jusqu'à 110 % de son plan (sur sa puissance de tour)
   glisse_m_s: 1, // il glisse le long de la file à 1 m/s (3,6 km/h) de moins qu'elle au plus, de moins en moins à mesure que sa dernière roue arrive
 } as const;

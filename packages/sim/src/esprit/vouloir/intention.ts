@@ -4,6 +4,7 @@ import type { Arbitrage, Cadre, ChoixEcarte, Croyances, PlanEffort, Raison, Volo
 import { ABRI, CONDUITE, EFFORT, ENVIES, INTENTION, ROUE, VOULOIR } from '../parametres.ts';
 import { intersecter } from './cadre.ts';
 import { trace } from './chasse.ts';
+import { faiblesseCrue } from './relais.ts';
 import { decider, type Envie, type Tenue } from './decider.ts';
 import { raisonDeCause } from './niveaux.ts';
 import { puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
@@ -32,6 +33,8 @@ interface Situation {
   readonly abriVecu_ratio: number;
   /** L'abri qu'il attend en se relayant (UF 6.4) : celui d'une roue, le temps qu'il passe derrière les autres de son groupe (0 : seul). */
   readonly abriRelais_ratio: number;
+  /** Où il se croit dans son groupe (UF 6.4) : de −1, le plus fort, à 1, le plus faible. */
+  readonly faiblesse: number;
   /** Ce qu'il croit qu'il lui reste de sa force (UF 6.4 : relayer se paie sur elle). */
   readonly force_ratio: number;
 }
@@ -90,7 +93,7 @@ function envies(x: Situation): Envie<ChoixIntention>[] {
     // partager l'effort (UF 6.4) : prendre ses relais
     { nom: 'partager l’effort', poids: INTENTION.poids.partager, noter: (ch) => (ch.but === 'collaborer' ? 1 : 0) },
     // ménager ma force (UF 6.4) : un relais se paie sur elle ; quand il en a peu, il ne relaie plus
-    { nom: 'ménager ma force', poids: INTENTION.poids.force, noter: (ch) => (ch.but === 'collaborer' ? Math.min(1, x.force_ratio / INTENTION.forceRelais_ratio) : 1) },
+    { nom: 'ménager ma force', poids: INTENTION.poids.force, noter: (ch) => (ch.but === 'collaborer' ? Math.min(1, x.force_ratio / (INTENTION.forceRelais_ratio + INTENTION.forceRelaisFaible_ratio * Math.max(0, x.faiblesse))) : 1) },
   ];
 }
 
@@ -153,7 +156,7 @@ export function evaluerIntention(
   // ce qu'il attend des relais (UF 6.4) : l'abri d'une roue, tout le temps où d'autres de son groupe mènent à sa place
   const n = c.groupe ? c.groupe.devant_n + c.groupe.derriere_n + 1 : 1;
   const abriRelais_ratio = n > 1 ? ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m) * (n - 1) / n : 0;
-  const x: Situation = { seuil_w, plafondPlan_w, enGroupe, abriVecu_ratio: c.soi.abriVecu_ratio ?? 0, abriRelais_ratio, force_ratio: c.soi.forceEstimee_ratio };
+  const x: Situation = { seuil_w, plafondPlan_w, enGroupe, abriVecu_ratio: c.soi.abriVecu_ratio ?? 0, abriRelais_ratio, force_ratio: c.soi.forceEstimee_ratio, faiblesse: faiblesseCrue(c) };
   const tous = choixPossibles(x);
   const ecartes: ChoixEcarte[] = [];
   const permis: ChoixIntention[] = [];

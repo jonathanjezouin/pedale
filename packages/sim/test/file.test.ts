@@ -64,16 +64,24 @@ const ouZero = (x: number): number => (Number.isNaN(x) ? 0 : x);
 describe('UF 5.4 — la file (8 coureurs, 15 min de plat)', () => {
   const formes = formesTirees(1, 8);
 
-  it.each([false, true])('vent %s : un groupe, sans perte de roue ni accordéon : la queue ne ralentit guère plus que la tête', (vent) => {
-    const b = courir(1, formes, 900, vent);
-    expect(b.groupesFin_n).toBe(1);
-    // (UF 6.3 : celui qui mène en comptant sur l'abri du groupe roule plus fort que son plan seul ; une roue perdue et reprise, le groupe reste entier)
-    expect(b.pertesDeRoue_n).toBeLessThanOrEqual(1);
-    expect(b.contacts_n).toBe(0);
-    // (le creux se mesure à la relève ; sans changement de tête, il n'y en a pas à mesurer)
-    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(1);
-    expect(ouZero(b.creuxQueue_kmh - b.creuxTete_kmh)).toBeLessThan(0.5);
-  }, 60_000);
+  // (UF 6.4 : ils se relaient ; à chaque relève, la queue ralentit un peu (1 à 2 km/h, au lieu de rien quand un seul menait), et une course, ici ou là,
+  // perd son plus faible dans un à-coup : sur une seule graine, le test dépendait de la chance. Sur ces 3 graines × 2 vents, avant les relais (0.6.3), une
+  // course finissait déjà coupée, une autre ici ; sur 6 graines × 2 vents, 3 sur 12 avant (dont une en 4 groupes), 1 sur 12 avec)
+  const bilans: BilanGroupe[] = [];
+  it.each([1, 2, 3].flatMap((g) => [false, true].map((vent) => [g, vent] as const)))(
+    'graine %i, vent %s : peu de pertes de roue, pas de contact, un accordéon modéré à la relève', (graine, vent) => {
+      const b = courir(graine, formesTirees(graine, 8), 900, vent);
+      bilans.push(b);
+      expect(b.pertesDeRoue_n).toBeLessThanOrEqual(2);
+      expect(b.contacts_n).toBe(0);
+      expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(2);
+    }, 60_000);
+  it('sur les 6 courses : un groupe à l’arrivée (au plus une course coupée) ; à la relève, la queue ralentit de moins de 1,5 km/h (médiane)', () => {
+    expect(bilans.length).toBe(6);
+    expect(bilans.filter((b) => b.groupesFin_n > 1).length).toBeLessThanOrEqual(1);
+    const creux = bilans.map((b) => ouZero(b.creuxQueue_kmh)).sort((x, y) => x - y);
+    expect(((creux[2] ?? 0) + (creux[3] ?? 0)) / 2).toBeLessThan(1.5);
+  });
 
   it('(chantier 6) retrait des causes : sans charge des jambes, personne ne cède sa place en tête', () => {
     const b = avec(poser(RELAIS, 'chargeTour_ratio', Infinity), () => courir(1, formes, 600));
@@ -108,6 +116,7 @@ describe('UF 5.4 — à 20 coureurs, au vent', () => {
     expect(b.groupesFin_n).toBe(1);
     expect(b.pertesDeRoue_n).toBeLessThanOrEqual(1);
     expect(b.contacts_n).toBeLessThanOrEqual(3);
-    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(1.5);
+    // (UF 6.4 : ils se relaient ; la queue ralentit un peu à chaque relève : 1,6 km/h)
+    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(2);
   }, 120_000);
 });

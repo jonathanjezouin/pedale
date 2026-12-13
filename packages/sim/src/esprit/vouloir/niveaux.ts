@@ -1,5 +1,5 @@
 import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
+import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
@@ -146,6 +146,7 @@ export interface Manoeuvre {
   readonly volonte: Volonte;
   readonly roue: RoueTenue | null;
   readonly relais: RelaisCede | null;
+  readonly relaisRefuse_s?: number;
   readonly balancier: Balancier | null;
   readonly chasse: Chasse | null;
   readonly arbitrage: Arbitrage | null;
@@ -159,7 +160,7 @@ export interface Manoeuvre {
  */
 export function evaluerManoeuvre(
   c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null, tenue: CoureurId | null = null,
-  balancierPrecedent: Balancier | null = null, chassePrecedente: Chasse | null = null, relaisPrecedent: RelaisCede | null = null,
+  balancierPrecedent: Balancier | null = null, chassePrecedente: Chasse | null = null, relaisPrecedent: RelaisCede | null = null, relaisRefuse_s?: number,
 ): Manoeuvre {
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
@@ -173,10 +174,21 @@ export function evaluerManoeuvre(
     ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
     : null;
   // l'allure de son plan (UF 6.3) : s'il compte sur l'abri du groupe (une décision de son intention), plus vite que seul, à la même puissance
-  const abriPlan_ratio = intention.visees.find((v) => v.grandeur === 'abriCompte_ratio')?.valeur ?? 0;
+  // (UF 6.4 : celui qui collabore compte sur les relais là où l'on en prend, sur le plat ; en montée (sous `vitesseMinRelais` d'air) et en descente, chacun
+  // roule à son train : il n'y compte que sur l'abri qu'il a eu, comme celui qui ne relaie pas ; sinon, le groupe lui semble trop lent et il remonte)
+  const collabore = intention.but === 'collaborer';
+  const tourIci = collabore && c.soi.vitesse_m_s + c.soi.ventDeFace_m_s >= RELAIS.vitesseMinRelais_m_s
+    && (c.routeDevant[0]?.pente_ratio ?? 0) >= RELAIS.penteTourMin_ratio;
+  const abriVecu_ratio = (c.soi.abriVecu_ratio ?? 0) >= INTENTION.abriCompteMin_ratio ? c.soi.abriVecu_ratio ?? 0 : 0;
+  const abriPlan_ratio = collabore && !tourIci ? abriVecu_ratio : intention.visees.find((v) => v.grandeur === 'abriCompte_ratio')?.valeur ?? 0;
   const allurePlan_m_s = plan && abriPlan_ratio > 0
     ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent, abriPlan_ratio), conduite.frein.vitessePermise_m_s)
     : allureSeul_m_s;
+  // (UF 6.4 : son tour au-dessus de son seuil se paie sur sa force : il ne s'en accorde qu'une part par tour, `forceParTour_ratio` ; dans le groupe, il
+  // n'attend pas plus de l'allure que ce qu'il tiendrait lui-même en tête à cette puissance : sinon le groupe lui semble trop lent, il remonte par le côté)
+  const tour_w = c.soi.seuilCru_w + RELAIS.forceParTour_ratio * c.soi.forceEstimee_ratio * c.soi.forceMaxCru_j / RELAIS.tourMini_s;
+  const allureGroupe_m_s = tourIci && allurePlan_m_s !== null
+    ? Math.min(allurePlan_m_s, Math.max(allureSeul_m_s as number, vitesseEquilibre(tour_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent))) : allurePlan_m_s;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
   // ce qu'il sait de lui pour choisir (UF 5.3) : la puissance de son plan, ce que son cadre lui permet sur un effort court, le besoin de force de son plan (UF 5.10)
   const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) : 0;
@@ -201,7 +213,7 @@ export function evaluerManoeuvre(
   const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
     && lance && groupe.devant_n >= 2;
-  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allurePlan_m_s as number, bornerD }, ecartVise_m) : null;
+  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureGroupe_m_s as number, bornerD }, ecartVise_m) : null;
 
   if (decisionB) {
     const visees: Visee[] = [
@@ -225,7 +237,7 @@ export function evaluerManoeuvre(
       declencheurs: [],
       impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
     };
-    return { volonte, roue: decisionB.roue, relais: null, balancier: decisionB.balancier, chasse: null, arbitrage: decisionB.arbitrage };
+    return { volonte, roue: decisionB.roue, relais: null, ...(relaisRefuse_s === undefined ? {} : { relaisRefuse_s }), balancier: decisionB.balancier, chasse: null, arbitrage: decisionB.arbitrage };
   }
 
   // la roue qu'il prendrait décroche de ceux qu'elle suit (UF 5.5) : c'est eux qu'il vise, et il la passe
@@ -279,19 +291,26 @@ export function evaluerManoeuvre(
     puissanceMax_w: enRoue && autre === enRoue && decision ? decision.puissanceMax_w : puissanceMax_w,
   };
   // prendre un relais (UF 6.4) : en tête de son groupe, celui qui collabore mène son tour, puis le cède ; celui qui suit sans relayer le cède tout de suite
-  const collabore = intention.but === 'collaborer';
   const dansSonGroupe = collabore || intention.but === 'rester_dans_le_groupe';
   const enTete = groupe !== null && groupe.devant_n === 0 && groupe.derriere_n > 0 && !choix.roue && !passage;
-  const relais = plan !== null && dansSonGroupe ? deciderRelais(c, collabore, enTete, relaisPrecedent, bornerD) : { relais: null, raison: null, ecarte: false };
+  const relais = plan !== null && dansSonGroupe ? deciderRelais(c, collabore, enTete, relaisPrecedent, bornerD, relaisRefuse_s)
+    : { relais: null, raison: null, ecarte: false, ...(relaisRefuse_s === undefined ? {} : { refuse_s: relaisRefuse_s }) };
   const cede = relais.relais !== null;
   // en tête de son groupe (UF 6.3), s'il compte sur l'abri : il en tient l'allure de son plan, plus vite que seul, jusqu'à ce que son cadre lui permet
   // (en collaborant, UF 6.4 : au-dessus de son seuil s'il le faut, jusqu'à l'effort court qu'il se laisse ; et jusqu'à ce qu'il se soit écarté, s'il cède)
-  const meneAbrite = !freine && plan !== null && (abriPlan_ratio > 0 || collabore) && (enTete || (cede && !relais.ecarte));
-  // (son tour au-dessus de son seuil se paie sur sa force : il ne s'en accorde qu'une part par tour, `forceParTour_ratio`)
-  const tour_w = c.soi.seuilCru_w + RELAIS.forceParTour_ratio * c.soi.forceEstimee_ratio * c.soi.forceMaxCru_j / RELAIS.tourMini_s;
+  // (lancé seulement : au départ arrêté, il se lance à son plan ; sinon il lâche la queue du groupe avant qu'elle soit lancée)
+  // (en montée, sous `vitesseMinRelais`, personne ne cède de relais, l'abri ne vaut presque rien : chacun monte à son train ; en descente, forcer ne rapporte
+  // presque rien et ouvre des trous derrière : là, celui qui collabore ne compte pas sur les relais (`tourIci`), il roule son plan)
+  // (UF 6.4 : celui qui passe un coureur qui lui fait signe prend le relais : il mène déjà)
+  const prendLeRelais = collabore && passage !== null && passage.autre.signeDePasser;
+  const meneAbrite = !freine && plan !== null && lance && (abriPlan_ratio > 0 || collabore) && !(collabore && !tourIci) && (enTete || prendLeRelais || (cede && !relais.ecarte));
+  // (UF 6.4 : en tour, il garde l'allure du groupe, celle qu'il a, si son plan donne moins, jusqu'à `allureFile_ratio` de son plan : relayer ne casse pas
+  // le train ; le plus faible paie le surcroît sur sa force, et ses jambes chargent plus vite : son tour est plus court)
+  const allureMenee_m_s = tourIci
+    ? Math.min(Math.max(c.soi.vitesse_m_s, allurePlan_m_s as number), RELAIS.allureFile_ratio * (allurePlan_m_s as number)) : allurePlan_m_s as number;
   const allureTenue_w = meneAbrite
-    ? borner(Math.min(Math.max(demandee_w, puissanceNecessaire(allurePlan_m_s as number, c.routeDevant[0]?.pente_ratio ?? 0, ...vent, c.soi.abriEstime_ratio)), collabore ? Math.max(demandee_w, tour_w) : Infinity),
-      collabore ? 'puissanceEffortCourt_w' : 'puissanceVisee_w', intention.cadre)
+    ? borner(Math.min(Math.max(demandee_w, puissanceNecessaire(allureMenee_m_s, c.routeDevant[0]?.pente_ratio ?? 0, ...vent, c.soi.abriEstime_ratio)), tourIci ? Math.max(demandee_w, tour_w) : Infinity),
+      tourIci ? 'puissanceEffortCourt_w' : 'puissanceVisee_w', intention.cadre)
     : visee_w;
   // il s'est écarté : il se laisse passer par celui à qui il cède (Agir règle sa vitesse sur la sienne, un peu en dessous)
   const cedeA = cede && relais.ecarte ? c.autres.find((a) => a.id === relais.relais?.id) ?? null : null;
@@ -314,7 +333,7 @@ export function evaluerManoeuvre(
       ...(relais.raison ? [relais.raison] : []),
       ...(allureTenue_w > visee_w + 0.5 ? [{
         code: 'mener_abrite',
-        explication: `Je mène${collabore ? ' mon relais' : ''} : je compte sur ${Math.round(100 * abriPlan_ratio)} % d'abri dans le groupe, je tiens l'allure de mon plan (${Math.round((allurePlan_m_s as number) * 3.6)} km/h) à ${allureTenue_w.toFixed(0)} W, plus que les ${visee_w.toFixed(0)} W qu'il me faudrait seul.`,
+        explication: `Je mène${collabore ? ' mon relais' : ''} : je compte sur ${Math.round(100 * abriPlan_ratio)} % d'abri dans le groupe, je tiens ${allureMenee_m_s > (allurePlan_m_s as number) + 0.05 ? "l'allure du groupe" : "l'allure de mon plan"} (${Math.round(allureMenee_m_s * 3.6)} km/h) à ${allureTenue_w.toFixed(0)} W, plus que les ${visee_w.toFixed(0)} W qu'il me faudrait seul.`,
       }] : []),
     ],
     visees,
@@ -324,5 +343,5 @@ export function evaluerManoeuvre(
     impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
   };
   const tient = enRoue !== null && choix.roue === enRoue;
-  return { volonte, roue: roueTenue, relais: relais.relais, balancier: null, chasse: tient ? decision?.chasse ?? null : null, arbitrage: tient ? decision?.arbitrage ?? null : null };
+  return { volonte, roue: roueTenue, relais: relais.relais, ...(relais.refuse_s === undefined ? {} : { relaisRefuse_s: relais.refuse_s }), balancier: null, chasse: tient ? decision?.chasse ?? null : null, arbitrage: tient ? decision?.arbitrage ?? null : null };
 }

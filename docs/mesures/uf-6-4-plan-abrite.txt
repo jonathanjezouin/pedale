@@ -1,0 +1,17 @@
+UF 6.4 — le plan abrité, 60 km de plaine, sans vent, formes identiques, 3 graines (tools/mesure-plan-abrite.mjs --longueur 60000)
+
+== 0.6.3 ==
+plaine, 60 km, sans vent, formes identiques, 3 graine(s)
+  taille | premier arrivé | dernier | vitesse du premier | fond restant | force restante | abri moyen | en tête (le plus)
+       1 | 5526 s | 5526 s | 39,09 km/h | 58 % | 3 % | 0 % | 100 %
+       4 | 5499 s (−27 s) | 5510 s | 39,28 km/h | 79 % | 45 % | 33 % | 90 %
+       8 | 5418 s (−108 s) | 5523 s | 39,87 km/h | 77 % | 22 % | 31 % | 35 %
+      20 | 5422 s (−104 s) | 5498 s | 39,84 km/h | 82 % | 40 % | 44 % | 33 %
+
+== 0.6.4 ==
+plaine, 60 km, sans vent, formes identiques, 3 graine(s)
+  taille | premier arrivé | dernier | vitesse du premier | fond restant | force restante | abri moyen | en tête (le plus)
+       1 | 5526 s | 5526 s | 39,09 km/h | 58 % | 3 % | 0 % | 100 %
+       4 | 5492 s (−34 s) | 5502 s | 39,33 km/h | 72 % | 10 % | 22 % | 30 %
+       8 | 5469 s (−57 s) | 5477 s | 39,49 km/h | 77 % | 26 % | 32 % | 16 %
+      20 | 5449 s (−77 s) | 5451 s | 39,64 km/h | 82 % | 45 % | 47 % | 11 %

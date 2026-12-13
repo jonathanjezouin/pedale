@@ -144,6 +144,8 @@ export interface Volontes {
   readonly roue: RoueTenue | null;
   /** Le relais qu'il cède (null : il ne cède rien). */
   readonly relais: RelaisCede | null;
+  /** UF 6.4 : la dernière fois qu'il a fait signe sans que personne vienne le relayer (absent : jamais) ; il n'en refait pas tout de suite. */
+  readonly relaisRefuse_s?: number;
   /** Son balancier dans le groupe (UF 5.11 ; null : il n'est pas dans un groupe). */
   readonly balancier?: Balancier | null;
   /** La roue qu'il chasse ou prend hors de son groupe, et l'effort qu'il s'y accorde (UF 5.3, 5.6 ; null : aucune). */

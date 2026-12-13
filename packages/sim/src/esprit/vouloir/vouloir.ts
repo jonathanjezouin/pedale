@@ -50,6 +50,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     ? prev.roue?.id ?? null : null;
   let roue: RoueTenue | null = prev?.roue ?? null;
   let relais: RelaisCede | null = prev?.relais ?? null;
+  let relaisRefuse_s: number | undefined = prev?.relaisRefuse_s;
   // son balancier dans le groupe (UF 5.11) et la roue qu'il chasse hors de son groupe (UF 5.6) : il les garde, sauf pour nettement mieux
   const balancierPrecedent = prev?.balancier ?? null;
   const chassePrecedente = prev?.chasse ?? null;
@@ -57,9 +58,10 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   let chasse: Chasse | null = chassePrecedente;
   let arbitrage: Arbitrage | null = prev?.arbitrage ?? null;
   const manoeuvrer = (cause_: string): Volonte => {
-    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente, prev?.relais ?? null);
+    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente, prev?.relais ?? null, prev?.relaisRefuse_s);
     roue = m.roue;
     relais = m.relais;
+    relaisRefuse_s = m.relaisRefuse_s;
     balancier = m.balancier;
     chasse = m.chasse;
     arbitrage = m.arbitrage;
@@ -88,7 +90,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     }
   }
 
-  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, balancier, chasse, arbitrage };
+  const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, ...(relaisRefuse_s === undefined ? {} : { relaisRefuse_s }), balancier, chasse, arbitrage };
   const visee_w = manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? 0;
   const raisons: Raison[] = [objectif, intention, manoeuvre].flatMap((n) =>
     n.raisons.map((r) => ({ code: `${n.niveau}:${r.code}`, explication: `[${n.niveau}] ${r.explication}` })),

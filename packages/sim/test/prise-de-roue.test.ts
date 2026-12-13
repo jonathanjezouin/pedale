@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Croyances, CroyanceAutre, Observation, RoueTenue, Volontes } from '../src/contrats/index.ts';
 import { agir, vitesseDeTenue_m_s } from '../src/esprit/agir/agir.ts';
 import { interpreter } from '../src/esprit/interpreter/interpreter.ts';
-import { ROUE } from '../src/esprit/parametres.ts';
+import { INTENTION, ROUE } from '../src/esprit/parametres.ts';
 import { aPasser, choisirRoue, cotePassage } from '../src/esprit/vouloir/roue.ts';
 import { observer, type DepartCoureur } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, memoireInitiale, pas } from '../src/moteur/index.ts';
@@ -25,7 +25,10 @@ const autre = (ecartRoues_m: number, vitesse_m_s: number, ecartLateral_m = 0, id
   ({ id, ecartDevant_m: ecartRoues_m + VELO, ecartLateral_m, vitesse_m_s, acceleration_m_s2: 0, signeDePasser: false, fatigueEstimee_ratio: 0 });
 
 interface Releve { t: number; roues: number; lateral: number; vSuiveur: number; vMeneur: number; pSuiveur: number; pMeneur: number; roue: RoueTenue | null; commande_w: number; abri: number }
-/** Des coureurs qui ne se relaient pas (UF 4.5) : leurs jambes ne chargent jamais ; le reste de leur esprit est le vrai. Pour voir tenir une roue longtemps. */
+/**
+ * Des coureurs qui ne se relaient pas (UF 4.5) : leurs jambes ne chargent jamais ; le reste de leur esprit est le vrai. Pour voir tenir une roue longtemps.
+ * (UF 6.4 : ils n'ont pas non plus envie de partager l'effort (`courir`) : ils suivent sans relayer, et celui qui mène roule son plan, comme avant.)
+ */
 const SANS_RELAIS: typeof DEPENDANCES = {
   ...DEPENDANCES,
   interpreter: (percu, memoire) => {
@@ -35,6 +38,11 @@ const SANS_RELAIS: typeof DEPENDANCES = {
 };
 /** Fait courir une partie ; relève, pour le premier coureur (le suiveur) et le second (le meneur), l'écart entre roues, les vitesses et les puissances. */
 function courir(graine: number, parcours: { type: 'plaine' | 'vallonne' | 'montagne'; longueur_m: number }, departs: DepartCoureur[], duree_s: number, relais = true): Releve[] {
+  const poids = INTENTION.poids as unknown as Record<string, number>, partager = poids['partager'] as number;
+  if (!relais) poids['partager'] = -10;
+  try { return courirAvec(graine, parcours, departs, duree_s, relais); } finally { poids['partager'] = partager; }
+}
+function courirAvec(graine: number, parcours: { type: 'plaine' | 'vallonne' | 'montagne'; longueur_m: number }, departs: DepartCoureur[], duree_s: number, relais: boolean): Releve[] {
   let p: Partie = creerPartie(graine, parcours, {}, departs);
   const out: Releve[] = [];
   for (let k = 0; k * 0.25 < duree_s; k++) {

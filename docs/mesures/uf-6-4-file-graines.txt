@@ -1,0 +1,27 @@
+UF 6.4 — la file de 8 (formes tirées de la graine, ±10 %), 15 min de plaine, mesures à partir de 60 s (packages/sim/test/aide/groupe.ts) ; 6 graines, sans vent (v0) et 20 km/h de face (v1).
+Pour chaque course : d'abord 0.6.3, puis 0.6.4. (creuxQueue : absent en 0.6.3, aucune relève à mesurer : un seul menait.)
+
+0.6.3 v0 g1 tempsEnTeteMax:1 pertesDeRoue:1 abriHorsTete:0.51 vitesseMoyenne:40.48 groupesFin:1 
+0.6.4 v0 g1 tempsEnTeteMax:0.29 pertesDeRoue:2 abriHorsTete:0.39 creuxQueue:1.94 vitesseMoyenne:40.10 groupesFin:1 
+0.6.3 v0 g2 tempsEnTeteMax:0.67 pertesDeRoue:2 abriHorsTete:0.42 creuxQueue:2.67 vitesseMoyenne:39.07 groupesFin:2 
+0.6.4 v0 g2 tempsEnTeteMax:0.32 pertesDeRoue:2 abriHorsTete:0.37 creuxQueue:1.19 vitesseMoyenne:38.52 groupesFin:1 
+0.6.3 v0 g3 tempsEnTeteMax:1 pertesDeRoue:1 abriHorsTete:0.48 vitesseMoyenne:39.73 groupesFin:1 
+0.6.4 v0 g3 tempsEnTeteMax:0.25 pertesDeRoue:0 abriHorsTete:0.37 creuxQueue:1.15 vitesseMoyenne:39.83 groupesFin:1 
+0.6.3 v0 g4 tempsEnTeteMax:1 pertesDeRoue:0 abriHorsTete:0.52 vitesseMoyenne:39.11 groupesFin:1 
+0.6.4 v0 g4 tempsEnTeteMax:0.24 pertesDeRoue:1 abriHorsTete:0.37 creuxQueue:1.48 vitesseMoyenne:38.14 groupesFin:1 
+0.6.3 v0 g5 tempsEnTeteMax:1 pertesDeRoue:0 abriHorsTete:0.52 vitesseMoyenne:38.85 groupesFin:1 
+0.6.4 v0 g5 tempsEnTeteMax:0.36 pertesDeRoue:1 abriHorsTete:0.38 creuxQueue:1.27 vitesseMoyenne:38.62 groupesFin:1 
+0.6.3 v0 g6 tempsEnTeteMax:1 pertesDeRoue:1 abriHorsTete:0.42 vitesseMoyenne:38.67 groupesFin:2 
+0.6.4 v0 g6 tempsEnTeteMax:0.46 pertesDeRoue:2 abriHorsTete:0.36 creuxQueue:1.86 vitesseMoyenne:38.97 groupesFin:1 
+0.6.3 v1 g1 tempsEnTeteMax:1 pertesDeRoue:1 abriHorsTete:0.38 vitesseMoyenne:28.48 groupesFin:1 
+0.6.4 v1 g1 tempsEnTeteMax:0.32 pertesDeRoue:1 abriHorsTete:0.33 creuxQueue:1.33 vitesseMoyenne:28.24 groupesFin:2 
+0.6.3 v1 g2 tempsEnTeteMax:0.51 pertesDeRoue:2 abriHorsTete:0.35 creuxQueue:2.28 vitesseMoyenne:28.25 groupesFin:1 
+0.6.4 v1 g2 tempsEnTeteMax:0.23 pertesDeRoue:0 abriHorsTete:0.34 creuxQueue:1.59 vitesseMoyenne:27.52 groupesFin:1 
+0.6.3 v1 g3 tempsEnTeteMax:1 pertesDeRoue:0 abriHorsTete:0.38 vitesseMoyenne:27.66 groupesFin:1 
+0.6.4 v1 g3 tempsEnTeteMax:0.28 pertesDeRoue:1 abriHorsTete:0.32 creuxQueue:1.18 vitesseMoyenne:27.76 groupesFin:1 
+0.6.3 v1 g4 tempsEnTeteMax:1 pertesDeRoue:0 abriHorsTete:0.40 vitesseMoyenne:29.06 groupesFin:1 
+0.6.4 v1 g4 tempsEnTeteMax:0.23 pertesDeRoue:4 abriHorsTete:0.35 creuxQueue:0.96 vitesseMoyenne:28.68 groupesFin:1 
+0.6.3 v1 g5 tempsEnTeteMax:1 pertesDeRoue:1 abriHorsTete:0.39 vitesseMoyenne:27.03 groupesFin:1 
+0.6.4 v1 g5 tempsEnTeteMax:0.42 pertesDeRoue:2 abriHorsTete:0.34 creuxQueue:1.34 vitesseMoyenne:26.98 groupesFin:1 
+0.6.3 v1 g6 tempsEnTeteMax:0.54 pertesDeRoue:3 abriHorsTete:0.33 creuxQueue:1.16 vitesseMoyenne:29.01 groupesFin:4 
+0.6.4 v1 g6 tempsEnTeteMax:0.44 pertesDeRoue:1 abriHorsTete:0.33 creuxQueue:1.14 vitesseMoyenne:28.58 groupesFin:1 
