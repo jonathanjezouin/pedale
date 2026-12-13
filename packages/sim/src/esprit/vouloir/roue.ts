@@ -18,15 +18,15 @@ export interface ChoixRoue {
  * (90 % de l'allure qu'il aurait seul ici, à la puissance de son plan et sur cette pente ; 85 % pour celui qu'il tient). Un coureur qu'il voit se lancer
  * (accélérer), ou qu'il ne rattrape pas, n'est pas trop lent, quelle que soit son allure : au départ, tout le monde est sous son allure. Sans plan, ou presque à l'arrêt, il ne prend pas de roue.
  */
-export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: CoureurId | null): ChoixRoue {
+export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: CoureurId | null, prendRelais = true): ChoixRoue {
   if (allureSeul_m_s === null || c.soi.vitesse_m_s < ROUE.vitesseMiniTenue_m_s) return { roue: null, raison: null };
   const devant = c.autres.filter((a) => a.ecartDevant_m > 0).sort((a, b) => a.ecartDevant_m - b.ecartDevant_m);
   let tropLent: CroyanceAutre | null = null;
   for (const a of devant) {
     const deja = a.id === tenue;
     if (ecartRoues_m(a) > (deja ? ROUE.porteeLacher_m : ROUE.porteePrise_m)) break;
-    // il me fait signe de passer (UF 4.5) : je ne reste pas dans sa roue, je vais prendre le relais
-    if (a.signeDePasser) continue;
+    // il me fait signe de passer (UF 4.5) : je ne reste pas dans sa roue, je vais prendre le relais (sauf si je ne relaie pas, UF 6.4)
+    if (a.signeDePasser && prendRelais) continue;
     // trop lent : sous son allure, sans se lancer (un coureur qui accélère, au départ ou en relançant, n'est jamais trop lent), et, pour une roue
     // qu'il ne tient pas encore, il le rattrape (on ne passe pas quelqu'un qui va plus vite que soi)
     const sousAllure = a.vitesse_m_s < (deja ? ROUE.vitesseMinLacher_ratio : ROUE.vitesseMinPrise_ratio) * allureSeul_m_s;
@@ -67,13 +67,13 @@ export interface Passage {
  * Un coureur devant lui, tout près, dont il ne prend pas la roue (trop lent) et qu'il rattrape, ou un coureur encore à sa
  * hauteur : il ne lui roule pas dedans, il se tient à côté, jusqu'à l'avoir passé d'une longueur de vélo (null : personne à passer).
  */
-export function aPasser(c: Croyances): Passage | null {
+export function aPasser(c: Croyances, prendRelais = true): Passage | null {
   const proche = c.autres
     .filter((a) => a.ecartDevant_m > -ABRI.longueurVelo_m && ecartRoues_m(a) <= ROUE.porteeDepassement_m)
     .sort((a, b) => Math.abs(a.ecartDevant_m) - Math.abs(b.ecartDevant_m))[0];
   if (!proche) return null;
   // on ne cherche pas à passer quelqu'un qui va plus vite que soi, tant qu'il n'est pas déjà à sa hauteur, sauf s'il fait signe de passer (UF 4.5)
-  if (proche.ecartDevant_m >= ABRI.longueurVelo_m && proche.vitesse_m_s >= c.soi.vitesse_m_s && !proche.signeDePasser) return null;
+  if (proche.ecartDevant_m >= ABRI.longueurVelo_m && proche.vitesse_m_s >= c.soi.vitesse_m_s && !(proche.signeDePasser && prendRelais)) return null;
   return passer(c, proche);
 }
 

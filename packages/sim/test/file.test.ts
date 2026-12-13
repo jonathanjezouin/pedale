@@ -75,12 +75,12 @@ describe('UF 5.4 — la file (8 coureurs, 15 min de plat)', () => {
     expect(ouZero(b.creuxQueue_kmh - b.creuxTete_kmh)).toBeLessThan(0.5);
   }, 60_000);
 
-  it.skip('(chantier 6) retrait des causes : sans charge des jambes, personne ne cède sa place en tête', () => {
+  it('(chantier 6) retrait des causes : sans charge des jambes, personne ne cède sa place en tête', () => {
     const b = avec(poser(RELAIS, 'chargeTour_ratio', Infinity), () => courir(1, formes, 600));
     expect(b.changementsDeTete_n).toBe(0);
   }, 60_000);
 
-  it.skip('(chantier 6) retrait des causes : sans abri (ni dans le monde ni dans leur tête), personne ne cède de relais', () => {
+  it('(chantier 6) retrait des causes : sans abri (ni dans le monde ni dans leur tête), personne ne cède de relais', () => {
     let relais = 0;
     avec(() => { const a = poser(ASPIRATION, 'base_ratio', 0)(), b = poser(ABRI, 'base_ratio', 0)(); return () => { a(); b(); }; },
       () => courir(1, formes, 600, false, (_, buts) => { for (const but of buts.values()) if (but === 'ceder_le_relais') relais++; }));

@@ -9,8 +9,8 @@ import { raisonDeCause } from './niveaux.ts';
 import { puissanceMaxDevant, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
 
 /** Ce que l'Intention peut vouloir, dans l'ordre où il le préfère à égalité. */
-export type ButIntention = 'rester_dans_le_groupe' | 'suivre_mon_plan' | 'laisser_filer' | 'tenir_mon_seuil' | 'laisser_rouler';
-const BUTS: readonly ButIntention[] = ['rester_dans_le_groupe', 'suivre_mon_plan', 'laisser_filer', 'tenir_mon_seuil', 'laisser_rouler'];
+export type ButIntention = 'collaborer' | 'rester_dans_le_groupe' | 'suivre_mon_plan' | 'laisser_filer' | 'tenir_mon_seuil' | 'laisser_rouler';
+const BUTS: readonly ButIntention[] = ['collaborer', 'rester_dans_le_groupe', 'suivre_mon_plan', 'laisser_filer', 'tenir_mon_seuil', 'laisser_rouler'];
 
 /** Un choix de l'Intention : un but, et le cadre qu'il donne à la Manœuvre (la puissance qu'il s'accorde, et sur un effort court, celle qu'il se laisse). */
 export interface ChoixIntention {
@@ -30,10 +30,15 @@ interface Situation {
   readonly enGroupe: boolean;
   /** L'abri qu'il a eu ces dernières minutes (UF 6.3) : ce sur quoi il peut compter en restant dans le groupe. */
   readonly abriVecu_ratio: number;
+  /** L'abri qu'il attend en se relayant (UF 6.4) : celui d'une roue, le temps qu'il passe derrière les autres de son groupe (0 : seul). */
+  readonly abriRelais_ratio: number;
+  /** Ce qu'il croit qu'il lui reste de sa force (UF 6.4 : relayer se paie sur elle). */
+  readonly force_ratio: number;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
-  rester_dans_le_groupe: 'rester dans le groupe',
+  collaborer: 'collaborer',
+  rester_dans_le_groupe: 'suivre sans relayer',
   suivre_mon_plan: 'suivre mon plan',
   laisser_filer: 'laisser filer le groupe',
   tenir_mon_seuil: 'm’en tenir à mon seuil',
@@ -47,6 +52,9 @@ function choixPossibles(x: Situation): ChoixIntention[] {
   // rester dans le groupe (UF 6.3) : il compte sur l'abri qu'il y a eu ; l'allure de son plan est plus vive que seul, et quand il mène, il la tient jusqu'à son seuil
   const abri = x.abriVecu_ratio >= INTENTION.abriCompteMin_ratio ? x.abriVecu_ratio : 0;
   const cadre: Record<ButIntention, ChoixIntention> = {
+    // collaborer (UF 6.4) : la même chose, et quand il mène, son tour, au-dessus de son seuil s'il le faut, jusqu'à l'effort court qu'il se laisse
+    // (il compte sur ce que le relais lui rapportera, s'il l'attend meilleur que ce qu'il a eu)
+    collaborer: { but: 'collaborer', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w), effortCourt_w, abriCompte_ratio: Math.max(abri, x.abriRelais_ratio) },
     rester_dans_le_groupe: { but: 'rester_dans_le_groupe', plafond_w: abri > 0 ? Math.max(x.plafondPlan_w, x.seuil_w) : x.plafondPlan_w, effortCourt_w, abriCompte_ratio: abri },
     suivre_mon_plan: { but: 'suivre_mon_plan', plafond_w: x.plafondPlan_w, effortCourt_w: null, abriCompte_ratio: 0 },
     laisser_filer: { but: 'laisser_filer', plafond_w: x.plafondPlan_w, effortCourt_w: null, abriCompte_ratio: 0 },
@@ -68,7 +76,7 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
   if (remontee?.code === 'force_vide') return null;
   // avec d'autres, il ne « suit pas son plan » sans eux : il reste avec eux, ou les laisse filer ; seul, il n'a personne à garder ni à laisser filer
   if (x.enGroupe && ch.but === 'suivre_mon_plan') return { code: 'pas_seul', explication: 'Je roule avec d’autres : je reste avec eux ou je les laisse filer.' };
-  if (!x.enGroupe && (ch.but === 'rester_dans_le_groupe' || ch.but === 'laisser_filer')) return { code: 'seul', explication: 'Je ne vois personne avec qui rouler.' };
+  if (!x.enGroupe && (ch.but === 'rester_dans_le_groupe' || ch.but === 'laisser_filer' || ch.but === 'collaborer')) return { code: 'seul', explication: 'Je ne vois personne avec qui rouler.' };
   return null;
 }
 
@@ -79,6 +87,10 @@ function envies(x: Situation): Envie<ChoixIntention>[] {
     { nom: 'suivre mon plan', poids: INTENTION.poids.plan, noter: (ch) => (x.plafondPlan_w > 0 ? Math.min(1, ch.plafond_w / x.plafondPlan_w) : 1) },
     // rester dans le groupe : avec d'autres, le choix lui laisse-t-il de quoi pousser un peu, peu de temps, pour ne pas les perdre (seul : rien à perdre)
     { nom: 'rester dans le groupe', poids: INTENTION.poids.groupe, noter: (ch) => (!x.enGroupe || ch.effortCourt_w !== null ? 1 : 0) },
+    // partager l'effort (UF 6.4) : prendre ses relais
+    { nom: 'partager l’effort', poids: INTENTION.poids.partager, noter: (ch) => (ch.but === 'collaborer' ? 1 : 0) },
+    // ménager ma force (UF 6.4) : un relais se paie sur elle ; quand il en a peu, il ne relaie plus
+    { nom: 'ménager ma force', poids: INTENTION.poids.force, noter: (ch) => (ch.but === 'collaborer' ? Math.min(1, x.force_ratio / INTENTION.forceRelais_ratio) : 1) },
   ];
 }
 
@@ -96,12 +108,15 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
         code: 'suivre_le_plan',
         explication: `Je suis mon plan : ici je compte donner ${puissancePlanifiee(p, ici_m).toFixed(0)} W et rouler vers ${(vitessePlanifiee(p, ici_m) * 3.6).toFixed(0)} km/h.`,
       }];
-      if (ch.but === 'rester_dans_le_groupe') {
+      if (ch.but === 'collaborer') {
+        raisons.push({ code: 'collaborer', explication: `Je collabore : quand je mène, je tiens l'allure du groupe, au-dessus de mon seuil s'il le faut (jusqu'à ${(ch.effortCourt_w as number).toFixed(0)} W), le temps de mon tour ; puis je cède le relais.` });
+      }
+      if (ch.but === 'rester_dans_le_groupe' || ch.but === 'collaborer') {
         raisons.push({ code: 'marge_en_groupe', explication: `Je roule avec d'autres : sur un effort court, je me laisse jusqu'à ${(ch.effortCourt_w as number).toFixed(0)} W pour ne pas perdre le groupe.` });
         if (ch.abriCompte_ratio > 0) {
           raisons.push({
             code: 'plan_abrite',
-            explication: `J'ai eu ${Math.round(100 * ch.abriCompte_ratio)} % d'abri ces dernières minutes : je compte dessus : à la puissance de mon plan, j'irais plus vite que seul ; quand je mène, j'en tiens l'allure jusqu'à mon seuil (${ch.plafond_w.toFixed(0)} W).`,
+            explication: `J'ai eu ${Math.round(100 * ch.abriCompte_ratio)} % d'abri ces dernières minutes : je compte dessus : à la puissance de mon plan, j'irais plus vite que seul ; quand je mène, j'en tiens l'allure${ch.but === 'collaborer' ? '' : ` jusqu'à mon seuil (${ch.plafond_w.toFixed(0)} W)`}.`,
           });
         }
       } else if (ch.but === 'laisser_filer') {
@@ -135,7 +150,10 @@ export function evaluerIntention(
     ? Math.max(seuil_w * VOULOIR.plancherCadreIntention_ratio, puissanceMaxDevant(plan, ici_m, EFFORT.horizonCadre_m) * EFFORT.margePlan_ratio) : 0;
   // un coureur en vue devant lui (qu'il pourrait chasser, UF 5.6), ou à portée de roue derrière
   const enGroupe = c.autres.some((a) => a.ecartDevant_m > 0 || Math.abs(a.ecartDevant_m) - ABRI.longueurVelo_m <= ROUE.porteePrise_m);
-  const x: Situation = { seuil_w, plafondPlan_w, enGroupe, abriVecu_ratio: c.soi.abriVecu_ratio ?? 0 };
+  // ce qu'il attend des relais (UF 6.4) : l'abri d'une roue, tout le temps où d'autres de son groupe mènent à sa place
+  const n = c.groupe ? c.groupe.devant_n + c.groupe.derriere_n + 1 : 1;
+  const abriRelais_ratio = n > 1 ? ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m) * (n - 1) / n : 0;
+  const x: Situation = { seuil_w, plafondPlan_w, enGroupe, abriVecu_ratio: c.soi.abriVecu_ratio ?? 0, abriRelais_ratio, force_ratio: c.soi.forceEstimee_ratio };
   const tous = choixPossibles(x);
   const ecartes: ChoixEcarte[] = [];
   const permis: ChoixIntention[] = [];

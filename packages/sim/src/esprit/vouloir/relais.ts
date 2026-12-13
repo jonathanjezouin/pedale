@@ -1,0 +1,76 @@
+// Prendre un relais (UF 6.4) : celui qui mène et collabore tient l'allure du groupe (son plan, abrité, UF 6.3), au-dessus de son seuil s'il le faut, sur sa
+// force ; quand ses jambes ont chargé (`chargeJambes_ratio`, UF 4.5), il a fait son tour : il fait signe à celui qui est dans sa roue, s'écarte, et se laisse
+// passer. Celui qui ne collabore pas (« suivre sans relayer ») ne passe pas quand on lui fait signe ; devant, il roule son plan. Aucune règle de rotation :
+// chacun décide de son tour.
+import type { CroyanceAutre, Croyances, Raison, RelaisCede } from '../../contrats/index.ts';
+import { ABRI, RELAIS, ROUE } from '../parametres.ts';
+
+/** Celui qui est dans sa roue : juste derrière lui (à moins de 3 m entre les roues), dans son axe. */
+export function suiveurDansLaRoue(c: Croyances): CroyanceAutre | null {
+  return c.autres.find((a) => a.ecartDevant_m < 0 && -a.ecartDevant_m - ABRI.longueurVelo_m <= RELAIS.porteeRoueSuivie_m
+    && Math.abs(a.ecartLateral_m) < RELAIS.ecartLateralRoueSuivie_m) ?? null;
+}
+
+export interface ChoixRelais {
+  readonly relais: RelaisCede | null;
+  readonly raison: Raison | null;
+  /** Il s'est écarté : il lève le pied et se laisse passer (avant, il roule comme en tête, pour ne pas freiner celui qui est dans sa roue). */
+  readonly ecarte: boolean;
+}
+const AUCUN: ChoixRelais = { relais: null, raison: null, ecarte: false };
+
+/**
+ * Son relais : le continuer, le finir, ou le céder. `collabore` : son Intention a choisi de collaborer (il mène son tour, jusqu'à ce que ses jambes aient
+ * chargé) ; sinon il ne cède rien. `enTete` : il mène son groupe (personne devant, quelqu'un derrière). `borner` : la chaussée qu'il s'autorise.
+ */
+export function deciderRelais(c: Croyances, collabore: boolean, enTete: boolean, precedent: RelaisCede | null, borner: (d_m: number) => number): ChoixRelais {
+  const L = ABRI.longueurVelo_m;
+  if (precedent) {
+    const a = precedent.id === null ? undefined : c.autres.find((x) => x.id === precedent.id);
+    const ecarte = Math.abs(c.soi.decalage_m - precedent.decalage_m) <= RELAIS.horsDeLaFile_m;
+    if (a && a.ecartDevant_m >= L) {
+      return { relais: null, raison: { code: 'relais_passe', explication: `${a.id} a pris le relais : je me remets à l'abri.` }, ecarte: false };
+    }
+    if (!a || a.ecartDevant_m <= -(L + RELAIS.porteeRelais_m) || c.instant_s - (precedent.depuis_s ?? c.instant_s) >= RELAIS.attenteRelais_s) {
+      return { relais: null, raison: { code: 'relais_abandonne', explication: `${precedent.id ?? 'Personne'} n'est pas venu prendre le relais : je reprends ma route.` }, ecarte: false };
+    }
+    return {
+      relais: precedent.depuis_s === undefined ? { ...precedent, depuis_s: c.instant_s } : precedent,
+      raison: {
+        code: 'ceder_le_relais',
+        explication: ecarte
+          ? `J'ai fait mon tour : je lève le pied et je laisse passer ${a.id}.`
+          : `J'ai fait mon tour : je fais signe à ${a.id} de passer et je m'écarte, sans ralentir pour ne pas le freiner.`,
+      },
+      ecarte,
+    };
+  }
+  // son tour : s'il collabore, jusqu'à ce que ses jambes aient chargé (au moins `tourMini_s`) ; s'il ne relaie pas et se retrouve devant, il roule son plan
+  // sans rien céder (il ne demande rien à personne)
+  if (!enTete || !collabore) return AUCUN;
+  const fait = c.soi.chargeJambes_ratio >= RELAIS.chargeTour_ratio && c.soi.enTeteDepuis_s >= RELAIS.tourMini_s;
+  // (en montée, sous 25 km/h d'air, l'abri ne vaut presque rien : chacun monte à son train ; et céder n'a de sens que pour trouver de l'abri dans une roue)
+  if (!fait || c.soi.vitesse_m_s + c.soi.ventDeFace_m_s < RELAIS.vitesseMinRelais_m_s || abriDansUneRoue() < RELAIS.abriUtile_ratio) return AUCUN;
+  const suiveur = suiveurDansLaRoue(c);
+  if (!suiveur) return AUCUN;
+  // il s'écarte du côté du centre de la chaussée s'il y a la place, de l'autre sinon
+  const soi_m = c.soi.decalage_m;
+  const prefere = soi_m > 0 ? -1 : 1;
+  const vise = (k: number): number => soi_m + k * RELAIS.ecartCote_m;
+  const tient = (k: number): boolean => Math.abs(borner(vise(k)) - vise(k)) < ROUE.ecartLateralLibre_m / 2;
+  const cote = tient(prefere) || !tient(-prefere) ? prefere : -prefere;
+  const decalage_m = borner(vise(cote));
+  return {
+    relais: { id: suiveur.id, decalage_m, depuis_s: c.instant_s },
+    raison: {
+      code: 'ceder_le_relais',
+      explication: `Mes jambes ont chargé : j'ai fait mon tour (${Math.round(c.soi.enTeteDepuis_s)} s). Je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.`,
+    },
+    ecarte: false,
+  };
+}
+
+/** L'abri qu'il croit trouver dans une roue, à l'écart qu'il y tient (UF 5.4) : céder le relais n'a de sens que pour aller s'abriter. */
+function abriDansUneRoue(): number {
+  return ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m);
+}

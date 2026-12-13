@@ -57,7 +57,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   let chasse: Chasse | null = chassePrecedente;
   let arbitrage: Arbitrage | null = prev?.arbitrage ?? null;
   const manoeuvrer = (cause_: string): Volonte => {
-    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente);
+    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente, prev?.relais ?? null);
     roue = m.roue;
     relais = m.relais;
     balancier = m.balancier;

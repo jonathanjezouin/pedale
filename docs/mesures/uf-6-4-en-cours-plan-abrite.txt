@@ -1,0 +1,7 @@
+plaine, 60 km, sans vent, formes identiques, 3 graine(s)
+  taille | premier arrivé | dernier | vitesse du premier | fond restant | force restante | abri moyen | en tête (le plus)
+       1 | 5526 s | 5526 s | 39,09 km/h | 58 % | 3 % | 0 % | 100 %
+       2 | 5465 s (−61 s) | 5471 s | 39,53 km/h | 66 % | 20 % | 13 % | 55 %
+       4 | 5470 s (−56 s) | 5500 s | 39,49 km/h | 73 % | 14 % | 23 % | 53 %
+       8 | 5449 s (−77 s) | 5470 s | 39,64 km/h | 74 % | 36 % | 27 % | 23 %
+      20 | 5387 s (−140 s) | 5453 s | 40,10 km/h | 79 % | 44 % | 42 % | 13 %

@@ -50,7 +50,9 @@ export const LECTURE = {
  * ferait seul (UF 6.3, 6.6). Pas de tenue : ses choix suivent sa situation à chaque réévaluation (toutes les 10 s, ou sur déclencheur), comme avant.
  */
 export const INTENTION = {
-  poids: { plan: 1, groupe: 1 },
+  // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1 },
+  forceRelais_ratio: 0.3,
   stabilite: { tenueMini_s: 0, gainChangement: 0 },
   abriCompteMin_ratio: 0.05, // sous 5 % d'abri eu ces dernières minutes, il ne compte sur rien (UF 6.3) : son plan est celui d'un coureur seul
 } as const;
@@ -383,6 +385,8 @@ export const RELAIS = {
   colonne_m: 0.4, // dans un groupe à plusieurs colonnes (UF 5.7), deux coureurs qui se suivent à moins de 0,4 m de côté sont dans la même colonne (deux colonnes côte à côte : 0,75 m)
   ecartCote_m: 1.2, // il s'écarte de 1,2 m (de milieu de vélo à milieu de vélo) pour laisser passer ; puis il se laisse rejoindre par l'autre (`ROUE`), pour prendre sa roue quand elle passe
   porteeRelais_m: 10, // il attend que l'autre l'ait passé ; s'il n'est plus à 10 m derrière lui, il reprend sa route
+  attenteRelais_s: 20, // UF 6.4 : celui qu'il a invité à passer ne vient pas (il ne relaie pas) : au bout de 20 s (passer prend une dizaine de secondes), il reprend sa route
+  forceParTour_ratio: 0.1, // UF 6.4 : un tour au-dessus de son seuil lui coûte au plus 10 % de la force qu'il croit avoir (sur `tourMini_s`)
   // UF 5.4 : céder sans freiner la file
   horsDeLaFile_m: 0.2, // il glisse une fois arrivé à 0,2 m du décalage où il s'écarte : avant, il roule comme en tête (la file ne freine pas derrière lui)
   trouFile_m: 3, // la file derrière lui : de roue en roue, tant que deux coureurs qui se suivent sont à moins de 3 m entre les roues ; sa dernière roue est au bout

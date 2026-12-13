@@ -111,6 +111,8 @@ export interface RelaisCede {
   readonly id: CoureurId | null;
   /** Le décalage (à l'axe de la route) où il va. */
   readonly decalage_m: number;
+  /** Depuis quand il fait signe (UF 6.4 : s'il n'est pas relayé, il finit par reprendre sa route ; absent : il vient de commencer). */
+  readonly depuis_s?: number;
 }
 
 /** La pression qu'il met (UF 5.11) : un écart de vitesse à l'allure du groupe autour de lui. */
