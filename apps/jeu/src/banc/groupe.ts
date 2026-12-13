@@ -2,7 +2,7 @@
 // un trou d'une seconde entre les roues fait un nouveau groupe), le principal (le plus nombreux), qui le mène, sa longueur et l'abri de ceux qui y sont abrités.
 // Mêmes définitions que le banc de groupe sans affichage (`packages/sim/test/aide/groupe.ts`) ; c'est un diagnostic, il ne renvoie rien à la simulation.
 
-import type { Arbitrage, ChoixArbitre, CroyancesGroupe, Volonte } from '@pedale/sim';
+import type { Arbitrage, ChoixArbitre, CroyancesGroupe, EstimationAutre, Volonte } from '@pedale/sim';
 
 export interface CoureurVuDuBanc {
   readonly id: string;
@@ -96,6 +96,27 @@ export function intentionLisible(v: Volonte | null | undefined, instant_s: numbe
   if (a.ecartes && a.ecartes.length > 0) parties.push(`Écarté${a.ecartes.length > 1 ? 's' : ''} : ${a.ecartes.map((e) => `${e.choix} (${e.raison.explication.replace(/\.$/, '')})`).join(' ; ')}.`);
   parties.push(`Évaluée il y a ${Math.max(0, Math.round(instant_s - v.evalueeA_s))} s.`);
   return parties.join(' ');
+}
+
+/**
+ * Ce qu'il croit des autres (UF 6.2) : combien il en juge plus forts, égaux, plus faibles que lui, combien il ne sait pas encore juger, et les plus nets
+ * de chaque côté (au plus trois), avec la borne qu'il a de leur seuil par rapport au sien.
+ * « 3 plus forts, 5 égaux, 2 plus faibles, 4 pas encore jugés · plus forts : coureur-7 (au moins +9 %), coureur-2 (au moins +6 %) · plus faibles : coureur-4 (au plus −8 %) ».
+ */
+export function lectureLisible(lecture: readonly EstimationAutre[] | null | undefined): string {
+  if (!lecture || lecture.length === 0) return 'Il n\'a encore lu personne.';
+  const de = (v: EstimationAutre['verdict']) => lecture.filter((e) => e.verdict === v);
+  const fort = de('plus_fort'), egal = de('egal'), faible = de('plus_faible'), inconnu = de('inconnu');
+  const pc = (r: number): string => `${r >= 1 ? '+' : '−'}${Math.round(Math.abs(r - 1) * 100)} %`;
+  const parties = [`${fort.length} plus fort${fort.length > 1 ? 's' : ''}, ${egal.length} éga${egal.length > 1 ? 'ux' : 'l'}, ${faible.length} plus faible${faible.length > 1 ? 's' : ''}, `
+    + `${inconnu.length} pas encore jugé${inconnu.length > 1 ? 's' : ''}`];
+  if (fort.length > 0) {
+    parties.push(`plus forts : ${[...fort].sort((a, b) => (b.bas_ratio ?? 0) - (a.bas_ratio ?? 0)).slice(0, 3).map((e) => `${e.id} (au moins ${pc(e.bas_ratio ?? 1)})`).join(', ')}`);
+  }
+  if (faible.length > 0) {
+    parties.push(`plus faibles : ${[...faible].sort((a, b) => (a.haut_ratio ?? 0) - (b.haut_ratio ?? 0)).slice(0, 3).map((e) => `${e.id} (au plus ${pc(e.haut_ratio ?? 1)})`).join(', ')}`);
+  }
+  return parties.join(' · ');
 }
 
 /**

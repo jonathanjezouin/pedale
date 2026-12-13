@@ -17,6 +17,33 @@ export const VOULOIR = {
 } as const;
 
 /**
+ * Lire la course (UF 6.2) : ce qu'il retient des autres et comment il en juge. Il relit la course toutes les 4 s (pas à chaque pas : estimer la puissance
+ * de chacun coûte ; toutes les secondes, un pas à 50 coureurs coûtait 55 % de plus). La puissance qu'il prête à un autre : SON modèle de l'effort (`EFFORT` :
+ * sa masse, son air), à la vitesse et à l'accélération qu'il lui voit, sur la pente où il est, dans le vent, avec l'abri qu'il croit qu'il a ; lissée
+ * sur 20 s, comme se lit la peine. Ce qu'il sait de la peine qu'on montre (ses propres seuils, `aiseMax_ratio`, `blocMin_ratio` : proches de ceux du monde,
+ * pas liés à eux) : à l'aise à 300 W, son seuil est au-dessus de 300 / 0,85 ; à bloc, au-dessous de 300 / 1,02 ; ça tire, entre les deux. Chaque lecture
+ * rapproche ses bornes d'un tiers de ce qu'elle indique (une lecture seule, faussée par un abri mal jugé ou un à-coup, ne suffit pas). À 5 % près, il le
+ * juge égal à lui. Sa confiance croît avec le temps qu'il l'a vu (à moitié après 5 min) et s'efface quand il ne le voit plus (à moitié après 10 min).
+ * (Essayé d'abord sans la peine, avec la puissance en tête et celle qui l'a lâché, lues comme s'il roulait comme lui : corrélation 0,2 à 0,3 avec la
+ * vérité, les décrochages à rebours ; voir l'UF 6.2.)
+ */
+export const LECTURE = {
+  cadence_s: 4,
+  lissage_s: 20,
+  aiseMax_ratio: 0.85,
+  blocMin_ratio: 1.02,
+  rapprochement_ratio: 1 / 3,
+  confirme_s: 30, // un décrochage compte s'il dure 30 s (le groupe continuant sans lui)
+  marge_ratio: 0.05,
+  cote_ratio: 0.03, // un décrochage sur une pente de 3 % ou plus est « en côte »
+  descente_ratio: -0.01, // en descente (pente sous −1 %), et pendant `lissage_s` ensuite, il ne lit pas la peine : on y roule en roue libre, on freine, sa puissance crue n'y vaut rien
+  confiance_s: 300,
+  oubli_s: 600,
+  recolle_s: 6, // il l'a vu revenir s'il l'avait vu, hors de son groupe, à sa lecture d'avant (moins de 6 s)
+  bandeLaterale_m: 5.2, // pour l'abri d'un autre, il ne regarde que ceux à moins de 5,2 m de lui sur le côté (4 largeurs du sillage le plus large, 1,2 m, plus le mur)
+} as const;
+
+/**
  * L'Intention passe par la brique « décider » (UF 6.1). Ses envies et leurs poids, à comportement égal à celui de la 0.6.0 : « suivre mon plan » (la part de
  * son plan que le choix lui laisse donner) et « rester dans le groupe » (le choix lui laisse-t-il de quoi ne pas perdre ceux qu'il voit). Les notes sont
  * encore tout ou rien pour « rester dans le groupe » ; elles deviendront continues quand l'Intention comparera ce que le groupe lui rapporte à ce qu'il

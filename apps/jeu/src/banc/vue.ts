@@ -6,7 +6,7 @@ import { orientationEffective, versEcran } from '../defilement/camera.ts';
 import { Rendu, type InfoImage } from '../defilement/rendu.ts';
 import type { CoureurADessiner } from '../coureurs/dessin.ts';
 import { dessinerSillages, etiquetteAbri } from '../coureurs/sillage.ts';
-import { arbitrageLisible, couleurChaleur, groupeCruLisible, groupeLisible, intentionLisible, lireGroupe } from './groupe.ts';
+import { arbitrageLisible, couleurChaleur, groupeCruLisible, groupeLisible, intentionLisible, lectureLisible, lireGroupe } from './groupe.ts';
 import { posture as postureDe } from '../coureurs/posture.ts';
 import { NOMS_POSTURE, apparenceDe, phaseJambes, type Posture } from '../coureurs/silhouette.ts';
 import {
@@ -110,7 +110,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
   const cvScene = el('canvas', 'cv-banc-scene'); cvScene.setAttribute('role', 'img'); cvScene.setAttribute('aria-label', 'Vue de dessus : le coureur sur la route');
   const scene = el('div', 'scene banc-scene'); scene.append(cvScene);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Ce qu\'il croit du groupe', 'Intention', 'Envies'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Ce qu\'il croit du groupe', 'Intention', 'Envies', 'Ce qu\'il croit des autres'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const statut = el('p', 'banc-statut');
@@ -448,6 +448,7 @@ export function monterVueBanc(parent: HTMLElement): VueBanc {
       poser('Roue', roueLisible(t.vouloir.produit, t.agir.resume));
       poser('Relais', relaisLisible(i, t.vouloir.produit, t.interpreter.produit));
       poser('Intention', intentionLisible(t.vouloir.produit.intention, i.instant_s));
+      if (t.interpreter.produit.etage === 'croyances') poser('Ce qu\'il croit des autres', lectureLisible(t.interpreter.produit.lecture));
       poser('Envies', arbitrageLisible(t.vouloir.produit.arbitrage, m.raisons.find((r) => ['laisser_filer', 'pousser_pour_rester', 'ma_roue', 'viser_le_groupe', 'chasser_le_groupe'].includes(r.code) || r.code.startsWith('balancier_'))?.explication ?? null));
       const decel = m.visees.find((x) => x.grandeur === 'decelerationVisee_m_s2')?.valeur ?? 0;
       poser('Freinage décidé', decel > 0 ? (m.raisons.find((r) => r.code === 'freinage_virage')?.explication ?? `Je freine à ${decel.toFixed(1)} m/s².`) : 'Je ne freine pas.');

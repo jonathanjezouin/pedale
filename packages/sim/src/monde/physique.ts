@@ -3,7 +3,7 @@ import type { Etape } from './etape.ts';
 import type { Commandes, CoureurId } from '../contrats/index.ts';
 import { abris } from './aspiration.ts';
 import { seuilEffectif_w, usureFond_j } from './fond.ts';
-import { EMPRISE, FORCE, PHYSIQUE, VIRAGE } from './parametres.ts';
+import { EMPRISE, FORCE, PEINE, PHYSIQUE, VIRAGE } from './parametres.ts';
 import { vitesseSecurite_m_s } from './securite.ts';
 import { airRelatif, type VentReel } from './vent.ts';
 
@@ -97,6 +97,7 @@ function avancerCoureur(c: CoureurReel, cmd: Commandes | undefined, etape: Etape
     fond_j: Math.max(0, c.fond_j - usureFond_j(puissance_w, c.seuil_w, dt_s)),
     abri_ratio,
     signeDePasser: cmd?.signeDePasser ?? false,
+    effortLisse_ratio: c.effortLisse_ratio + (puissance_w / seuil_w - c.effortLisse_ratio) * (1 - Math.exp(-dt_s / PEINE.lissage_s)),
   };
 }
 

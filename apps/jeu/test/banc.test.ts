@@ -4,7 +4,7 @@ import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
   DIRECTIONS_VENT, ECART_MAX_M, FORMES, NOMBRES_COUREURS, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
-import { arbitrageLisible, groupeLisible, intentionLisible, lireGroupe } from '../src/banc/groupe.ts';
+import { arbitrageLisible, groupeLisible, intentionLisible, lectureLisible, lireGroupe } from '../src/banc/groupe.ts';
 import { formesTirees } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
@@ -322,5 +322,20 @@ describe('banc d’essai : lecture « Intention » (UF 6.1)', () => {
   });
   it('sans arbitrage, un tiret', () => {
     expect(intentionLisible(null, 0)).toBe('–');
+  });
+});
+
+describe('banc d’essai : lecture « Ce qu’il croit des autres » (UF 6.2)', () => {
+  const e = (id: string, verdict: 'plus_fort' | 'egal' | 'plus_faible' | 'inconnu', bas_ratio: number | null, haut_ratio: number | null) => ({
+    id, verdict, bas_ratio, haut_ratio, vu_s: 300, tete_s: 0, decroches_n: 0, decrocheEnCote_n: 0, recolles_n: 0, nonVuDepuis_s: 0, confiance_ratio: 0.5,
+  });
+  it('compte ses verdicts et nomme les plus nets de chaque côté', () => {
+    const txt = lectureLisible([
+      e('C2', 'plus_fort', 1.06, null), e('C7', 'plus_fort', 1.09, 1.2), e('C3', 'egal', 0.98, 1.03), e('C4', 'plus_faible', null, 0.92), e('C5', 'inconnu', null, null),
+    ]);
+    expect(n(txt)).toBe('2 plus forts, 1 égal, 1 plus faible, 1 pas encore jugé · plus forts : C7 (au moins +9 %), C2 (au moins +6 %) · plus faibles : C4 (au plus −8 %)');
+  });
+  it('avant de lire qui que ce soit', () => {
+    expect(lectureLisible(undefined)).toBe('Il n\'a encore lu personne.');
   });
 });

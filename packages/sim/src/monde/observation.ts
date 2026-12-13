@@ -1,9 +1,14 @@
 import type {
-  CoureurId, CoureurVisible, EchantillonRoute, Observation,
+  CoureurId, CoureurVisible, EchantillonRoute, Observation, Peine,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from './etat.ts';
-import { OBSERVATION } from './parametres.ts';
+import { OBSERVATION, PEINE } from './parametres.ts';
 import { airRelatif } from './vent.ts';
+
+/** Le signe de peine qu'on lit sur un coureur (UF 6.2) : son effort lissé, en trois crans. */
+export function peineVue(effortLisse_ratio: number): Peine {
+  return effortLisse_ratio >= PEINE.bloc_ratio ? 'bloc' : effortLisse_ratio >= PEINE.tire_ratio ? 'tire' : 'aise';
+}
 
 function trouver(monde: EtatMonde, id: CoureurId): CoureurReel {
   const c = monde.coureurs.find((x) => x.id === id);
@@ -49,6 +54,7 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
       ecartLateral_m: c.position.d_m - moi.position.d_m,
       vitesse_m_s: c.vitesse_m_s,
       signeDePasser: c.signeDePasser,
+      peine: peineVue(c.effortLisse_ratio),
     }));
 
   return {

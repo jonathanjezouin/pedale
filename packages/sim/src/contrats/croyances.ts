@@ -1,4 +1,4 @@
-import type { CoureurId, EchantillonRoute, ProfilConnu } from './commun.ts';
+import type { CoureurId, EchantillonRoute, Peine, ProfilConnu } from './commun.ts';
 
 /** Ce que le coureur pense de lui-même. */
 export interface CroyancesSoi {
@@ -55,6 +55,8 @@ export interface CroyanceAutre {
   readonly signeDePasser: boolean;
   /** Fatigue qu'il lui prête (déduite de signes visibles, jamais lue directement). */
   readonly fatigueEstimee_ratio: number;
+  /** Le signe de peine qu'il lui voit (UF 6.2 ; absent : rien de lisible). */
+  readonly peine?: Peine;
 }
 
 /** Un virage que le coureur croit voir devant lui (déduit de la courbure de la route, jamais lu tel quel). */
@@ -99,6 +101,33 @@ export interface Croyances {
   readonly autres: readonly CroyanceAutre[];
   /** Le groupe où il roule, tel qu'il le croit (UF 5.9) : son allure, son avance, les à-coups qu'il y subit, et la carte de chaleur autour de lui (null : il est seul). */
   readonly groupe: CroyancesGroupe | null;
+  /** Ce qu'il croit des autres coureurs (UF 6.2), d'après ce qu'il a vu d'eux depuis le départ (absent : rien encore), du plus récemment vu au plus ancien. */
+  readonly lecture?: readonly EstimationAutre[];
+}
+
+/** Comment il juge un autre coureur, par rapport à lui (UF 6.2). */
+export type Verdict = 'plus_fort' | 'egal' | 'plus_faible' | 'inconnu';
+
+/**
+ * Ce qu'il croit d'un autre coureur (UF 6.2) : son seuil, rapporté au sien, entre deux bornes tirées de ce qu'il l'a vu faire (la puissance qu'il lui
+ * prête) et de la peine qu'il lui a vue (à l'aise à cette puissance : son seuil est au-dessus ; à bloc : en dessous) ; et son verdict. Jamais les vrais chiffres.
+ */
+export interface EstimationAutre {
+  readonly id: CoureurId;
+  readonly verdict: Verdict;
+  /** Le seuil qu'il lui prête, rapporté au sien : au moins `bas_ratio`, au plus `haut_ratio` (null : rien ne le borne de ce côté). */
+  readonly bas_ratio: number | null;
+  readonly haut_ratio: number | null;
+  /** Ce qu'il en a vu : combien de temps, combien en tête, ses décrochages (dont en côte), ses retours. */
+  readonly vu_s: number;
+  readonly tete_s: number;
+  readonly decroches_n: number;
+  readonly decrocheEnCote_n: number;
+  readonly recolles_n: number;
+  /** Il y a combien de temps il l'a vu pour la dernière fois. */
+  readonly nonVuDepuis_s: number;
+  /** Sa confiance dans ce verdict, de 0 à 1 : elle croît avec ce qu'il a vu, et s'efface quand il ne le voit plus. */
+  readonly confiance_ratio: number;
 }
 
 /**

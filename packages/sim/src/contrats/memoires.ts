@@ -1,5 +1,5 @@
 import type { CoureurId, ProfilConnu } from './commun.ts';
-import type { RouteConnue } from './croyances.ts';
+import type { EstimationAutre, RouteConnue } from './croyances.ts';
 import type { PlanEffort, Volontes } from './volontes.ts';
 
 // Un bloc de mémoire par étage (décision Q5, architecture.md §8). Passé en entrée, rendu en sortie.
@@ -33,6 +33,45 @@ export interface MemoireInterpreter {
   readonly vitessePrecedente_m_s: number | null;
   /** Les à-coups qu'il ressent (UF 5.9), d'une lecture à l'autre (m/s²). */
   readonly acoups_m_s2: number;
+  /** Sa mémoire de la course (UF 6.2) : ce qu'il a vu de chaque autre coureur, par dossard (absent : rien encore). */
+  readonly course?: readonly MemoireAutre[];
+  /** L'instant de sa prochaine lecture de la course (UF 6.2 : il la fait à sa cadence, pas à chaque pas). */
+  readonly prochaineLecture_s?: number;
+  /** Ce qu'il en a conclu à sa dernière lecture (UF 6.2), gardé jusqu'à la suivante. */
+  readonly lecture?: readonly EstimationAutre[];
+}
+
+/**
+ * Ce qu'il a vu d'un autre coureur depuis le départ (UF 6.2). Tout vient de l'Observation (place, vitesse) et de SON modèle de l'effort (sa masse, son air,
+ * l'abri qu'il croit que l'autre a) : jamais des vrais chiffres de l'autre.
+ */
+export interface MemoireAutre {
+  readonly id: string;
+  /** Combien de temps il l'a vu, et quand pour la dernière fois. */
+  readonly vu_s: number;
+  readonly dernierVu_s: number;
+  /** Combien de temps il l'a vu mener leur groupe (personne de leur groupe devant lui). */
+  readonly tete_s: number;
+  /** La puissance qu'il lui prête, lissée comme se lit la peine (W). */
+  readonly puissanceLissee_w: number;
+  /** Le seuil qu'il lui prête, rapporté au sien, au moins et au plus (null : rien encore de ce côté). */
+  readonly bas_ratio: number | null;
+  readonly haut_ratio: number | null;
+  /** Sa vitesse à la lecture d'avant (pour son accélération). */
+  readonly vitesse_m_s: number;
+  /** Il était dans son groupe à la lecture d'avant, et la puissance qu'il croit qu'il fallait pour y rester (W). */
+  readonly dansMonGroupe: boolean;
+  readonly pourRester_w: number;
+  /** Un décrochage qu'il attend de voir durer (il est sorti de son groupe à `depuis_s`, quand il fallait `pourRester_w` ; null : aucun). */
+  readonly sortie: { readonly depuis_s: number; readonly pourRester_w: number; readonly enCote: boolean } | null;
+  /** Ses décrochages vus (qui ont duré, le groupe continuant sans lui) : combien, en côte combien, et la plus faible puissance qu'il fallait pour rester (null : aucun). */
+  readonly decroches_n: number;
+  readonly decrocheEnCote_n: number;
+  readonly lache_w: number | null;
+  /** Les fois où il l'a vu revenir sur son groupe par l'arrière. */
+  readonly recolles_n: number;
+  /** La dernière fois qu'il l'a vu en descente (null : jamais) : sa puissance lissée en garde la trace un moment. */
+  readonly descente_s?: number | null;
 }
 
 /** Ce qui fait qu'un coureur ne roule pas tout droit au centre quand rien ne l'y oblige : deux lentes oscillations, de phases à lui (UF 3.7). */

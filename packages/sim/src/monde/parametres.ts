@@ -68,6 +68,17 @@ export const OBSERVATION = {
 } as const;
 
 /**
+ * Le signe de peine (UF 6.2, décision du propriétaire : on ajoute ce que l'on voit sur un coureur quand l'estimation par ce qu'il fait seul est trop pauvre).
+ * Ce que son visage et sa façon de pédaler montrent : son effort lissé sur 20 s (sa puissance sur son seuil du moment), en trois crans. À l'aise sous
+ * 85 % de son seuil ; ça tire jusqu'à 102 % ; au-delà, à bloc. Grossier exprès : il ne dit ni les watts, ni la force qui reste.
+ */
+export const PEINE = {
+  lissage_s: 20,
+  tire_ratio: 0.85,
+  bloc_ratio: 1.02,
+} as const;
+
+/**
  * Aspiration (UF 4.3) : modèle en cloche de l'archive (`archives/v0.1.2/docs/v0.0.2-aspiration.md`, v0.0.3a). Derrière UN coureur, la traînée de l'air est réduite de
  *   r = base · e^(−x / longueur) · e^(−y² / 2σ(x)²),  σ(x) = σ0 + élargissement · x,
  * où x est la distance entre sa roue arrière et ma roue avant (m) et y mon décalage latéral à son axe. Nulle si x < 0 (roues qui se chevauchent, ou il est derrière)

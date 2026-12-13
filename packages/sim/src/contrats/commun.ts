@@ -78,7 +78,12 @@ export interface CoureurVisible {
   readonly vitesse_m_s: number;
   /** Il fait signe de passer (UF 4.5 : il cède le relais). Absent : pas de signe vu. */
   readonly signeDePasser?: boolean;
+  /** Le signe de peine qu'il montre (UF 6.2) : à l'aise, ça tire, à bloc. Absent : rien de lisible. */
+  readonly peine?: Peine;
 }
+
+/** Le signe de peine d'un coureur (UF 6.2), tel qu'on le voit : son visage, sa façon de pédaler. */
+export type Peine = 'aise' | 'tire' | 'bloc';
 
 /** Ce qui est vu de la route, du vent et des autres : même forme avant et après le bruit de perception. */
 export interface Scene {

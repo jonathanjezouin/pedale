@@ -35,6 +35,11 @@ export interface CoureurReel {
   readonly signeDePasser: boolean;
   /** Fois où la physique l'a retenu de rentrer dans un autre (UF 5.2) : depuis le départ ; 0 tant qu'il évite les autres de lui-même. */
   readonly contacts_n: number;
+  /**
+   * Son effort, lissé sur `PEINE.lissage_s` : sa puissance sur son seuil du moment (UF 6.2). C'est ce que son visage et sa façon de pédaler montrent :
+   * l'Observation n'en expose qu'un signe grossier, en trois crans (`peineVue`).
+   */
+  readonly effortLisse_ratio: number;
   // — cachés —
   readonly masse_kg: number;
   /** Puissance maximale de sprint : la physique ne délivre jamais plus. */

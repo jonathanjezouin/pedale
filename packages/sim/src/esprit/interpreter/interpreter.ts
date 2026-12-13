@@ -1,7 +1,8 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
-import { CONDUITE, EFFORT, RELAIS } from '../parametres.ts';
+import { CONDUITE, EFFORT, LECTURE, RELAIS } from '../parametres.ts';
 import { abriEstime, deriveCrue } from './abri.ts';
 import { croireGroupe } from './carte.ts';
+import { estimerLesAutres, relireLaCourse } from './lecture.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
 
@@ -66,11 +67,23 @@ export const interpreter: Interpreter = (percu, memoire) => {
       acceleration_m_s2: avant && dtLecture_s > 0 ? (c.vitesse_m_s - avant.vitesse_m_s) / dtLecture_s : 0,
       signeDePasser: c.signeDePasser ?? false,
       fatigueEstimee_ratio: 0,
+      ...(c.peine !== undefined && { peine: c.peine }),
     };
   });
   // son groupe, la carte de chaleur autour de lui et les à-coups qu'il ressent (UF 5.9)
   const accelerationSoi_m_s2 = memoire.vitessePrecedente_m_s !== null && dtLecture_s > 0 ? (percu.corps.vitesse_m_s - memoire.vitessePrecedente_m_s) / dtLecture_s : 0;
   const { groupe, acoups_m_s2 } = croireGroupe(autres, percu.corps.vitesse_m_s, accelerationSoi_m_s2, memoire.acoups_m_s2, dtLecture_s, percu.position.d_m, utile_m, derive_ratio);
+  // il relit la course à sa cadence (UF 6.2) : ce qu'il retient de chacun, et ce qu'il en conclut ; entre deux lectures, il garde ce qu'il en a conclu
+  const ventDeFace_m_s = percu.vent.vitesse_m_s * Math.cos(percu.vent.provenance_rad) - percu.corps.vitesse_m_s;
+  const ventDeTravers_m_s = percu.vent.vitesse_m_s * Math.sin(percu.vent.provenance_rad);
+  const relire = memoire.prochaineLecture_s === undefined || percu.instant_s >= memoire.prochaineLecture_s - 1e-9;
+  const course = relire
+    ? relireLaCourse(memoire.course ?? [], {
+      instant_s: percu.instant_s, autres, membres: groupe?.membres ?? [], allureGroupe_m_s: groupe?.allure_m_s ?? percu.corps.vitesse_m_s, seuil_w: seuilCru_w,
+      routeDevant: percu.routeDevant, ventDeFace_m_s, ventDeTravers_m_s, derive_ratio,
+    })
+    : memoire.course ?? [];
+  const lecture = relire ? estimerLesAutres(course, percu.instant_s) : memoire.lecture ?? [];
   return {
     sortie: {
       etage: 'croyances',
@@ -87,8 +100,8 @@ export const interpreter: Interpreter = (percu, memoire) => {
         chargeJambes_ratio,
         enTeteDepuis_s: enTeteDepuis_s === null ? 0 : percu.instant_s - enTeteDepuis_s,
         // l'air qu'il sent, c'est le vent composé avec son avancement : le vent lui-même, c'est ce qu'il sent moins sa vitesse (UF 5.2)
-        ventDeFace_m_s: percu.vent.vitesse_m_s * Math.cos(percu.vent.provenance_rad) - percu.corps.vitesse_m_s,
-        ventDeTravers_m_s: percu.vent.vitesse_m_s * Math.sin(percu.vent.provenance_rad),
+        ventDeFace_m_s,
+        ventDeTravers_m_s,
         deriveSillage_ratio: derive_ratio,
       },
       resteAParcourir: {
@@ -103,6 +116,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
       virages: croireVirages(percu.routeDevant),
       autres,
       groupe,
+      lecture,
     },
     memoire: {
       ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue,
@@ -111,6 +125,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
       enTeteDepuis_s,
       vitessePrecedente_m_s: percu.corps.vitesse_m_s,
       acoups_m_s2,
+      course,
+      prochaineLecture_s: relire ? percu.instant_s + LECTURE.cadence_s : memoire.prochaineLecture_s,
+      lecture,
     },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [

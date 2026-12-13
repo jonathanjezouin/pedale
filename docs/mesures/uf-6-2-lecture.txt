@@ -1,0 +1,14 @@
+
+plaine, 20 coureurs, 4 graines (formes ±10 %)
+  instant | jugés (avis / paires) | justes | à l’envers (fort ↔ faible) | plus fort / égal / plus faible dits | vrais plus fort / égal / plus faible
+    5 min | 37 % (556 / 1520) | 80 % | 0 % | 258 / 168 / 130 | 394 / 750 / 376
+   10 min | 58 % (884 / 1520) | 82 % | 0 % | 375 / 331 / 178 | 394 / 750 / 376
+   20 min | 83 % (1265 / 1520) | 83 % | 0 % | 482 / 544 / 239 | 394 / 750 / 376
+   40 min | 96 % (1457 / 1520) | 83 % | 0 % | 523 / 652 / 282 | 394 / 750 / 376
+
+vallonne, 20 coureurs, 4 graines (formes ±10 %)
+  instant | jugés (avis / paires) | justes | à l’envers (fort ↔ faible) | plus fort / égal / plus faible dits | vrais plus fort / égal / plus faible
+    5 min | 67 % (1018 / 1520) | 79 % | 1 % | 434 / 359 / 225 | 394 / 750 / 376
+   10 min | 84 % (1275 / 1520) | 79 % | 1 % | 493 / 514 / 268 | 394 / 750 / 376
+   20 min | 95 % (1442 / 1520) | 69 % | 1 % | 638 / 551 / 253 | 394 / 750 / 376
+   40 min | 98 % (1494 / 1520) | 66 % | 1 % | 704 / 464 / 326 | 394 / 750 / 376
