@@ -52,6 +52,7 @@ export const LECTURE = {
 export const INTENTION = {
   poids: { plan: 1, groupe: 1 },
   stabilite: { tenueMini_s: 0, gainChangement: 0 },
+  abriCompteMin_ratio: 0.05, // sous 5 % d'abri eu ces dernières minutes, il ne compte sur rien (UF 6.3) : son plan est celui d'un coureur seul
 } as const;
 
 /** Ce que le coureur pense de la route devant (UF 3.7) : à partir de quelle courbure il y voit un virage. */
@@ -60,6 +61,9 @@ export const INTERPRETATION = {
   // La route qu'il a en tête (UF 3b.3) : un point tous les 5 m (la ligne change de côté sur plusieurs dizaines de mètres), et il se souvient de 250 m
   // derrière lui (sa ligne d'ici dépend du virage qu'il vient de commencer).
   pasRouteConnue_m: 5,
+  // L'abri qu'il a eu (UF 6.3) : lissé sur 10 min ; c'est ce qu'il peut compter avoir en restant où il est (en menant, il le perd peu à peu :
+  // celui qui prend la tête y compte encore quelques minutes).
+  abriVecu_s: 600,
   routeRetenueDerriere_m: 250,
 } as const;
 

@@ -17,6 +17,8 @@ export interface ChoixIntention {
   readonly but: ButIntention;
   readonly plafond_w: number;
   readonly effortCourt_w: number | null;
+  /** L'abri sur lequel il compte pour son plan (UF 6.3) : celui qu'il a eu, s'il reste dans le groupe ; 0 sinon. */
+  readonly abriCompte_ratio: number;
 }
 
 /** Ce qu'il sait de lui pour choisir son intention. */
@@ -26,6 +28,8 @@ interface Situation {
   readonly plafondPlan_w: number;
   /** Il voit un coureur devant lui (qu'il pourrait chasser, UF 5.6), ou en a un à portée de roue derrière : il roule avec d'autres. */
   readonly enGroupe: boolean;
+  /** L'abri qu'il a eu ces dernières minutes (UF 6.3) : ce sur quoi il peut compter en restant dans le groupe. */
+  readonly abriVecu_ratio: number;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
@@ -40,12 +44,14 @@ const lisible = (ch: ChoixIntention): string => LISIBLE[ch.but];
 /** Tous ses choix, et le cadre de chacun. */
 function choixPossibles(x: Situation): ChoixIntention[] {
   const effortCourt_w = Math.max(x.plafondPlan_w, x.seuil_w * Math.max(...ENVIES.efforts_ratio));
+  // rester dans le groupe (UF 6.3) : il compte sur l'abri qu'il y a eu ; l'allure de son plan est plus vive que seul, et quand il mène, il la tient jusqu'à son seuil
+  const abri = x.abriVecu_ratio >= INTENTION.abriCompteMin_ratio ? x.abriVecu_ratio : 0;
   const cadre: Record<ButIntention, ChoixIntention> = {
-    rester_dans_le_groupe: { but: 'rester_dans_le_groupe', plafond_w: x.plafondPlan_w, effortCourt_w },
-    suivre_mon_plan: { but: 'suivre_mon_plan', plafond_w: x.plafondPlan_w, effortCourt_w: null },
-    laisser_filer: { but: 'laisser_filer', plafond_w: x.plafondPlan_w, effortCourt_w: null },
-    tenir_mon_seuil: { but: 'tenir_mon_seuil', plafond_w: x.seuil_w, effortCourt_w: null },
-    laisser_rouler: { but: 'laisser_rouler', plafond_w: x.seuil_w * VOULOIR.plancherCadreIntention_ratio, effortCourt_w: null },
+    rester_dans_le_groupe: { but: 'rester_dans_le_groupe', plafond_w: abri > 0 ? Math.max(x.plafondPlan_w, x.seuil_w) : x.plafondPlan_w, effortCourt_w, abriCompte_ratio: abri },
+    suivre_mon_plan: { but: 'suivre_mon_plan', plafond_w: x.plafondPlan_w, effortCourt_w: null, abriCompte_ratio: 0 },
+    laisser_filer: { but: 'laisser_filer', plafond_w: x.plafondPlan_w, effortCourt_w: null, abriCompte_ratio: 0 },
+    tenir_mon_seuil: { but: 'tenir_mon_seuil', plafond_w: x.seuil_w, effortCourt_w: null, abriCompte_ratio: 0 },
+    laisser_rouler: { but: 'laisser_rouler', plafond_w: x.seuil_w * VOULOIR.plancherCadreIntention_ratio, effortCourt_w: null, abriCompte_ratio: 0 },
   };
   return BUTS.map((b) => cadre[b]);
 }
@@ -92,6 +98,12 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
       }];
       if (ch.but === 'rester_dans_le_groupe') {
         raisons.push({ code: 'marge_en_groupe', explication: `Je roule avec d'autres : sur un effort court, je me laisse jusqu'à ${(ch.effortCourt_w as number).toFixed(0)} W pour ne pas perdre le groupe.` });
+        if (ch.abriCompte_ratio > 0) {
+          raisons.push({
+            code: 'plan_abrite',
+            explication: `J'ai eu ${Math.round(100 * ch.abriCompte_ratio)} % d'abri ces dernières minutes : je compte dessus : à la puissance de mon plan, j'irais plus vite que seul ; quand je mène, j'en tiens l'allure jusqu'à mon seuil (${ch.plafond_w.toFixed(0)} W).`,
+          });
+        }
       } else if (ch.but === 'laisser_filer') {
         raisons.push({ code: 'laisser_filer', explication: 'Je roule avec d’autres, mais je ne m’accorde rien au-dessus de mon plan pour les garder.' });
       }
@@ -123,7 +135,7 @@ export function evaluerIntention(
     ? Math.max(seuil_w * VOULOIR.plancherCadreIntention_ratio, puissanceMaxDevant(plan, ici_m, EFFORT.horizonCadre_m) * EFFORT.margePlan_ratio) : 0;
   // un coureur en vue devant lui (qu'il pourrait chasser, UF 5.6), ou à portée de roue derrière
   const enGroupe = c.autres.some((a) => a.ecartDevant_m > 0 || Math.abs(a.ecartDevant_m) - ABRI.longueurVelo_m <= ROUE.porteePrise_m);
-  const x: Situation = { seuil_w, plafondPlan_w, enGroupe };
+  const x: Situation = { seuil_w, plafondPlan_w, enGroupe, abriVecu_ratio: c.soi.abriVecu_ratio ?? 0 };
   const tous = choixPossibles(x);
   const ecartes: ChoixEcarte[] = [];
   const permis: ChoixIntention[] = [];
@@ -156,7 +168,7 @@ export function evaluerIntention(
     evalueeA_s: c.instant_s,
     but: ch.but,
     raisons: [raisonDeCause(cause), ...raisonsDuChoix(ch, c, plan, remontee), raisonDeLArbitrage(arbitrage)],
-    visees: [{ grandeur: 'vitesseVisee_m_s', valeur: cible_m_s }],
+    visees: [{ grandeur: 'vitesseVisee_m_s', valeur: cible_m_s }, ...(ch.abriCompte_ratio > 0 ? [{ grandeur: 'abriCompte_ratio' as const, valeur: ch.abriCompte_ratio }] : [])],
     cadre: intersecter(cadreRecu, propre),
     echeance_s: c.instant_s + VOULOIR.cadenceIntention_s,
     declencheurs: ['reserve_basse'],

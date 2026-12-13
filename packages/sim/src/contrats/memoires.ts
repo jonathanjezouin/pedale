@@ -39,6 +39,8 @@ export interface MemoireInterpreter {
   readonly prochaineLecture_s?: number;
   /** Ce qu'il en a conclu à sa dernière lecture (UF 6.2), gardé jusqu'à la suivante. */
   readonly lecture?: readonly EstimationAutre[];
+  /** L'abri qu'il a eu ces dernières minutes, lissé (UF 6.3 ; absent : avant sa première lecture). */
+  readonly abriVecu_ratio?: number;
 }
 
 /**

@@ -43,12 +43,13 @@ const NOMS_GRANDEUR: Record<Borne['grandeur'], string> = {
   ecartRoueProche_m: 'écart à la roue',
   abriMinimal_ratio: 'abri minimal',
   puissanceEffortCourt_w: 'effort court',
+  abriCompte_ratio: 'abri compté',
 };
 
 function valeurDeGrandeur(grandeur: Borne['grandeur'], x: number): string {
   if (grandeur === 'puissanceVisee_w' || grandeur === 'puissanceEffortCourt_w') return watts(x);
   if (grandeur === 'vitesseVisee_m_s') return kmh(x);
-  if (grandeur === 'abriMinimal_ratio') return pourcent(x);
+  if (grandeur === 'abriMinimal_ratio' || grandeur === 'abriCompte_ratio') return pourcent(x);
   return distance(x);
 }
 

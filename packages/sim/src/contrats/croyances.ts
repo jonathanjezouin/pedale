@@ -11,6 +11,8 @@ export interface CroyancesSoi {
   readonly forceMaxCru_j: number;
   /** Part de l'effort aérodynamique évitée grâce à l'abri : 0 = plein vent, 1 = totalement abrité. */
   readonly abriEstime_ratio: number;
+  /** L'abri qu'il a eu ces dernières minutes (UF 6.3), lissé : ce qu'il peut compter avoir s'il reste où il est (absent : il ne s'en souvient pas, 0). */
+  readonly abriVecu_ratio?: number;
   /** Où il se croit sur la chaussée : son décalage à l'axe de la route (UF 4.4 : pour se mettre dans l'axe d'une roue, vue par rapport à lui). */
   readonly decalage_m: number;
   /** Ce que ses jambes ont pris de l'effort récent (UF 4.5) : monte quand il roule fort au-dessus d'une part de son seuil, redescend quand il souffle ; à 1, il a « fait son tour ». */

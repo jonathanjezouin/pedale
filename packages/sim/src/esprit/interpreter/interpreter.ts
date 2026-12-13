@@ -1,5 +1,5 @@
 import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../contrats/index.ts';
-import { CONDUITE, EFFORT, LECTURE, RELAIS } from '../parametres.ts';
+import { CONDUITE, EFFORT, INTERPRETATION, LECTURE, RELAIS } from '../parametres.ts';
 import { abriEstime, deriveCrue } from './abri.ts';
 import { croireGroupe } from './carte.ts';
 import { estimerLesAutres, relireLaCourse } from './lecture.ts';
@@ -84,6 +84,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
     })
     : memoire.course ?? [];
   const lecture = relire ? estimerLesAutres(course, percu.instant_s) : memoire.lecture ?? [];
+  // l'abri qu'il a eu ces dernières minutes (UF 6.3), lissé ; à sa première lecture, celui qu'il a
+  const abriVecu_ratio = memoire.abriVecu_ratio === undefined ? abri.abri_ratio
+    : memoire.abriVecu_ratio + (abri.abri_ratio - memoire.abriVecu_ratio) * (1 - Math.exp(-dtLecture_s / INTERPRETATION.abriVecu_s));
   return {
     sortie: {
       etage: 'croyances',
@@ -96,6 +99,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         fondMaxCru_j: EFFORT.fondMax_j * forme,
         forceMaxCru_j: EFFORT.forceMax_j * forme,
         abriEstime_ratio: abri.abri_ratio,
+        abriVecu_ratio,
         decalage_m: percu.position.d_m,
         chargeJambes_ratio,
         enTeteDepuis_s: enTeteDepuis_s === null ? 0 : percu.instant_s - enTeteDepuis_s,
@@ -128,6 +132,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
       course,
       prochaineLecture_s: relire ? percu.instant_s + LECTURE.cadence_s : memoire.prochaineLecture_s,
       lecture,
+      abriVecu_ratio,
     },
     resume: 'Je me crois en forme, je compare ma vitesse à ce que je veux tenir et je repère les virages devant moi.',
     raisons: [

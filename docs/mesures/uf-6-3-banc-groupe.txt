@@ -1,0 +1,65 @@
+# 0.6.2 (avant l'UF 6.3)
+Banc de groupe : 5 courses de 1500 s par colonne, plaine, formes tirées (±10 %)
+
+| Mesure | 4, sans vent | 4, vent d’est 20 km/h | 4, vent du nord 20 km/h (de côté) | 8, sans vent | 8, vent d’est 20 km/h | 8, vent du nord 20 km/h (de côté) | 20, sans vent | 20, vent d’est 20 km/h | 20, vent du nord 20 km/h (de côté) |
+|---|---|---|---|---|---|---|---|---|---|
+| Vitesse moyenne (km/h) | 39.6 | 28.5 | 37.8 | 39.6 | 28.5 | 37.6 | 39.7 | 28.5 | 37.5 |
+| Changements de tête par course | 0.0 | 0.0 | 1.2 | 0.0 | 0.0 | 1.4 | 0.2 | 0.4 | 14.8 |
+| Durée médiane d’un tour (10e-90e centile) | – s (–-–) | – s (–-–) | 138 s (5-620) | – s (–-–) | – s (–-–) | 405 s (14-405) | 531 s (531-531) | 1133 s (12-1133) | 17 s (4-123) |
+| Tours de moins de 10 s | – | – | 33 % | – | – | 13 % | 0 % | 0 % | 37 % |
+| Meneurs distincts par course | 1.0 | 1.0 | 1.6 | 1.0 | 1.0 | 2.2 | 1.2 | 1.2 | 6.2 |
+| Temps en tête : le plus / le moins présent | 100 % / 0 % | 100 % / 0 % | 89 % / 0 % | 100 % / 0 % | 100 % / 0 % | 86 % / 0 % | 93 % / 0 % | 100 % / 0 % | 69 % / 0 % |
+| Temps en tête selon la forme (corrélation de rang, −1 à 1) | 0.57 | 0.57 | 0.46 | 0.35 | 0.35 | 0.47 | 0.20 | 0.10 | 0.14 |
+| Creux de vitesse à la relève, tête / queue (km/h ; queue au 90e centile) | – / – (–) | – / – (–) | 4.1 / 4.2 (5.5) | – / – (–) | – / – (–) | 1.0 / 1.8 (1.8) | 0.0 / 0.0 (0.0) | 1.5 / 1.7 (1.7) | 0.0 / 0.6 (5.2) |
+| Travail : le plus / le moins chargé | 1.95 | 1.69 | 1.35 | 2.02 | 1.75 | 1.40 | 2.04 | 1.91 | 1.41 |
+| Pertes de roue par course | 0.0 | 0.0 | 2.2 | 0.4 | 2.0 | 7.0 | 0.8 | 5.0 | 32.6 |
+| Décrochages du groupe par course (dès 20 s) | 0.0 | 0.0 | 2.0 | 0.2 | 1.0 | 4.2 | 0.0 | 3.0 | 26.0 |
+| Part du temps en position décalée (roues qui se chevauchent, 0,25 à 1 m de côté) | 0 % | 3 % | 31 % | 5 % | 20 % | 37 % | 25 % | 41 % | 36 % |
+| Chevauchements par course (pas × paires) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) |
+| Frôlements par course | 0.8 | 7.4 | 59.0 | 50.0 | 183.2 | 203.0 | 654.0 | 1152.6 | 833.0 |
+| Efforts au-dessus du seuil : par coureur et par heure, durée médiane (90e centile) | 2.4, 47 s (64 s) | 13.9, 1 s (9 s) | 116.3, 2 s (9 s) | 18.6, 2 s (6 s) | 87.9, 1 s (5 s) | 171.1, 2 s (6 s) | 94.5, 1 s (3 s) | 215.5, 1 s (3 s) | 288.9, 1 s (6 s) |
+| Retenues de la physique par course | 0.0 | 0.0 | 0.4 | 0.2 | 7.8 | 37.6 | 28.0 | 55.4 | 247.6 |
+| Abri moyen hors tête | 47 % | 42 % | 27 % | 50 % | 41 % | 22 % | 53 % | 45 % | 18 % |
+| Temps à moins de 10 % d’abri (hors tête) | 0 % | 3 % | 28 % | 3 % | 10 % | 40 % | 4 % | 11 % | 52 % |
+| Longueur du groupe principal (m) | 8.5 | 8.3 | 6.4 | 16.6 | 14.8 | 10.6 | 33.0 | 26.8 | 26.4 |
+| Largeur du groupe principal (m, d’axe à axe) | 0.0 | 0.5 | 1.8 | 0.3 | 1.2 | 2.2 | 1.4 | 2.5 | 3.0 |
+| Coureurs par rang dans le groupe principal (une file : 1) | 1.00 | 1.04 | 1.44 | 1.09 | 1.33 | 1.65 | 1.50 | 1.86 | 1.86 |
+| Longueur du groupe principal par coureur (m ; une file serrée : ≈ 2,2) | 2.12 | 2.08 | 1.80 | 2.08 | 1.87 | 1.79 | 1.65 | 1.38 | 2.09 |
+| Décalage au coureur juste devant (m ; + : à sa gauche ; une file : 0) | 0.00 | -0.03 | -0.54 | -0.00 | -0.01 | -0.28 | 0.00 | -0.01 | -0.12 |
+| Coureurs côte à côte (hors tête) | 1 % | 7 % | 69 % | 11 % | 40 % | 77 % | 46 % | 71 % | 71 % |
+| Groupes à la fin / coureurs dans le principal | 1.0 / 4.0 | 1.0 / 4.0 | 1.8 / 3.2 | 1.0 / 8.0 | 1.0 / 8.0 | 3.2 / 4.8 | 1.2 / 19.8 | 1.4 / 18.8 | 6.2 / 9.2 |
+| Écart du premier au dernier à la fin (m) | 7 | 7 | 273 | 16 | 16 | 669 | 43 | 43 | 652 |
+| Coût d’un pas (ms) | 0.25 | 0.21 | 0.21 | 0.63 | 0.63 | 0.58 | 2.22 | 2.50 | 2.05 |
+
+# 0.6.3
+Banc de groupe : 5 courses de 1500 s par colonne, plaine, formes tirées (±10 %)
+
+| Mesure | 4, sans vent | 4, vent d’est 20 km/h | 4, vent du nord 20 km/h (de côté) | 8, sans vent | 8, vent d’est 20 km/h | 8, vent du nord 20 km/h (de côté) | 20, sans vent | 20, vent d’est 20 km/h | 20, vent du nord 20 km/h (de côté) |
+|---|---|---|---|---|---|---|---|---|---|
+| Vitesse moyenne (km/h) | 39.6 | 28.5 | 37.8 | 39.9 | 28.8 | 37.6 | 40.1 | 28.3 | 37.6 |
+| Changements de tête par course | 0.0 | 0.0 | 0.2 | 0.2 | 0.6 | 1.2 | 0.6 | 0.4 | 12.8 |
+| Durée médiane d’un tour (10e-90e centile) | – s (–-–) | – s (–-–) | 958 s (958-958) | 271 s (271-271) | 404 s (48-404) | 123 s (10-123) | 550 s (550-550) | 270 s (270-270) | 22 s (6-168) |
+| Tours de moins de 10 s | – | – | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 25 % |
+| Meneurs distincts par course | 1.0 | 1.0 | 1.2 | 1.2 | 1.4 | 2.0 | 1.6 | 1.4 | 6.2 |
+| Temps en tête : le plus / le moins présent | 100 % / 0 % | 100 % / 0 % | 93 % / 0 % | 96 % / 0 % | 94 % / 0 % | 88 % / 0 % | 79 % / 0 % | 96 % / 0 % | 63 % / 0 % |
+| Temps en tête selon la forme (corrélation de rang, −1 à 1) | 0.57 | 0.57 | 0.66 | 0.46 | 0.50 | 0.44 | 0.23 | 0.11 | 0.14 |
+| Creux de vitesse à la relève, tête / queue (km/h ; queue au 90e centile) | – / – (–) | – / – (–) | 2.5 / 2.6 (2.6) | 2.9 / 2.7 (2.7) | 0.0 / 2.3 (2.3) | 0.0 / 0.2 (0.2) | 1.7 / 2.1 (2.1) | 2.4 / 2.9 (2.9) | 1.5 / 2.8 (5.5) |
+| Travail : le plus / le moins chargé | 1.94 | 1.57 | 1.37 | 2.01 | 1.70 | 1.35 | 1.94 | 2.16 | 1.33 |
+| Pertes de roue par course | 0.0 | 0.0 | 2.8 | 1.0 | 2.4 | 7.6 | 2.2 | 0.6 | 35.0 |
+| Décrochages du groupe par course (dès 20 s) | 0.0 | 0.0 | 2.2 | 0.4 | 0.0 | 5.0 | 0.4 | 0.2 | 27.4 |
+| Part du temps en position décalée (roues qui se chevauchent, 0,25 à 1 m de côté) | 0 % | 17 % | 33 % | 6 % | 38 % | 37 % | 39 % | 57 % | 38 % |
+| Chevauchements par course (pas × paires) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) | 0.0 (0) |
+| Frôlements par course | 1.2 | 59.0 | 73.0 | 58.6 | 370.0 | 210.2 | 1201.6 | 1734.6 | 789.2 |
+| Efforts au-dessus du seuil : par coureur et par heure, durée médiane (90e centile) | 2.6, 47 s (64 s) | 58.0, 2 s (10 s) | 112.6, 2 s (9 s) | 27.1, 1 s (7 s) | 136.9, 1 s (6 s) | 177.3, 2 s (7 s) | 189.9, 1 s (4 s) | 191.1, 1 s (3 s) | 263.6, 2 s (6 s) |
+| Retenues de la physique par course | 0.0 | 1.6 | 0.2 | 0.4 | 21.8 | 14.4 | 43.0 | 89.0 | 185.0 |
+| Abri moyen hors tête | 47 % | 37 % | 26 % | 50 % | 37 % | 21 % | 52 % | 47 % | 19 % |
+| Temps à moins de 10 % d’abri (hors tête) | 0 % | 10 % | 29 % | 3 % | 17 % | 42 % | 6 % | 12 % | 51 % |
+| Longueur du groupe principal (m) | 8.5 | 7.4 | 6.1 | 16.4 | 11.7 | 10.8 | 26.6 | 19.0 | 22.3 |
+| Largeur du groupe principal (m, d’axe à axe) | 0.0 | 0.7 | 1.8 | 0.3 | 1.8 | 2.3 | 2.1 | 2.9 | 2.9 |
+| Coureurs par rang dans le groupe principal (une file : 1) | 1.00 | 1.21 | 1.52 | 1.11 | 1.69 | 1.73 | 1.94 | 2.55 | 1.94 |
+| Longueur du groupe principal par coureur (m ; une file serrée : ≈ 2,2) | 2.12 | 1.84 | 1.75 | 2.09 | 1.48 | 1.81 | 1.33 | 0.95 | 1.87 |
+| Décalage au coureur juste devant (m ; + : à sa gauche ; une file : 0) | 0.00 | -0.03 | -0.55 | 0.00 | -0.01 | -0.29 | -0.00 | -0.00 | -0.11 |
+| Coureurs côte à côte (hors tête) | 1 % | 39 % | 72 % | 12 % | 74 % | 74 % | 68 % | 89 % | 75 % |
+| Groupes à la fin / coureurs dans le principal | 1.0 / 4.0 | 1.0 / 4.0 | 2.0 / 3.0 | 1.4 / 7.6 | 1.0 / 8.0 | 3.2 / 4.8 | 1.0 / 20.0 | 1.0 / 20.0 | 8.0 / 6.4 |
+| Écart du premier au dernier à la fin (m) | 7 | 7 | 400 | 16 | 11 | 731 | 27 | 14 | 884 |
+| Coût d’un pas (ms) | 0.26 | 0.21 | 0.22 | 0.66 | 0.66 | 0.60 | 2.36 | 2.64 | 2.00 |

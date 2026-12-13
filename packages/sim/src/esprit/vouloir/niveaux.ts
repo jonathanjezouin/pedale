@@ -1,7 +1,7 @@
 import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
 import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, LIGNE, PLACE, ROUE, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
-import { besoinDeForce, irregularite, puissanceMaxDevant, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
+import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
 import { deciderBalancier } from './balancier.ts';
@@ -171,6 +171,11 @@ export function evaluerManoeuvre(
   const allureSeul_m_s = plan
     ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
     : null;
+  // l'allure de son plan (UF 6.3) : s'il compte sur l'abri du groupe (une décision de son intention), plus vite que seul, à la même puissance
+  const abriPlan_ratio = intention.visees.find((v) => v.grandeur === 'abriCompte_ratio')?.valeur ?? 0;
+  const allurePlan_m_s = plan && abriPlan_ratio > 0
+    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent, abriPlan_ratio), conduite.frein.vitessePermise_m_s)
+    : allureSeul_m_s;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
   // ce qu'il sait de lui pour choisir (UF 5.3) : la puissance de son plan, ce que son cadre lui permet sur un effort court, le besoin de force de son plan (UF 5.10)
   const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) : 0;
@@ -193,7 +198,7 @@ export function evaluerManoeuvre(
   const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
     && lance && groupe.devant_n >= 2;
-  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureSeul_m_s as number, bornerD }, ecartVise_m) : null;
+  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allurePlan_m_s as number, bornerD }, ecartVise_m) : null;
 
   if (decisionB) {
     const visees: Visee[] = [
@@ -270,8 +275,13 @@ export function evaluerManoeuvre(
     abri_ratio: c.soi.abriEstime_ratio,
     puissanceMax_w: enRoue && autre === enRoue && decision ? decision.puissanceMax_w : puissanceMax_w,
   };
+  // en tête de son groupe (UF 6.3), s'il compte sur l'abri : il en tient l'allure de son plan, plus vite que seul, jusqu'à ce que son cadre lui permet
+  const meneAbrite = !freine && plan !== null && abriPlan_ratio > 0 && !choix.roue && !passage && groupe !== null && groupe.devant_n === 0 && groupe.derriere_n > 0;
+  const allureTenue_w = meneAbrite
+    ? borner(Math.max(demandee_w, puissanceNecessaire(allurePlan_m_s as number, c.routeDevant[0]?.pente_ratio ?? 0, ...vent, c.soi.abriEstime_ratio)), 'puissanceVisee_w', intention.cadre)
+    : visee_w;
   const visees: Visee[] = [
-    { grandeur: 'puissanceVisee_w', valeur: visee_w },
+    { grandeur: 'puissanceVisee_w', valeur: allureTenue_w },
     { grandeur: 'positionLateraleVisee_m', valeur: eviterLesVoisins(c, borner(positionVisee_m, 'positionLateraleVisee_m', intention.cadre)) },
     { grandeur: 'decelerationVisee_m_s2', valeur: conduite.frein.decelerationVisee_m_s2 },
     ...(roue ? [{ grandeur: 'ecartRoueProche_m' as const, valeur: roue.ecartVise_m }] : []),
@@ -280,7 +290,13 @@ export function evaluerManoeuvre(
     niveau: 'manoeuvre',
     evalueeA_s: c.instant_s,
     but: freine ? 'freiner_avant_le_virage' : choix.roue ? (choix.roue.id === tenue ? 'tenir_la_roue' : 'prendre_la_roue') : passage ? (attend ? 'attendre_pour_passer' : 'depasser') : plan ? 'tenir_mon_plan' : 'laisser_rouler',
-    raisons: raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse),
+    raisons: [
+      ...raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, demandee_w > visee_w, choix, raisonPasse),
+      ...(allureTenue_w > visee_w + 0.5 ? [{
+        code: 'mener_abrite',
+        explication: `Je mène : je compte sur ${Math.round(100 * abriPlan_ratio)} % d'abri dans le groupe, je tiens l'allure de mon plan (${Math.round((allurePlan_m_s as number) * 3.6)} km/h) à ${allureTenue_w.toFixed(0)} W, plus que les ${visee_w.toFixed(0)} W qu'il me faudrait seul.`,
+      }] : []),
+    ],
     visees,
     cadre: [],
     echeance_s: c.instant_s, // réévaluée à chaque pas

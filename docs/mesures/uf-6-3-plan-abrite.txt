@@ -1,0 +1,15 @@
+# 0.6.2 (avant l'UF 6.3)
+plaine, 60 km, sans vent, formes identiques, 3 graine(s)
+  taille | premier arrivé | dernier | vitesse du premier | fond restant | force restante | abri moyen | en tête (le plus)
+       1 | 5526 s | 5526 s | 39,09 km/h | 58 % | 3 % | 0 % | 100 %
+       4 | 5500 s (−26 s) | 5501 s | 39,27 km/h | 80 % | 62 % | 34 % | 85 %
+       8 | 5498 s (−28 s) | 5503 s | 39,29 km/h | 84 % | 63 % | 42 % | 79 %
+      20 | 5489 s (−37 s) | 5491 s | 39,35 km/h | 85 % | 67 % | 49 % | 65 %
+
+# 0.6.3
+plaine, 60 km, sans vent, formes identiques, 3 graine(s)
+  taille | premier arrivé | dernier | vitesse du premier | fond restant | force restante | abri moyen | en tête (le plus)
+       1 | 5526 s | 5526 s | 39,09 km/h | 58 % | 3 % | 0 % | 100 %
+       4 | 5499 s (−27 s) | 5510 s | 39,28 km/h | 79 % | 45 % | 33 % | 90 %
+       8 | 5418 s (−108 s) | 5523 s | 39,87 km/h | 77 % | 22 % | 31 % | 35 %
+      20 | 5422 s (−104 s) | 5498 s | 39,84 km/h | 82 % | 40 % | 44 % | 33 %

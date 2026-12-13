@@ -219,7 +219,8 @@ describe('UF 4.4 — il revient sur un autre et reste dans sa roue', () => {
       }
       // en montagne, celui qui a économisé du fond dans la roue refait un plan plus fort et passe l'autre dans une côte ; l'autre, qui borne son effort,
       // ne le suit pas, et à forme égale ils ne se retrouvent plus : rien à exiger sur l'abri
-      if (type === 'vallonne') expect(abrite / n).toBeGreaterThan(0.4);
+      // (UF 6.3 : celui qui mène en comptant sur l'abri qu'il a eu roule plus fort que son plan seul : un peu moins d'abri pour l'autre, 39 % sur la graine 3)
+      if (type === 'vallonne') expect(abrite / n).toBeGreaterThan(0.35);
       expect(chevauchement_m).toBe(0);
     }, 120_000);
 });

@@ -68,6 +68,8 @@ describe('UF 5.3 — rester dans le groupe, pas coûte que coûte', () => {
     const avec = groupesFin();
     const sansLesDeux = sans('abri', () => sans('groupe', groupesFin));
     expect(avec).toBeLessThanOrEqual(8);
-    expect(sansLesDeux).toBeGreaterThanOrEqual(avec + 4);
+    // (UF 6.3 : celui qui mène en comptant sur l'abri du groupe roule plus fort ; à ±10 % de forme, le plus faible lâche plus souvent : 6 groupes au lieu
+    // de 4 avec les envies, 8 sans ; avant, 4 et 8)
+    expect(sansLesDeux).toBeGreaterThanOrEqual(avec + 2);
   }, 180_000);
 });

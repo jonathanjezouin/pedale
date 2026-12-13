@@ -12,7 +12,9 @@ export type GrandeurCadree =
   | 'ecartRoueProche_m'
   /** La puissance la plus haute qu'il s'accorde sur un effort court, pour ne pas perdre un groupe (UF 5.3). */
   | 'puissanceEffortCourt_w'
-  | 'abriMinimal_ratio';
+  | 'abriMinimal_ratio'
+  /** L'abri sur lequel il compte en restant dans le groupe (UF 6.3) : une décision de l'Intention ; à la puissance de son plan, l'allure qu'il vise en tient compte. */
+  | 'abriCompte_ratio';
 
 /** Une borne simple : min et/ou max (null = pas de borne de ce côté). */
 export interface Borne {
