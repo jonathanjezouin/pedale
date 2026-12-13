@@ -16,6 +16,17 @@ export const VOULOIR = {
   plancherCadreIntention_ratio: 1, // le cadre de l’intention lui laisse toujours au moins son seuil (de quoi relancer sur une bosse que son plan, moyenné, ne voit pas)
 } as const;
 
+/**
+ * L'Intention passe par la brique « décider » (UF 6.1). Ses envies et leurs poids, à comportement égal à celui de la 0.6.0 : « suivre mon plan » (la part de
+ * son plan que le choix lui laisse donner) et « rester dans le groupe » (le choix lui laisse-t-il de quoi ne pas perdre ceux qu'il voit). Les notes sont
+ * encore tout ou rien pour « rester dans le groupe » ; elles deviendront continues quand l'Intention comparera ce que le groupe lui rapporte à ce qu'il
+ * ferait seul (UF 6.3, 6.6). Pas de tenue : ses choix suivent sa situation à chaque réévaluation (toutes les 10 s, ou sur déclencheur), comme avant.
+ */
+export const INTENTION = {
+  poids: { plan: 1, groupe: 1 },
+  stabilite: { tenueMini_s: 0, gainChangement: 0 },
+} as const;
+
 /** Ce que le coureur pense de la route devant (UF 3.7) : à partir de quelle courbure il y voit un virage. */
 export const INTERPRETATION = {
   courbureVirage_par_m: 1 / 400, // un rayon de 400 m ou moins est un virage
@@ -212,9 +223,6 @@ export const BALANCIER = {
   contact: { ecart_m: 3, rapprochement_m_s: 0.5 }, // il revient sur une roue à plus de 3 m, plus vite qu'elle de 0,5 m/s : il la prend d'abord (UF 4.4)
   evaluation_s: 20, // il juge ce que lui coûte un choix sur 20 s : le temps de s'y rendre, puis d'y rester
   reference_n: 3, // l'allure du groupe autour de lui : la vitesse moyenne des 3 coureurs de son groupe les plus proches devant lui
-  // en tête, il vise l'allure de son plan, sans à-coup : il ne ralentit pas plus vite que de 0,1 m/s par seconde (la file derrière lui ne freine pas)...
-  teteDeceleration_m_s2: 0.1,
-  teteAcceleration_m_s2: 0.05, // ... ni n'accélère plus vite que de 0,05 m/s par seconde (le groupe derrière lui relance sans passer son seuil)
   accelerationAllure_m_s2: 0.08, // dans le groupe, il prend l'écart de vitesse qu'il a choisi sans à-coup : 0,08 m/s par seconde au plus...
   reponseAllure_s: 2, // ... et l'approche en 2 s (sans accompagner ce qu'il voit faire aux autres : côte à côte, chacun suivrait l'autre)
   /**

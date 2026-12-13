@@ -66,67 +66,6 @@ export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Rais
 }
 
 /**
- * Niveau 2 : intention (minutes). Reçoit le cadre de l'objectif, donne celui de la manœuvre. Normalement : suivre son plan.
- * Si la manœuvre remonte que sa force est vide alors que son plan veut sortir du seuil, il s'en tient à son seuil jusqu'à sa prochaine réévaluation.
- */
-export function evaluerIntention(
-  c: Croyances, cadreRecu: Cadre, cause: string, remontee: Raison | null, plan: PlanEffort | null = null,
-): Volonte {
-  const raisons: Raison[] = [raisonDeCause(cause)];
-  const seuil_w = c.soi.seuilCru_w;
-  const ici_m = c.resteAParcourir.position_m;
-  const cible_m_s = plan ? vitessePlanifiee(plan, ici_m) : c.soi.vitesse_m_s;
-  let but: string;
-  let plafond_w: number;
-  let enGroupe = false;
-  let effortCourt_w = 0;
-  if (remontee?.code === 'force_vide') {
-    but = 'tenir_mon_seuil';
-    plafond_w = seuil_w;
-    raisons.push({ code: 'impossibilite_remontee', explication: `La manœuvre ne tient plus (${remontee.explication}) : je m’en tiens à mon seuil (${seuil_w.toFixed(0)} W) le temps de récupérer.` });
-  } else if (plan) {
-    but = 'suivre_mon_plan';
-    plafond_w = Math.max(seuil_w * VOULOIR.plancherCadreIntention_ratio, puissanceMaxDevant(plan, ici_m, EFFORT.horizonCadre_m) * EFFORT.margePlan_ratio);
-    // un coureur en vue devant lui (qu'il pourrait chasser, UF 5.6), ou à portée de roue derrière
-    enGroupe = c.autres.some((a) => a.ecartDevant_m > 0 || Math.abs(a.ecartDevant_m) - ABRI.longueurVelo_m <= ROUE.porteePrise_m);
-    effortCourt_w = Math.max(plafond_w, seuil_w * Math.max(...ENVIES.efforts_ratio));
-    raisons.push({
-      code: 'suivre_le_plan',
-      explication: `Je suis mon plan : ici je compte donner ${puissancePlanifiee(plan, ici_m).toFixed(0)} W et rouler vers ${(cible_m_s * 3.6).toFixed(0)} km/h.`,
-    });
-    if (enGroupe) raisons.push({ code: 'marge_en_groupe', explication: `Je roule avec d'autres : sur un effort court, je me laisse jusqu'à ${effortCourt_w.toFixed(0)} W pour ne pas perdre le groupe.` });
-  } else {
-    but = 'laisser_rouler';
-    plafond_w = seuil_w * VOULOIR.plancherCadreIntention_ratio;
-    raisons.push({ code: 'sans_plan', explication: 'Je n’ai pas de plan d’effort (il ne me reste rien à parcourir) : je laisse rouler.' });
-  }
-  // Il ne sort jamais de la chaussée utile : la plus étroite de celles qu'il voit devant, moins sa marge au bord.
-  const utile_m = c.routeDevant.length > 0
-    ? Math.max(0, Math.min(...c.routeDevant.map((p) => Math.min(p.demiLargeurGauche_m, p.demiLargeurDroite_m))) - CONDUITE.margeBordVoulue_m)
-    : null;
-  const propre: Cadre = [
-    { grandeur: 'puissanceVisee_w', min: 0, max: plafond_w },
-    // en groupe (UF 5.3), il se laisse de quoi pousser un peu, peu de temps, pour ne pas le perdre : sa Manœuvre en décide, contre son envie de suivre son plan
-    ...(enGroupe ? [{ grandeur: 'puissanceEffortCourt_w' as const, min: 0, max: effortCourt_w }] : []),
-    ...(utile_m === null ? [] : [{ grandeur: 'positionLateraleVisee_m' as const, min: -utile_m, max: utile_m }]),
-  ];
-  const vide = c.soi.fondEstime_ratio <= VOULOIR.seuilReserveVide_ratio;
-  return {
-    niveau: 'intention',
-    evalueeA_s: c.instant_s,
-    but,
-    raisons,
-    visees: [{ grandeur: 'vitesseVisee_m_s', valeur: cible_m_s }],
-    cadre: intersecter(cadreRecu, propre),
-    echeance_s: c.instant_s + VOULOIR.cadenceIntention_s,
-    declencheurs: ['reserve_basse'],
-    impossibilite: vide
-      ? { code: 'reserve_vide', explication: 'Ma réserve est vide : je ne peux plus tenir de vitesse.' }
-      : null,
-  };
-}
-
-/**
  * La puissance qu'il demande en suivant son plan : celle du plan un peu devant lui (le temps que la jambe réponde), avec l'irrégularité de son effort,
  * plus une relance s'il roule bien moins vite que son plan ne le prévoit ici et sous la vitesse où il ne veut pas rester planté.
  */
@@ -254,7 +193,7 @@ export function evaluerManoeuvre(
   const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
     && lance && groupe.devant_n >= 2;
-  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureSeul_m_s as number, ligne_m: conduite.positionVisee_m, bornerD }, ecartVise_m) : null;
+  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureSeul_m_s as number, bornerD }, ecartVise_m) : null;
 
   if (decisionB) {
     const visees: Visee[] = [
@@ -266,12 +205,11 @@ export function evaluerManoeuvre(
     const raisons: Raison[] = [raisonDeCause(cause)];
     if (freine && conduite.frein.contrainte) raisons.push(raisonsDeLaManoeuvre(cause, conduite, plan, visee_w, false, { roue: null, raison: null }, null)[1] as Raison);
     raisons.push(decisionB.raison);
-    if (decisionB.relais) raisons.push({ code: 'ceder_le_relais', explication: `Je mène et je recule : je fais signe${decisionB.relais.id ? ` à ${decisionB.relais.id}` : ''} de passer et je me décale.` });
     raisons.push(!decisionB.roue || decisionB.roue.allure ? conduite.raisonLigne : { code: 'ligne_roue', explication: `Je me mets dans l'axe de la roue de ${decisionB.roue.id}.` });
     const volonte: Volonte = {
       niveau: 'manoeuvre',
       evalueeA_s: c.instant_s,
-      but: freine ? 'freiner_avant_le_virage' : decisionB.relais ? 'ceder_le_relais' : `balancier_${decisionB.balancier.pression}`,
+      but: freine ? 'freiner_avant_le_virage' : `balancier_${decisionB.balancier.pression}`,
       raisons,
       visees,
       cadre: [],
@@ -279,7 +217,7 @@ export function evaluerManoeuvre(
       declencheurs: [],
       impossibilite: impossibiliteDeLaManoeuvre(c, intention, demandee_w, freine, plan),
     };
-    return { volonte, roue: decisionB.roue, relais: decisionB.relais, balancier: decisionB.balancier, chasse: null, arbitrage: decisionB.arbitrage };
+    return { volonte, roue: decisionB.roue, relais: null, balancier: decisionB.balancier, chasse: null, arbitrage: decisionB.arbitrage };
   }
 
   // la roue qu'il prendrait décroche de ceux qu'elle suit (UF 5.5) : c'est eux qu'il vise, et il la passe

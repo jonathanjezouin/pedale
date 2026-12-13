@@ -2,7 +2,7 @@
 // à l'allure de ceux qu'il a devant lui) et un décalage (rester dans son couloir, glisser d'un pas de côté) ; la carte de chaleur (UF 5.9) lui dit où cela
 // le mènerait. La brique « décider » arbitre cinq envies, toutes permanentes : m'abriter, rester dans le groupe, ménager ma force, tenir mon allure, garder
 // de la marge. La place est ce qui en résulte. Tout vient de ce qu'il CROIT (`croyances.groupe`, `croyances.autres`, son idée de l'effort).
-import type { Arbitrage, Balancier, CroyanceAutre, Croyances, PointCarte, Pression, Raison, RelaisCede, RoueTenue } from '../../contrats/index.ts';
+import type { Arbitrage, Balancier, CroyanceAutre, Croyances, PointCarte, Pression, Raison, RoueTenue } from '../../contrats/index.ts';
 import { ABRI, BALANCIER, CARTE, EFFORT, ENVIES, PLACE, RELAIS, ROUE } from '../parametres.ts';
 import { air_w, decrochage, ecartAuGroupe, noteForce, rampe, trace, type Situation } from './chasse.ts';
 import { decider, type ChoixNote, type Envie } from './decider.ts';
@@ -44,8 +44,6 @@ export interface Contexte {
   readonly s: Situation;
   /** L'allure qu'il aurait seul ici, à la puissance de son plan. */
   readonly allureSeul_m_s: number;
-  /** Où il se mettrait sur la chaussée, s'il menait (sa ligne). */
-  readonly ligne_m: number;
   /** Ramène un décalage sur la chaussée qu'il s'autorise. */
   readonly bornerD: (d_m: number) => number;
 }
@@ -98,9 +96,8 @@ function sonGroupe(c: Croyances): { membres: CroyanceAutre[]; devant: CroyanceAu
   return { membres, devant: membres.filter((a) => a.ecartDevant_m > 0).sort((a, b) => a.ecartDevant_m - b.ecartDevant_m) };
 }
 
-/** L'allure du groupe autour de lui : la vitesse moyenne des plus proches devant lui (pas ceux qui font signe de passer : ils reculent) ; null : il mène. */
+/** L'allure du groupe autour de lui : la vitesse moyenne des plus proches devant lui (pas ceux qui font signe de passer : ils reculent) ; null : personne. */
 export function allureDevant(devant: readonly CroyanceAutre[]): { vitesse_m_s: number; ref: CroyanceAutre } | null {
-  // (devant lui, seulement des coureurs qui font signe de passer : c'est lui qui mène désormais)
   const proches = devant.filter((a) => !a.signeDePasser).slice(0, BALANCIER.reference_n);
   const ref = proches[0];
   if (!ref) return null;
@@ -115,13 +112,12 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
   const soi_m = c.soi.decalage_m, v = c.soi.vitesse_m_s;
   const { membres, devant } = sonGroupe(c);
   const allure = allureDevant(devant);
-  // (sans personne devant lui qui donne l'allure, il roule à celle de son plan ; il ne mène que s'il n'a personne du tout devant lui)
-  const tete = allure === null;
-  const mene = devant.length === 0;
+  // (le balancier n'est appelé que derrière au moins deux coureurs de son groupe : en tête, il roule son plan hors du balancier, UF 5.11 ; sans personne
+  // devant lui qui donne l'allure, il prend celle de son plan)
   const vRef = allure?.vitesse_m_s ?? x.allureSeul_m_s;
-  // les décalages qu'il envisage : son couloir (dans l'axe de la roue qu'il a devant lui ; en tête, sa ligne), un pas de côté, et celui où il allait
+  // les décalages qu'il envisage : son couloir (dans l'axe de la roue qu'il a devant lui), un pas de côté, et celui où il allait
   const roue0 = roueDuCouloir(c.autres, 0);
-  const couloir_m = tete ? x.ligne_m : roue0 ? soi_m + roue0.ecartLateral_m : soi_m;
+  const couloir_m = roue0 ? soi_m + roue0.ecartLateral_m : soi_m;
   // sous un vent de côté (UF 5.12), le sillage du coureur le plus proche devant lui n'est plus dans l'axe de sa roue : il l'envisage aussi
   const derive = c.soi.deriveSillage_ratio;
   const proche = Math.abs(derive) > CARTE.sousLeVent.derive_ratio
@@ -143,7 +139,7 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
   const trou_m = devant.reduce((t, a) => Math.min(t, a.ecartDevant_m - L), Infinity);
   // (la tête du groupe : remonter ne le fait pas passer devant, ce serait attaquer)
   const teteDuGroupe_m = devant.reduce((t, a) => Math.max(t, a.ecartDevant_m), -Infinity);
-  const auVent = mene || (c.soi.abriEstime_ratio < BALANCIER.auVent_ratio && trou_m < ROUE.ecartVise_m);
+  const auVent = c.soi.abriEstime_ratio < BALANCIER.auVent_ratio && trou_m < ROUE.ecartVise_m;
   const sorties: PrevisionBalancier[] = [];
   for (const decalage_m of decalages) {
     const gauche_m = decalage_m - soi_m;
@@ -159,23 +155,20 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
       // il ne passe pas à travers la roue de son couloir
       if (roue && pression !== 'reculer' && pression !== 'tenir' && devant_m > ecartRoues_m(roue) - ROUE.ecartVise_m) continue;
       if (pression === 'fort' && devant.length > 0 && devant_m > teteDuGroupe_m) continue;
-      // (en tête, ou au vent, reculer dans son couloir, si : celui qui est dans sa roue la tient, et les autres le passent)
+      // (au vent, reculer dans son couloir, si : celui qui est dans sa roue la tient, et les autres le passent)
       const verifie = !(auVent && pression === 'reculer' && !lateral);
       if (verifie && devant_m !== 0 && !libre(c.autres, devant_m, gauche_m)) continue;
       if (verifie && Math.abs(devant_m) > 2 && !libre(c.autres, Math.sign(devant_m) * 2, gauche_m)) continue;
       const carte = lireCarte(g.carte, devant_m, gauche_m);
       if (!carte) continue;
-      // reculer, en tête ou au vent, avec des coureurs de son groupe derrière lui : il ne s'arrêtera qu'à l'abri, au moins celui d'une roue (UF 4.5), même
-      // s'il ne le voit pas encore sur sa carte (en tête, c'est céder le relais ; au vent sur le côté du groupe, c'est y rentrer)
+      // reculer, au vent, avec des coureurs de son groupe derrière lui : il ne s'arrêtera qu'à l'abri, au moins celui d'une roue (UF 4.5), même
+      // s'il ne le voit pas encore sur sa carte (au vent sur le côté du groupe, c'est y rentrer)
       const lu = g.derriere_n > 0 && pression === 'reculer' && auVent ? { ...carte, abri_ratio: Math.max(carte.abri_ratio, ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m)) } : carte;
-      // la vitesse qu'il viserait, et celle qu'il tiendrait ensuite (en tête : celle de son plan ; s'il en part, celle du groupe)
-      // (en tête, reculer, c'est lever le pied : il n'accélère pas)
-      const vise_m_s = roue && pression === 'tenir' ? roue.vitesse_m_s + Math.min(ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * fermeture_m)
-        : tete ? (dv < 0 ? Math.min(v, x.allureSeul_m_s + dv) : x.allureSeul_m_s + dv) : vRef + dv;
+      // la vitesse qu'il viserait, et celle qu'il tiendrait ensuite (celle du groupe)
+      const vise_m_s = roue && pression === 'tenir' ? roue.vitesse_m_s + Math.min(ROUE.vitesseApprocheMax_m_s, ROUE.gainEcart_par_s * fermeture_m) : vRef + dv;
       // ce qu'il lui faut prendre de vitesse, d'où il en est
       const approche_m_s = vise_m_s - v;
-      const tenue_m_s = tete ? (pression === 'reculer' ? vise_m_s : x.allureSeul_m_s + Math.max(0, dv)) : roue && pression === 'tenir' ? roue.vitesse_m_s : vRef;
-      // (en tête, revenir à l'allure de son plan, c'est son plan : seul ce qu'il prend au-delà lui coûte)
+      const tenue_m_s = roue && pression === 'tenir' ? roue.vitesse_m_s : vRef;
       const elan_m_s = approche_m_s;
       // ce que cela lui coûte : s'y rendre (l'air en route, et de quoi prendre de la vitesse), puis y rester
       // (il prend l'écart de vitesse sans à-coup, `accelerationAllure_m_s2` : l'énergie qu'il y met s'étale sur ce temps-là, au moins l'horizon)
@@ -193,7 +186,7 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
       const fin_m = devant_m - manque_m_s * E;
       // l'écart au groupe : nul tant qu'un coureur de son groupe serait derrière lui ; sinon, derrière le dernier ; derrière une roue qui décroche (UF 5.5),
       // le groupe devant elle
-      let ecartGroupe_m = mene || queue_m < fin_m ? 0 : Math.max(0, queue_m - fin_m - L);
+      let ecartGroupe_m = queue_m < fin_m ? 0 : Math.max(0, queue_m - fin_m - L);
       const dec = roue && pression === 'tenir' ? decrochage(c.autres, roue) : null;
       if (dec) ecartGroupe_m = Math.max(ecartGroupe_m, ecartAuGroupe(dec, ROUE.ecartVise_m, E));
       sorties.push({
@@ -202,10 +195,6 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
       });
     }
   }
-  // (en tête, céder le relais, c'est s'écarter : il ne recule tout droit, devant celui qui est dans sa roue, que s'il n'a pas la place de le faire sur le côté)
-  if (mene && sorties.some((p) => p.choix.pression === 'reculer' && Math.abs(p.gauche_m) > BALANCIER.memeDecalage_m)) {
-    return sorties.filter((p) => p.choix.pression !== 'reculer' || Math.abs(p.gauche_m) > BALANCIER.memeDecalage_m);
-  }
   return sorties;
 }
 
@@ -213,13 +202,10 @@ export function prevoirBalancier(c: Croyances, precedent: Balancier | null, x: C
 export function enviesBalancier(c: Croyances, x: Contexte): Envie<PrevisionBalancier>[] {
   const { s } = x;
   const B = BALANCIER, P = B.poids;
-  // (en tête, ses jambes fraîches le gardent devant : l'abri compte moins tant qu'il n'a pas fait son tour)
-  const mene = (c.groupe?.devant_n ?? 0) === 0;
-  const jambes = mene ? 0 : 1;
   const acoups = c.groupe?.acoups_m_s2 ?? 0;
   return [
-    // m'abriter : ce que l'endroit où il serait lui épargne contre l'air, en watts, rapporté à son seuil (UF 5.7) ; moins, les jambes fraîches
-    { nom: "m'abriter", poids: P.abri, noter: (p) => (p.abri_ratio * air_w(p.vitesseTenue_m_s, s)) / (ENVIES.abriPlein_ratio * s.seuil_w) * jambes },
+    // m'abriter : ce que l'endroit où il serait lui épargne contre l'air, en watts, rapporté à son seuil (UF 5.7)
+    { nom: "m'abriter", poids: P.abri, noter: (p) => (p.abri_ratio * air_w(p.vitesseTenue_m_s, s)) / (ENVIES.abriPlein_ratio * s.seuil_w) },
     // rester dans le groupe : le contact d'ici la fin de l'évaluation
     { nom: 'rester dans le groupe', poids: P.groupe, noter: (p) => rampe(p.ecartGroupe_m, ENVIES.contactPlein_m, ENVIES.contactNul_m) },
     // ménager ma force (UF 5.10) : ce que le choix en laisserait, à son prix
@@ -247,11 +233,10 @@ export function lisible(p: PrevisionBalancier): string {
 }
 
 /** Ce qu'il dit de son balancier : le choix, et les notes de ses envies. */
-function raisonDe(r: ChoixNote<PrevisionBalancier>, tete: boolean): Raison {
+function raisonDe(r: ChoixNote<PrevisionBalancier>): Raison {
   const notes = r.notes.map((n) => `${n.nom} ${virgule(n.note)}`).join(', ');
   const groupe = r.notes.find((n) => n.nom === 'rester dans le groupe')?.note ?? 1;
   if (groupe < 0.5) return { code: 'laisser_filer', explication: `Je laisse filer : ${lisible(r.choix)} (${notes}).` };
-  if (tete && r.choix.choix.pression !== 'reculer') return { code: 'mener', explication: `Je mène à mon allure : ${notes}.` };
   return { code: `balancier_${r.choix.choix.pression}`, explication: `${lisible(r.choix).replace(/^./, (x) => x.toUpperCase())} : ${notes}.` };
 }
 
@@ -263,13 +248,12 @@ function passeCeluiQuiDecroche(c: Croyances, r: PrevisionBalancier): Raison | nu
   return { code: 'viser_le_groupe', explication: `${ici.id} décroche : ${lisible(r)}, pour rester avec le groupe.` };
 }
 
-/** Ce que rend le balancier : son choix (dont il se souvient), ce qu'il veut qu'Agir tienne, où il va sur la chaussée, et le relais qu'il cède. */
+/** Ce que rend le balancier : son choix (dont il se souvient), ce qu'il veut qu'Agir tienne, et où il va sur la chaussée. */
 export interface DecisionBalancier {
   readonly balancier: Balancier;
   readonly prevision: PrevisionBalancier;
   readonly roue: RoueTenue | null;
   readonly positionVisee_m: number;
-  readonly relais: RelaisCede | null;
   readonly arbitrage: Arbitrage;
   readonly raison: Raison;
 }
@@ -277,7 +261,7 @@ export interface DecisionBalancier {
 /**
  * Le balancier décide (UF 5.11) : chaque choix est noté par ses envies ; « décider » retient le meilleur, et garde le sien tant qu'un autre ne vaut pas nettement
  * mieux. Puis il le traduit pour Agir : derrière une roue qu'il tient, la tenue de roue (UF 4.4) ; sinon, une allure à viser (celle de ceux qu'il a devant lui,
- * plus la pression ; en tête, celle de son plan, sans à-coup). Il ne rentre jamais dans le coureur juste devant lui dans son couloir. Null : pas de groupe.
+ * plus la pression). Il ne rentre jamais dans le coureur juste devant lui dans son couloir. Null : pas de groupe.
  */
 export function deciderBalancier(c: Croyances, precedent: Balancier | null, x: Contexte, ecartVise_m: number): DecisionBalancier | null {
   const previsions = prevoirBalancier(c, precedent, x);
@@ -297,8 +281,6 @@ export function deciderBalancier(c: Croyances, precedent: Balancier | null, x: C
   const r = d.retenu.choix;
   const { devant } = sonGroupe(c);
   const allure = allureDevant(devant);
-  const tete = allure === null;
-  const mene = devant.length === 0;
   const v = c.soi.vitesse_m_s, soi_m = c.soi.decalage_m;
   const dv = BALANCIER.pressions_m_s[r.choix.pression];
   // il quitte son couloir et quelqu'un est dans sa roue : il ne ralentit pas avant de l'avoir laissé de côté (la file ne freine pas derrière lui) ; s'il
@@ -312,14 +294,8 @@ export function deciderBalancier(c: Croyances, precedent: Balancier | null, x: C
   const vraieRoue = (a: CroyanceAutre): RoueTenue => base(a.id, a.vitesse_m_s, ecartRoues_m(a), a.ecartLateral_m, ecartVise_m);
   let roue: RoueTenue | null;
   if (r.choix.pression === 'tenir' && r.roue) roue = vraieRoue(r.roue);
-  else if (tete && r.choix.pression === 'tenir') roue = null;
-  else if (tete) {
-    // (reculer, en tête : rouler un peu moins vite que son plan ; ceux qui le suivent ne le prennent plus pour l'allure du groupe, ils le passent)
-    // (en tête, reculer, c'est lever le pied : jamais accélérer)
-    const cible_m_s = retenu ? v : dv < 0 ? Math.min(v, x.allureSeul_m_s + dv) : x.allureSeul_m_s + dv;
-    const vise_m_s = v + Math.min(BALANCIER.teteAcceleration_m_s2, Math.max(-BALANCIER.teteDeceleration_m_s2, cible_m_s - v)) * ROUE.tempsReponse_s;
-    roue = { ...base('allure', retenu ? Math.max(v, vise_m_s) : vise_m_s, 0, 0, 0), allure: 'tete' };
-  } else {
+  else if (!allure) roue = null; // (personne devant lui ne donne l'allure : il roule son plan)
+  else {
     const vise_m_s = allure.vitesse_m_s + (retenu ? 0 : dv);
     roue = { ...base(allure.ref.id, vise_m_s, 0, 0, 0), allure: 'groupe' };
   }
@@ -331,18 +307,15 @@ export function deciderBalancier(c: Croyances, precedent: Balancier | null, x: C
     const bouchon = bouchons.sort((a, b) => a.ecartDevant_m - b.ecartDevant_m)[0];
     if (bouchon) roue = vraieRoue(bouchon);
   }
-  // en tête, sur sa ligne ; dans une roue qu'il tient, dans son axe ; sinon, là où il a choisi d'aller
+  // dans une roue qu'il tient, dans son axe ; sinon, là où il a choisi d'aller
   const positionVisee_m = r.choix.pression === 'tenir' && r.roue && Math.abs(r.gauche_m) <= BALANCIER.memeDecalage_m ? soi_m + r.roue.ecartLateral_m : r.choix.decalage_m;
-  const suiveurId = c.autres.find((a) => a.ecartDevant_m < 0 && -a.ecartDevant_m - L <= RELAIS.porteeRoueSuivie_m && Math.abs(a.ecartLateral_m) < PLACE.emprise_m)?.id ?? null;
-  const relais: RelaisCede | null = mene && r.choix.pression === 'reculer' ? { id: suiveurId, decalage_m: r.choix.decalage_m } : null;
   const garde = d.garde && precedent !== null;
   return {
     balancier: { pression: r.choix.pression, decalage_m: r.choix.decalage_m, roue: roueTenue(d.retenu.choix), depuis_s: garde ? (precedent as Balancier).depuis_s : c.instant_s },
     prevision: r,
     roue,
     positionVisee_m,
-    relais,
     arbitrage: { niveau: 'manoeuvre', retenu: trace(d.retenu, lisible), autre: d.autre ? trace(d.autre, lisible) : null, garde: d.garde },
-    raison: passeCeluiQuiDecroche(c, r) ?? raisonDe(d.retenu, mene),
+    raison: passeCeluiQuiDecroche(c, r) ?? raisonDe(d.retenu),
   };
 }

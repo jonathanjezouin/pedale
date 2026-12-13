@@ -1,0 +1,125 @@
+
+1. Courbes dessinées (pixels de chaque couleur de série)
+  OK     quatre courbes dessinées — pixels par série après 40 min simulées : {"vitesse":1053,"puissance":1715,"force":685,"fond":521} (avant : {"vitesse":82,"puissance":85,"force":84,"fond":32}; au départ, un seul point par série)
+
+2. Courbes conformes aux données (position de chaque courbe comparée à la valeur de la simulation)
+  OK     courbes conformes à la simulation — 582 points contrôlés (5 courbes, 2 densités d'écran), écart maximal 1.43 px (épaisseur du trait : 2 px), 8 introuvable(s)
+
+3. Lecture numérique à l'écran comparée à l'état de la simulation
+  OK     lecture = simulation — 5 états lus : écart maximal vitesse 0.049 km/h, seuil 0.350 W, réserves à 0,5 point, distance au centième de km
+
+4. Coureur autonome : aucun réglage de puissance ni de ligne
+  ÉCHEC  ni curseur de puissance, ni choix de ligne ou d'effort ; une ancienne adresse est lue sans ses réglages de puissance, de ligne et d'effort — 0 élément de réglage de puissance, 7 listes (type, vent, nombre de coureurs, formes d'un paquet (UF 5.1), temps, zoom de l'affichage), adresse « #banc?type=vallonne&km=60&graine=2&vent=0&dir=E&k=64&z=1 »
+
+5. Fatigue : force, fond, seuil du moment (le coureur gère son effort lui-même)
+  OK     la force se vide dans les côtes, puis se recharge — creux à 3 %, remontée de 86 points ensuite
+  OK     le fond baisse sans jamais remonter, le seuil du moment avec lui — fond 100 % → 45 % en 3 h ; seuil du moment 280 → 267.6 W (−4.4 %)
+
+6. Arrivée
+  OK     arrivée détectée, essai arrêté — arrivée à 1822 s (20.00 km), statut « Arrivée en 30 min 22 s (moyenne 39,5 km/h), travail 515 kJ, … », temps figé après l'arrivée : true
+  OK     dernier point des courbes = arrivée — dernier point : 20.001 km à 1822 s
+  OK     « Recommencer » repart du départ — 2.25 s simulées et 3 points juste après (la boucle réelle a déjà repris)
+
+7. Déterminisme : le découpage du temps ne change pas l'essai
+  OK     mêmes valeurs à 1, 90 et 360 appels — distance 12587.367153 / 12587.367153 / 12587.367153 m ; travail 421499.358 / 421499.358 / 421499.358 J
+
+8. Hors de la vue, rien ne tourne
+  OK     la simulation s'arrête hors de la vue et reprend à son retour — t : 78 s en vue → 82 → 82 s hors de la vue → 160 s au retour
+
+9. Fluidité en temps réel (rien n'est simulé « d'avance » : la boucle réelle tourne)
+    ×1 : 715 images, médiane 16.7 ms, 99e centile 16.8 ms, max 16.8 ms ; temps simulé 12 s, 13 points
+    ×64 : 715 images, médiane 16.7 ms, 99e centile 16.8 ms, max 16.8 ms ; temps simulé 769 s, 770 points
+    ×1024 : 628 images, médiane 16.7 ms, 99e centile 50.0 ms, max 66.8 ms ; temps simulé 11866 s, 2967 points
+  ÉCHEC  aucune image au-dessus de 100 ms, moins de 2 % au-dessus de 20 ms — 2058 images (×1, ×64, ×1024) : plus longue 66.8 ms, 69 au-dessus de 20 ms (3.35 %)
+  OK     mémoire des courbes bornée — 2967 points au plus, capacité 4000
+
+9 bis. Fluidité du mouvement du coureur (position réellement dessinée, image par image)
+    ×1 : 280 images, avance moyenne 0.064 m/image, 0 % d'images presque immobiles, plus grand saut = 1.3 × la moyenne
+    ×4 : 280 images, avance moyenne 0.430 m/image, 0 % d'images presque immobiles, plus grand saut = 1.3 × la moyenne
+    ×16 : 280 images, avance moyenne 2.423 m/image, 0 % d'images presque immobiles, plus grand saut = 1.2 × la moyenne
+    ×64 : 280 images, avance moyenne 10.841 m/image, 0 % d'images presque immobiles, plus grand saut = 1.1 × la moyenne
+  OK     mouvement continu à toutes les vitesses (×1, ×4, ×16, ×64) — au plus 0 % d'images presque immobiles, plus grand saut 1.3 × la moyenne
+
+10. Thème sombre et écran étroit
+  OK     courbes visibles en thème sombre, fond sombre — pixels par série {"vitesse":828,"puissance":1328,"force":532,"fond":363} ; fond du graphique rgb(29,34,44)
+  OK     écran de 390 px : pas de défilement horizontal, courbes dessinées — débord horizontal 0 px ; pixels de la courbe de vitesse 394
+
+10 bis. Vitesse de sécurité
+  OK     la vitesse ne dépasse jamais la limite de sécurité, et la limite baisse dans les virages — 1501 points : dépassement maximal -2.5e-1 m/s ; limite minimale 28 km/h ; 824 points sans limite (lignes droites) ; lecture « 28,8 km/h »
+  OK     la limite de sécurité est dessinée dans le panneau de vitesse — 1055 pixels de la couleur de la limite dans le panneau (hors grille et légende)
+
+10 quater. Le coureur optimise son effort : plan, courbes planifiée / réalisée, estimation du reste
+  OK     le plan est affiché : raison du plan, effort planifié ici, reste estimé — « Je connais le parcours : je mets mon effort là où il rapporte, plus fort dans le… » ; 311 W (réalisée : 311 W) ; 63,0 km en 2 h 21 min (vrai : 63,0 km)
+  OK     la puissance est celle de son plan — 2251 points avec une puissance planifiée sur 2251
+  OK     garder des forces : plus de puissance dans les côtes (> 5 %) que sur le plat — 880 points en côte à 283 W, 315 points sur le plat à 179 W
+  OK     le plan d'effort est dessiné devant le coureur dans le panneau de puissance (pointillés) — 582 pixels bleutés (couleur du plan, trait fin à demi transparent) dans le dernier quart du panneau (là où le coureur n'est pas encore passé)
+
+10 ter. Machine lente : budget de temps, courbes à 20 images par seconde au plus, diagnostic
+  OK     processeur 6 fois plus lent, ×1024 : aucune image au-dessus de 200 ms, et plus de 4 images par seconde — 139 images en 12 s, plus longue 133 ms ; distance 6.8 km ; diagnostic « image 87 ms · 8 pas simulés par image · limite de temps atteinte : la simulation ralentit »
+  OK     le diagnostic annonce que la simulation ralentit quand le budget est atteint — « image 87 ms · 8 pas simulés par image · limite de temps atteinte : la simulation ralentit »
+  OK     courbes redessinées au plus 20 fois par seconde (plus 2 d'avance) — 204 dessins en 12 s (17.0 par seconde), pour 716 images
+  OK     le diagnostic donne le temps d'image et les pas simulés par image — « image 17 ms · 4 pas simulés par image »
+
+12. Le coureur dessiné (UF 4.1)
+  OK     la silhouette est à l'échelle : sa surface à l'écran suit le carré du zoom (×2, ×4, ×8) — pixels du maillot 74 / 333 / 1397 : rapports 4.50 et 4.20 (attendu 4)
+  OK     vue éloignée (zoom normal et ½) : un marqueur de taille fixe à la couleur du maillot — 202 pixels en DPR 2 (disque de 5 px de rayon : ~310 sans le cerne), zoom 6 px/m
+  OK     coût du dessin, 1 coureur, DPR 1 : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6) — 180 images ; coureurs 0.08 ms en moyenne, 0.3 au pire ; image entière 0.46 ms ; intervalle p99 16.8 ms, max 16.8 ms
+  OK     coût du dessin, 2 coureurs, DPR 1 : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6) — 180 images ; coureurs 0.10 ms en moyenne, 0.3 au pire ; image entière 0.47 ms ; intervalle p99 16.8 ms, max 16.8 ms
+  OK     coût du dessin, 50 coureurs, DPR 1 : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6) — 180 images ; coureurs 1.03 ms en moyenne, 1.6 au pire ; image entière 1.45 ms ; intervalle p99 16.8 ms, max 16.8 ms
+  OK     coût du dessin, 1 coureur, DPR 2 : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6) — 179 images ; coureurs 0.07 ms en moyenne, 0.4 au pire ; image entière 0.46 ms ; intervalle p99 16.8 ms, max 33.3 ms
+  OK     coût du dessin, 2 coureurs, DPR 2 : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6) — 181 images ; coureurs 0.09 ms en moyenne, 0.8 au pire ; image entière 0.48 ms ; intervalle p99 16.8 ms, max 16.8 ms
+  OK     coût du dessin, 50 coureurs, DPR 2 : coureurs < 2 ms en moyenne et < 10 ms au pire ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms (budget de l'UF 2.6) — 180 images ; coureurs 0.99 ms en moyenne, 1.8 au pire ; image entière 1.36 ms ; intervalle p99 16.8 ms, max 16.8 ms
+  OK     les quatre postures apparaissent sur de vraies étapes (plat, montée, descente, fin d'étape) — cocottes à 0.01 km ; danseuse à 1.74 km ; bas_cintre à 6.05 km ; ecrase à 59.66 km
+
+13. Deux coureurs (UF 4.2)
+  OK     deux coureurs dans l'essai, tous deux dessinés — 2 coureurs (coureur, coureur-2), 2 dessinés
+  OK     le premier voit le second là où il est (lecture : ce qu'il croit, puis le vrai ; au mètre près : il le voit au début du pas) — « 16 m devant, dans son axe, à 30,8 km/h (vrai : 16 m devant) » ; écart vrai 15.8 m
+  OK     un second plus faible se fait rattraper puis dépasser ; le premier le voit alors derrière lui — dépassé en 1200 s ou moins ; « 2 m derrière, dans son axe, à 45,1 km/h (vrai : 2 m derrière) »
+  ÉCHEC  au-delà de 150 m, il ne le voit plus — écart 149 m ; « 149 m derrière, 0,9 m sur sa droite, à 37,4 km/h (vrai : 149 m derrière) »
+
+14. Aspiration (UF 4.3)
+  OK     derrière l'autre, le premier est abrité ; l'abri lu est celui de la loi (à l'écart et au décalage du pas d'avant) — abri le plus fort 38.2 % à 22 s (écart des vélos 2.24 m, décalage 0.00 m : loi 38.2 %) ; lecture « 38 % d'air en moins (il se croit à 38 %) »
+  OK     seul, il est au vent — « au vent »
+
+15. Prise de roue (UF 4.4)
+  OK     il revient sur la roue sans la passer et s'y cale à 0,5 m (± 10 cm ensuite) — calé à 27 s ; écart entre roues le plus court (dans l'axe) 0.49 m ; dans la roue (10 s après s'y être mis, 255 s) à 0.01 m au plus de 0,5 m
+  OK     la lecture dit la roue qu'il tient et l'effort qu'il y met — « Je tiens la roue de coureur-2 (0,5 m, je vise 0,5 m) : je pédale à 181 W. » ; effort : « 270 W (réalisée : 181 W) »
+
+16. Sillage visible et relais (UF 4.5)
+  OK     curseur à 60 % : le sillage est dessiné derrière les coureurs ; à 0, plus rien ; à 100 %, plus marqué — 6414 pixels bleuis à 60 %, 6513 à 100 % (par rapport au curseur à 0)
+  OK     l'abri de chacun est lu tel que la physique le compte — « coureur : 38 % · coureur-2 : au vent » (physique : 38.1 %)
+  ÉCHEC  ils se relaient : le meneur change plusieurs fois, sans qu'ils se rentrent dedans — 0 changements de meneur en 10 min ; 0 s à se chevaucher
+  ÉCHEC  en fin de relais, il est déjà à la vitesse de celui qui passe : l'écart entre les roues ne s'ouvre pas (au plus 1,2 m) — écart le plus grand dans l'axe après le premier retour : 0.51 m ; lecture « Roue » : jamais « je me laisse rejoindre »
+  ÉCHEC  la lecture « Relais » dit qui cède et pourquoi (jambes chargées, signe de passer) — 0 s avec un signe ; textes vus : « Il est dans la roue : il récupère. »
+
+17. Banc de groupe (UF 5.1)
+  OK     8 coureurs au départ, en paquet (rangs côte à côte), sans se toucher — 8 coureurs (à 0.25 s), 2 rangs, 0 paires qui se touchent
+  OK     les 8 sont dessinés ; la lecture « Groupe » est celle des positions (nombre de groupes, taille du principal, qui le mène) — 8 dessinés ; lecture d'accord 24 fois sur 24 ; « 1 groupe · le principal : 8 coureurs sur 10 m, mené par coureur, abri moyen 42 % · coureur : 1er sur 8 du 1er groupe »
+  OK     20 coureurs à ×1 : tous dessinés ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms — 179 images ; 20 dessinés ; coureurs 0.48 ms en moyenne ; intervalle p99 16.8 ms, max 16.8 ms
+  ÉCHEC  20 coureurs à ×64 : tous dessinés ; 99 % des images sous 20 ms, aucune au-dessus de 50 ms — 177 images ; 20 dessinés ; coureurs 0.43 ms en moyenne ; intervalle p99 33.3 ms, max 33.3 ms
+
+18. Les envies et leur conciliation (UF 5.3)
+  ÉCHEC  la lecture « Envies » nomme les trois envies, avec note et poids, et leur total — 30 lectures arbitrées (30 voulues, sur 60 relevés au plus) ; complètes 0, totaux justes 30 ; « Retenu : derrière coureur-3, à la puissance de mon plan (m'abriter 0,51 × 1 + rester dans le groupe 1,00 × 1 + suivre mon plan 1,00 × 0,50 + ménager ma force 1,00 × 1 = 3,01). Meilleur autre : derrièr… »
+  OK     le retenu vaut au moins le meilleur autre, sauf s'il garde son choix (stabilité) — 30 lectures avec un autre choix ; ordre respecté 30 fois sur 30
+
+19. La file et ses relais (UF 5.4)
+  ÉCHEC  celui qui cède le relais lève le coude : autant de coudes levés dessinés que de coureurs qui font signe, à chaque image — 0 relevés sur 200 avec un signe ; dessin d'accord 200 fois sur 200
+
+20. Le groupe plutôt que la roue (UF 5.5)
+  ÉCHEC  le coureur suivi double le coureur faible qui décroche, et la lecture « Envies » le dit, avec ce que cela lui coûte (la note de « suivre mon plan ») — jamais « coureur-12 décroche : je le passe »
+
+21. Rejoindre un groupe (UF 5.6)
+  ÉCHEC  le coureur suivi chasse le groupe devant, et la lecture « Envies » le dit, avec ce que cela lui coûte (la note de « suivre mon plan ») — jamais « je force … pour recoller »
+
+22. Vent de côté et peloton (UF 5.12, 5.13)
+  OK     50 coureurs à ×1 : tous dessinés ; 99 % des images au plus à 20 ms, aucune au-dessus de 50 ms — 180 images ; 50 dessinés ; coureurs 0.07 ms en moyenne ; intervalle p99 16.8 ms, max 16.8 ms ; 1.0 s de course par seconde
+  OK     50 coureurs à ×64 : tous dessinés ; 99 % des images au plus à 51 ms, aucune au-dessus de 67 ms — 154 images ; 50 dessinés ; coureurs 0.07 ms en moyenne ; intervalle p99 33.4 ms, max 33.4 ms ; 20.3 s de course par seconde
+
+23. Lecture « Intention » (UF 6.1)
+  OK     sur le premier et sur le dernier du groupe, la lecture « Intention » dit le choix retenu et ses notes, le meilleur autre, les choix écartés avec leur raison — coureur : « Retenu : rester dans le groupe (suivre mon plan 1,00 × 1 + rester dans le groupe 1,00 × 1 = 2,00). Meilleur autre : laisser filer le groupe (suivre mon plan 1,00 × 1 + rester dans le groupe 0,00 × 1 = 1,00). Écartés : suivre mon plan (Je ro… » | coureur-3 : « Retenu : rester dans le groupe (suivre mon plan 1,00 × 1 + rester dans le groupe 1,00 × 1 = 2,00). Meilleur autre : laisser filer le groupe (suivre mon plan 1,00 × 1 + rester dans le groupe 0,00 × 1 = 1,00). Écartés : suivre mon plan (Je ro… »
+
+11. Console
+  OK     aucune erreur dans la console du navigateur — 0 erreur
+
+50/61 critères tenus.
+fin 1

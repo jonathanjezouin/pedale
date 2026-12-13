@@ -777,6 +777,29 @@ const VELO22 = 1.75;
   }
 }
 
+// ── 23. la lecture « Intention » (UF 6.1) : 8 coureurs sur le plat ; sur le premier puis sur le dernier du groupe, elle dit le choix retenu, ses notes,
+// le meilleur autre et les choix écartés avec leur raison ──
+console.log('\n23. Lecture « Intention » (UF 6.1)');
+{
+  const page = await ouvrir('?type=plaine&km=60&graine=4&k=1&z=2&n=8&formes=v', { dpr: 2, largeur: 1000 });
+  await simuler(page, 90);
+  const lus = [];
+  const cs = (await etat(page)).coureurs.filter((c) => c.arrivee_s === null).sort((a, b) => b.s_m - a.s_m);
+  for (const c of [cs[0], cs[cs.length - 1]]) {
+    await page.evaluate((id) => {
+      const sel = [...document.querySelectorAll('select')].find((x) => x.title.startsWith('Le coureur que l'));
+      if (sel) { sel.value = id; sel.dispatchEvent(new Event('change')); }
+    }, c.id);
+    await simuler(page, 0.5);
+    lus.push([c.id, (await page.evaluate(() => window.__banc.lecture()))['Intention'] ?? '']);
+  }
+  const bon = (t) => /^Retenu : rester dans le groupe \(suivre mon plan .* = 2,00\)\. Meilleur autre : laisser filer le groupe .* Écartés : suivre mon plan \(Je roule avec d’autres/.test(t) && /Évaluée il y a \d+ s\./.test(t);
+  verdict('sur le premier et sur le dernier du groupe, la lecture « Intention » dit le choix retenu et ses notes, le meilleur autre, les choix écartés avec leur raison',
+    lus.length === 2 && lus.every(([, t]) => bon(t)), lus.map(([id, t]) => `${id} : « ${t.slice(0, 240)}… »`).join(' | '));
+  if (captures) { await page.waitForTimeout(150); await page.screenshot({ path: 'docs/captures/uf-6-1-intention.png', fullPage: true }); }
+  await page.context().close();
+}
+
 // ── 11. aucune erreur ─────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\n11. Console');
 verdict('aucune erreur dans la console du navigateur', erreursConsole.length === 0, erreursConsole.length ? erreursConsole.slice(0, 3).join(' | ') : '0 erreur');

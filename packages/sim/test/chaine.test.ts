@@ -56,7 +56,9 @@ describe('chaque étage seul, avec des entrées écrites à la main', () => {
     expect(r.sortie.manoeuvre.niveau).toBe('manoeuvre');
     expect(r.sortie.plan).not.toBeNull();
     expect(r.sortie.objectif.but).toBe('finir_selon_mon_plan');
-    expect(r.sortie.intention.but).toBe('suivre_mon_plan');
+    // (l'autre, 20 m derrière lui, est à portée de roue : il roule avec lui ; depuis l'UF 6.1, l'intention le nomme « rester dans le groupe », avec le même
+    // cadre qu'avant, où elle s'appelait « suivre mon plan »)
+    expect(r.sortie.intention.but).toBe('rester_dans_le_groupe');
     expect(r.sortie.manoeuvre.but).toBe('tenir_mon_plan');
     expect(r.sortie.manoeuvre.raisons.map((x) => x.code)).toContain('puissance_du_plan');
     expect(puissanceVisee(r.sortie)).toBeGreaterThan(100);

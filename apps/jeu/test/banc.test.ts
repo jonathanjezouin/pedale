@@ -4,7 +4,7 @@ import { arrondiHaut, pasRond } from '../src/banc/graphiques.ts';
 import {
   DIRECTIONS_VENT, ECART_MAX_M, FORMES, NOMBRES_COUREURS, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
-import { arbitrageLisible, groupeLisible, lireGroupe } from '../src/banc/groupe.ts';
+import { arbitrageLisible, groupeLisible, intentionLisible, lireGroupe } from '../src/banc/groupe.ts';
 import { formesTirees } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
@@ -301,5 +301,26 @@ describe('banc d’essai : lecture « Envies » (UF 5.3)', () => {
   });
   it('sans arbitrage, le dit', () => {
     expect(arbitrageLisible(null, null)).toMatch(/Rien à arbitrer/);
+  });
+});
+
+describe('banc d’essai : lecture « Intention » (UF 6.1)', () => {
+  const n = (nom: string, note: number) => ({ nom, poids_ratio: 1, note_ratio: note });
+  it('dit le choix retenu et ses notes, le meilleur autre, les choix écartés avec leur raison, et quand il l’a évaluée', () => {
+    const txt = intentionLisible({
+      niveau: 'intention', evalueeA_s: 40, but: 'rester_dans_le_groupe', raisons: [], visees: [], cadre: [], echeance_s: 50, declencheurs: [], impossibilite: null,
+      arbitrage: {
+        niveau: 'intention', garde: false,
+        retenu: { choix: 'rester dans le groupe', notes: [n('suivre mon plan', 1), n('rester dans le groupe', 1)], total_ratio: 2 },
+        autre: { choix: 'laisser filer le groupe', notes: [n('suivre mon plan', 1), n('rester dans le groupe', 0)], total_ratio: 1 },
+        ecartes: [{ choix: 'suivre mon plan', raison: { code: 'pas_seul', explication: 'Je roule avec d’autres : je reste avec eux ou je les laisse filer.' } }],
+      },
+    }, 46.2);
+    expect(txt).toBe('Retenu : rester dans le groupe (suivre mon plan 1,00 × 1 + rester dans le groupe 1,00 × 1 = 2,00). '
+      + 'Meilleur autre : laisser filer le groupe (suivre mon plan 1,00 × 1 + rester dans le groupe 0,00 × 1 = 1,00). '
+      + 'Écarté : suivre mon plan (Je roule avec d’autres : je reste avec eux ou je les laisse filer). Évaluée il y a 6 s.');
+  });
+  it('sans arbitrage, un tiret', () => {
+    expect(intentionLisible(null, 0)).toBe('–');
   });
 });

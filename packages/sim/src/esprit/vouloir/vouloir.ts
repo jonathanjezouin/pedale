@@ -1,7 +1,8 @@
 import type { Arbitrage, Balancier, Chasse, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
 import { memeCadre } from './cadre.ts';
 import { detecterEvenements } from './evenements.ts';
-import { evaluerIntention, evaluerManoeuvre, evaluerObjectif } from './niveaux.ts';
+import { evaluerIntention } from './intention.ts';
+import { evaluerManoeuvre, evaluerObjectif } from './niveaux.ts';
 import { planifier } from './planification.ts';
 
 /**
@@ -38,7 +39,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   const cadreIntentionChange = prev ? !memeCadre(prev.objectif.cadre, objectif.cadre) : true;
   const causeI = cause(prev?.intention) ?? (cadreIntentionChange ? 'cadre_modifie' : null);
   let intention = causeI || !prev
-    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan)
+    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan, prev?.intention ?? null)
     : prev.intention;
 
   const cadreManoeuvreChange = prev ? !memeCadre(prev.intention.cadre, intention.cadre) : true;
@@ -75,12 +76,12 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     if (manoeuvre.impossibilite && !intentionSollicitee) {
       intentionSollicitee = true;
       remonteeDeLaManoeuvre = manoeuvre.impossibilite;
-      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan);
+      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan, intention);
       manoeuvre = manoeuvrer('cadre_modifie');
     } else if (intention.impossibilite && intention.evalueeA_s === t && !objectifSollicite) {
       objectifSollicite = true;
       objectif = objectifEtPlan('impossibilite_remontee', intention.impossibilite);
-      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan);
+      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan, intention);
       manoeuvre = manoeuvrer('cadre_modifie');
     } else {
       break;

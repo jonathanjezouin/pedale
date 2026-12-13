@@ -48,6 +48,8 @@ export interface Volonte {
   readonly declencheurs: readonly string[];
   /** Renseigné quand ce niveau ne peut plus tenir son cadre : le niveau au-dessus réévalue. */
   readonly impossibilite: Raison | null;
+  /** Ce que la brique « décider » a arbitré à cette évaluation (UF 6.1 : l'Intention ; absent : ce niveau ne passe pas par elle). */
+  readonly arbitrage?: Arbitrage | null;
 }
 
 /**
@@ -93,9 +95,9 @@ export interface RoueTenue {
   readonly margeRejoindre_m_s?: number;
   /**
    * Ce n'est pas une roue mais une allure (UF 5.11) : il vise `vitesseRoue_m_s` sans coureur à suivre (`ecartRoues_m` = `ecartVise_m`) ; il ne freine pas
-   * pour elle. « groupe » : l'allure de ceux qu'il a devant lui (il accompagne ce qu'il leur voit faire) ; « tete » : la sienne, en tête (il ne s'accompagne pas lui-même).
+   * pour elle. « groupe » : l'allure de ceux qu'il a devant lui (il accompagne ce qu'il leur voit faire). (« tete », l'allure du meneur dans le balancier, retirée à l'UF 6.1 : en tête, il roule son plan hors du balancier.)
    */
-  readonly allure?: 'groupe' | 'tete';
+  readonly allure?: 'groupe';
 }
 
 /**
@@ -169,10 +171,17 @@ export interface ChoixArbitre {
   readonly total_ratio: number;
 }
 
-/** L'arbitrage d'un niveau (UF 5.3) : le choix retenu, le meilleur autre, et s'il a gardé son choix d'avant. */
+/** Un choix écarté avant la notation par une règle dure (UF 6.1 : un veto), et la règle qui l'écarte. */
+export interface ChoixEcarte {
+  readonly choix: string;
+  readonly raison: Raison;
+}
+
+/** L'arbitrage d'un niveau (UF 5.3) : le choix retenu, le meilleur autre, et s'il a gardé son choix d'avant ; les choix écartés par une règle dure (UF 6.1). */
 export interface Arbitrage {
   readonly niveau: NiveauVouloir;
   readonly retenu: ChoixArbitre;
   readonly autre: ChoixArbitre | null;
   readonly garde: boolean;
+  readonly ecartes?: readonly ChoixEcarte[];
 }

@@ -104,7 +104,7 @@ export const agir: Agir = (volontes, memoire) => {
     ? `Je me laisse rejoindre par ${r.id} (${derriere_m > 0 ? `${m(derriere_m)} m derrière moi` : 'à ma hauteur'}, à ${(r.vitesseRoue_m_s * 3.6).toFixed(1).replace('.', ',')} km/h) : `
       + `${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
     : r?.allure
-    ? `${r.allure === 'tete' ? 'Je mène' : 'Je roule avec le groupe'}, à ${(r.vitesseRoue_m_s * 3.6).toFixed(1).replace('.', ',')} km/h : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
+    ? `Je roule avec le groupe, à ${(r.vitesseRoue_m_s * 3.6).toFixed(1).replace('.', ',')} km/h : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
     : r
     ? `Je tiens la roue de ${r.id} (${m(r.ecartRoues_m)} m, je vise ${m(r.ecartVise_m)} m) : ${freinage_ratio > 0 ? `je freine à ${(freinage_ratio * 100).toFixed(0)} %` : `je pédale à ${puissanceVisee_w.toFixed(0)} W`}.`
     : freinage_ratio > 0 ? `Je freine à ${(freinage_ratio * 100).toFixed(0)} %.` : `Je pédale à ${puissanceVisee_w.toFixed(0)} W.`;

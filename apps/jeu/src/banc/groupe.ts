@@ -2,7 +2,7 @@
 // un trou d'une seconde entre les roues fait un nouveau groupe), le principal (le plus nombreux), qui le mène, sa longueur et l'abri de ceux qui y sont abrités.
 // Mêmes définitions que le banc de groupe sans affichage (`packages/sim/test/aide/groupe.ts`) ; c'est un diagnostic, il ne renvoie rien à la simulation.
 
-import type { Arbitrage, ChoixArbitre, CroyancesGroupe } from '@pedale/sim';
+import type { Arbitrage, ChoixArbitre, CroyancesGroupe, Volonte } from '@pedale/sim';
 
 export interface CoureurVuDuBanc {
   readonly id: string;
@@ -81,6 +81,20 @@ export function arbitrageLisible(a: Arbitrage | null | undefined, raison: string
   if (a.autre) parties.push(`Meilleur autre : ${choixLisible(a.autre)}.`);
   if (a.garde) parties.push('Il garde son choix.');
   if (raison) parties.push(`« ${raison} »`);
+  return parties.join(' ');
+}
+
+/**
+ * Ce que son Intention a décidé (UF 6.1) : le choix retenu, chaque envie avec sa note et son poids, le meilleur autre, les choix écartés par une règle dure
+ * et pourquoi, et quand il l'a évaluée. « Retenu : rester dans le groupe (…). Meilleur autre : laisser filer le groupe (…). Écartés : suivre mon plan (…). »
+ */
+export function intentionLisible(v: Volonte | null | undefined, instant_s: number): string {
+  const a = v?.arbitrage;
+  if (!v || !a) return '–';
+  const parties = [`Retenu : ${choixLisible(a.retenu)}.`];
+  if (a.autre) parties.push(`Meilleur autre : ${choixLisible(a.autre)}.`);
+  if (a.ecartes && a.ecartes.length > 0) parties.push(`Écarté${a.ecartes.length > 1 ? 's' : ''} : ${a.ecartes.map((e) => `${e.choix} (${e.raison.explication.replace(/\.$/, '')})`).join(' ; ')}.`);
+  parties.push(`Évaluée il y a ${Math.max(0, Math.round(instant_s - v.evalueeA_s))} s.`);
   return parties.join(' ');
 }
 
