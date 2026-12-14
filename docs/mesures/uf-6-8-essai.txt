@@ -1,0 +1,15 @@
+UF 6.8 — essai non retenu. 20 coureurs, formes tirées, 60 km, mesures de 120 s à 2400 s (échantillon toutes les secondes).
+rang des faibles : place moyenne du quart le plus faible (vraie forme) dans son groupe (≥ 4), 0 en tête, 1 en queue.
+cassures : un écart de plus de 10 m qui s'ouvre entre deux coureurs du même groupe ; plus forts piégés : derrière cette cassure, les coureurs plus forts que celui qui l'a ouverte.
+
+q-base           rang des faibles 0.62, cassures 293, plus forts piégés 175 (par graine : 20 8 25 29 18 18 30 27)
+q-crue           rang des faibles 0.62, cassures 294, plus forts piégés 173 (par graine : 24 54 14 22 14 17 6 22)
+q-vrai           rang des faibles 0.64, cassures 292, plus forts piégés 144 (par graine : 18 15 18 16 19 9 30 19)
+q-bloc           rang des faibles 0.62, cassures 289, plus forts piégés 111 (par graine : 14 11 20 9 25 8 6 18)
+q-bloc+decroche  rang des faibles 0.60, cassures 325, plus forts piégés 136 (par graine : 30 11 16 19 23 10 6 21)
+q-f2             rang des faibles 0.61, cassures 333, plus forts piégés 156 (par graine : 26 17 25 21 23 15 11 18)
+p-base           rang des faibles 0.58, cassures 35, plus forts piégés 12 (par graine : 2 0 1 2 5 0 1 1)
+p-final          rang des faibles 0.55, cassures 51, plus forts piégés 77 (par graine : 7 33 1 18 0 12 2 4)
+p-f2             rang des faibles 0.56, cassures 36, plus forts piégés 56 (par graine : 4 26 17 6 0 0 1 2)
+
+q- : vallonné, p- : plaine ; base : 0.6.7 ; crue : envie « ne pas rester derrière qui peine » d'après sa lecture (vu décrocher, ou cru plus faible de 5 %) ; vrai : la même avec la vraie forme (essai) ; bloc : à bloc, à son signe de peine ; bloc+decroche : à bloc ou vu décrocher ; final : à bloc (plaine) ; f2 : à bloc, dans les roues (pas celui qui mène)
