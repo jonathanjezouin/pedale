@@ -353,7 +353,8 @@ console.log('\n10 ter. Machine lente : budget de temps, courbes à 20 images par
 console.log('\n12. Le coureur dessiné (UF 4.1)');
 {
   // DPR 2 : au zoom ×2 le maillot ne fait qu'une quinzaine de pixels en DPR 1, et l'anticrénelage de ses bords fausse le rapport des surfaces
-  const page = await ouvrir('?type=plaine&km=60&graine=1&k=1&z=4', { dpr: 2 });
+  // (écran d'essai : la scène plein écran est dessinée à moins de 2 points par pixel au-delà de 2 millions de points ; une fenêtre de 960 × 520 la garde à 2)
+  const page = await ouvrir('?type=plaine&km=60&graine=1&k=1&z=4', { dpr: 2, largeur: 960, hauteur: 520 });
   await simuler(page, 120);
   const uneImage = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   // pixels de la couleur du maillot (tenue du coureur) : la surface dessinée doit suivre le carré du zoom

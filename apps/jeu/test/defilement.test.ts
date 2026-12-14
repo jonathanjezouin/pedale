@@ -177,3 +177,15 @@ describe('choix de la caméra (UF 2.6 ; l\'adresse de la vue Défilement est par
   });
 
 });
+
+describe('écran d’essai — la densité de dessin', () => {
+  it('celle de l’écran, réduite en plein écran pour ne pas dépasser POINTS_MAX points (jamais sous 1)', async () => {
+    const { POINTS_MAX, densiteDessin } = await import('../src/defilement/rendu.ts');
+    expect(densiteDessin(2, 728, 418)).toBe(2); // l'ancienne scène du banc : rien ne change
+    const d = densiteDessin(2, 1280, 1100);
+    expect(d).toBeLessThan(2);
+    expect(Math.round(1280 * d) * Math.round(1100 * d)).toBeLessThanOrEqual(POINTS_MAX * 1.01);
+    expect(densiteDessin(2, 4000, 3000)).toBe(1);
+    expect(densiteDessin(1, 1280, 1100)).toBe(1);
+  });
+});

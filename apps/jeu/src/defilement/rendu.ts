@@ -50,6 +50,13 @@ interface ConteneurCellule extends Conteneur { readonly cellule: Cellule }
 const COULEUR_CONTROLE = '#ff00ff';
 const clefCellule = (cx: number, cy: number): number => (cx + 50_000) * 100_000 + (cy + 50_000);
 
+/** Le plus de points qu'on dessine (écran d'essai en plein écran) : au-delà, la densité de l'écran est réduite (image un peu moins fine, mais fluide). */
+export const POINTS_MAX = 2_000_000;
+/** La densité de dessin : celle de l'écran, réduite pour qu'une toile de w × h pixels CSS ne dépasse pas `POINTS_MAX` points (jamais sous 1). */
+export function densiteDessin(dpr: number, w: number, h: number): number {
+  return Math.max(Math.min(1, dpr), Math.min(dpr, Math.sqrt(POINTS_MAX / Math.max(1, w * h))));
+}
+
 export class Rendu {
   readonly index: IndexSpatial;
   /** Blocs de route et cellules de décor en mémoire : les moins récemment utilisés sont libérés. */
@@ -118,8 +125,8 @@ export class Rendu {
   dessiner(s_m: number, budgetAvance = 2): InfoImage {
     const t0 = performance.now();
     const canvas = this.canvas, ctx = this.ctx;
-    const dpr = window.devicePixelRatio || 1;
     const w = Math.max(10, canvas.clientWidth), h = Math.max(10, canvas.clientHeight);
+    const dpr = densiteDessin(window.devicePixelRatio || 1, w, h);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const cam = this.camera(s_m, w, h);
     const rayon = rayonVue_m(cam, w, h) + 4;
