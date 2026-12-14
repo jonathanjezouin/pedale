@@ -117,6 +117,8 @@ describe('UF 5.4 — à 20 coureurs, au vent', () => {
     expect(b.pertesDeRoue_n).toBeLessThanOrEqual(1);
     expect(b.contacts_n).toBeLessThanOrEqual(3);
     // (UF 6.4 : ils se relaient ; la queue ralentit un peu à chaque relève : 1,6 km/h)
-    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(2);
+    // (UF 6.7 : sur 5 graines, de 1,4 à 2,2 km/h en 0.6.6, de 0,7 à 2,2 depuis que le meneur reconnaît qui s'abrite dans son sillage dérivé ; cette graine
+    // passe de 1,4 à 2,2 : la borne suit la dispersion)
+    expect(ouZero(b.creuxQueue_kmh)).toBeLessThan(2.5);
   }, 120_000);
 });

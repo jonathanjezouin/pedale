@@ -1,0 +1,80 @@
+UF 6.7 — banc de groupe (tools/mesure-groupe.mjs --graines 5), plaine, 1500 s.
+
+## 8 coureurs : 0.6.6 # 0.6.7 (avant la dernière retouche : meneur au vent s'il collabore seulement)
+| Mesure | 8, sans vent | 8, vent d’est 20 km/h | 8, vent du nord 20 km/h (de côté) |# 8, sans vent | 8, vent d’est 20 km/h | 8, vent du nord 20 km/h (de côté) |
+|---|---|---|---|#---|---|---|
+| Vitesse moyenne (km/h) | 39.3 | 28.3 | 37.5 |# 39.3 | 28.3 | 37.3 |
+| Changements de tête par course | 34.0 | 28.0 | 22.0 |# 34.0 | 31.6 | 35.8 |
+| Durée médiane d’un tour (10e-90e centile) | 40 s (29-58) | 43 s (28-61) | 40 s (13-113) |# 40 s (29-58) | 42 s (29-60) | 37 s (27-55) |
+| Tours de moins de 10 s | 0 % | 1 % | 5 % |# 0 % | 0 % | 6 % |
+| Meneurs distincts par course | 7.8 | 7.2 | 5.6 |# 7.8 | 7.2 | 7.0 |
+| Temps en tête : le plus / le moins présent | 27 % / 4 % | 42 % / 2 % | 42 % / 0 % |# 27 % / 4 % | 35 % / 1 % | 32 % / 1 % |
+| Temps en tête selon la forme (corrélation de rang, −1 à 1) | 0.69 | 0.56 | 0.52 |# 0.69 | 0.54 | 0.72 |
+| Creux de vitesse à la relève, tête / queue (km/h ; queue au 90e centile) | 0.6 / 1.4 (5.6) | 0.8 / 1.5 (4.4) | 1.6 / 2.3 (5.3) |# 0.6 / 1.4 (5.6) | 1.0 / 1.8 (5.0) | 1.0 / 2.6 (7.6) |
+| Travail : le plus / le moins chargé | 1.27 | 1.34 | 1.24 |# 1.27 | 1.31 | 1.13 |
+| Pertes de roue par course | 2.2 | 2.2 | 12.2 |# 2.2 | 2.6 | 13.4 |
+| Décrochages du groupe par course (dès 20 s) | 1.0 | 1.0 | 8.8 |# 1.0 | 1.0 | 7.6 |
+| Part du temps en position décalée (roues qui se chevauchent, 0,25 à 1 m de côté) | 33 % | 34 % | 27 % |# 33 % | 35 % | 28 % |
+| Chevauchements par course (pas × paires) | 0.0 (0) | 0.0 (0) | 0.0 (0) |# 0.0 (0) | 0.0 (0) | 0.0 (0) |
+| Frôlements par course | 424.6 | 454.8 | 192.4 |# 424.6 | 486.8 | 268.6 |
+| Efforts au-dessus du seuil : par coureur et par heure, durée médiane (90e centile) | 193.9, 1 s (5 s) | 191.2, 1 s (4 s) | 181.1, 1 s (7 s) |# 193.9, 1 s (5 s) | 212.9, 1 s (4 s) | 203.3, 2 s (9 s) |
+| Retenues de la physique par course | 13.0 | 30.0 | 8.2 |# 13.0 | 22.0 | 58.4 |
+| Abri moyen hors tête | 38 % | 34 % | 19 % |# 38 % | 33 % | 21 % |
+| Temps à moins de 10 % d’abri (hors tête) | 18 % | 22 % | 48 % |# 18 % | 23 % | 44 % |
+| Longueur du groupe principal (m) | 11.7 | 11.3 | 11.6 |# 11.7 | 11.3 | 12.2 |
+| Largeur du groupe principal (m, d’axe à axe) | 1.7 | 2.0 | 2.3 |# 1.7 | 2.1 | 3.3 |
+| Coureurs par rang dans le groupe principal (une file : 1) | 1.67 | 1.73 | 1.47 |# 1.67 | 1.78 | 1.63 |
+| Longueur du groupe principal par coureur (m ; une file serrée : ≈ 2,2) | 1.47 | 1.47 | 2.39 |# 1.47 | 1.44 | 2.09 |
+| Décalage au coureur juste devant (m ; + : à sa gauche ; une file : 0) | -0.00 | -0.01 | -0.36 |# -0.00 | -0.01 | -0.45 |
+| Coureurs côte à côte (hors tête) | 74 % | 72 % | 61 % |# 74 % | 76 % | 61 % |
+| Groupes à la fin / coureurs dans le principal | 1.0 / 8.0 | 1.2 / 7.8 | 4.2 / 3.4 |# 1.0 / 8.0 | 1.2 / 7.8 | 3.4 / 3.8 |
+| Écart du premier au dernier à la fin (m) | 10 | 11 | 751 |# 10 | 10 | 648 |
+| Coût d’un pas (ms) | 1.01 | 0.91 | 0.84 |# 0.99 | 0.91 | 0.91 |
+
+## 20 coureurs, vent du nord (de côté), 5 graines
+0.6.6 : abri hors tête 16 %, moins de 10 % d'abri 57 %, décrochages 23,4, pertes de roue 33,8, groupes à la fin 8,2 / 6,8 dans le principal, travail 1,25, retenues 228
+meneur au vent s'il collabore : abri 21 %, 48 %, 15,8, 32,8, 6,8 / 8,6, -, 195
+0.6.7 (meneur au vent s'il veut rester avec son groupe) : abri 22 %, 46 %, 16,8, 29,0, 6,2 / 9,8, travail 1,18, retenues 267
+vent d'est, 0.6.6 → 0.6.7 : groupes 1,0 / 20,0 → 1,4 / 19,4 ; décrochages 0,0 → 1,0 ; retenues 117 → 140 ; sans vent : identique
+
+## Meneur au vent (à plus d'1 m du centre, côté vent), groupes de 3 et plus, 20 coureurs, vent du nord, de 300 à 1500 s
+0.6.6 : premier groupe 0 à 3 % du temps ; groupes de derrière 0 à 2 %
+0.6.7 : premier groupe 39 à 89 % (graines 1 à 3 : 76, 89, 39) ; groupes de derrière 12 à 48 % ; abri des suiveurs, premier groupe 20 à 26 % (17 à 20), derrière 12 à 17 % (11 à 13)
+
+## Creux de la queue à la relève, 20 coureurs, vent d'est, 900 s, graines 1 à 5 (km/h)
+0.6.6 : 1,66 1,44 1,41 2,20 1,40 ; 0.6.7 : 0,73 2,18 1,72 1,43 1,18
+
+## À deux, vent du nord, 120 à 600 s : 0.6.6 : 1 changement de tête, l'un mène 480 s ; 0.6.7 : 13 changements, 225 et 255 s
+
+## Empreinte (tools/empreinte-courses.mjs) 0.6.6 puis 0.6.7
+5,6c5,6
+< plaine/est/4 99e6cd41d912 buts 8eaa44ff1de9
+< plaine/nord/4 d334cef6ff43 buts 8f4366a33c2d
+---
+> plaine/est/4 4a91f564cea9 buts 983cbf09f678
+> plaine/nord/4 585c36e43dda buts f6a99eba6335
+8,9c8,9
+< plaine/est/8 a70cc67511ed buts 1fe7f58cb148
+< plaine/nord/8 cce7e1e4a0fb buts f2cfd4a93b34
+---
+> plaine/est/8 b148c50d482e buts 2f35b233fe20
+> plaine/nord/8 0176dd2c8f73 buts 521a6cac90a1
+11,12c11,12
+< plaine/est/20 e7e295eb17ef buts 57c050f28d02
+< plaine/nord/20 43556e7aeadd buts 03ab5b15f941
+---
+> plaine/est/20 8b1c778df518 buts 88110f9710d7
+> plaine/nord/20 b033cbe4bce3 buts 8f32b5721373
+
+## 8 coureurs, 0.6.7 finale (meneur au vent s'il veut rester avec son groupe)
+| Changements de tête par course | 34.0 | 31.2 | 34.8 |
+| Meneurs distincts par course | 7.8 | 7.2 | 7.2 |
+| Temps en tête : le plus / le moins présent | 27 % / 4 % | 36 % / 1 % | 31 % / 1 % |
+| Temps en tête selon la forme (corrélation de rang, −1 à 1) | 0.69 | 0.54 | 0.75 |
+| Travail : le plus / le moins chargé | 1.27 | 1.30 | 1.14 |
+| Pertes de roue par course | 2.2 | 2.6 | 13.8 |
+| Décrochages du groupe par course (dès 20 s) | 1.0 | 1.2 | 7.2 |
+| Retenues de la physique par course | 13.0 | 22.4 | 57.8 |
+| Abri moyen hors tête | 38 % | 33 % | 22 % |
+| Temps à moins de 10 % d’abri (hors tête) | 18 % | 22 % | 44 % |
+| Groupes à la fin / coureurs dans le principal | 1.0 / 8.0 | 1.0 / 8.0 | 3.2 / 4.8 |

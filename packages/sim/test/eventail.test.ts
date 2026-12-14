@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveCrue } from '../src/esprit/interpreter/abri.ts';
-import { ABRI } from '../src/esprit/parametres.ts';
+import { ABRI, INTENTION } from '../src/esprit/parametres.ts';
 import { deriveSillage, reductionSillage } from '../src/monde/index.ts';
 import { creerPartie, DEPENDANCES, formesTirees, pas, type Partie } from '../src/moteur/index.ts';
 import { creerMesureGroupe, type BilanGroupe } from './aide/groupe.ts';
@@ -73,12 +73,17 @@ describe('UF 5.12 — l’éventail', () => {
   }, 120_000);
 
   it('retrait des causes : s’il ne sait pas que le sillage dérive, il reste dans l’axe de la roue et n’y trouve presque plus d’abri', () => {
-    const avec = courir(2, vent(20, NORD), 600).abri_ratio;
+    // (UF 6.7 : sous un vent de côté, ils se relaient désormais, et passer ne s'abrite pas : l'essai porte sur le suiveur, sans relais)
+    const poids = INTENTION.poids as unknown as Record<string, number>, partager = poids['partager'] as number;
+    poids['partager'] = -10;
     const a = ABRI as unknown as Record<string, number>;
     const avant = a.deriveMax_ratio as number;
-    a.deriveMax_ratio = 0;
-    let sans: number;
-    try { sans = courir(2, vent(20, NORD), 600).abri_ratio; } finally { a.deriveMax_ratio = avant; }
+    let avec: number, sans: number;
+    try {
+      avec = courir(2, vent(20, NORD), 600).abri_ratio;
+      a.deriveMax_ratio = 0;
+      sans = courir(2, vent(20, NORD), 600).abri_ratio;
+    } finally { a.deriveMax_ratio = avant; poids['partager'] = partager; }
     expect(avec).toBeGreaterThan(0.3);
     expect(sans).toBeLessThan(0.1);
   }, 60_000);

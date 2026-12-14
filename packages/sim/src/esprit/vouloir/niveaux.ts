@@ -277,8 +277,12 @@ export function evaluerManoeuvre(
   // dans la roue, il se met dans l'axe de l'autre ; tant que leurs vélos se chevauchent encore (il vient de se faire passer), il reste où il est
   // (derrière sa roue, il se met dans son sillage : sous un vent de côté, il dérive sous le vent, UF 5.12)
   const sillage_m = (r: CroyanceAutre): number => r.ecartLateral_m + c.soi.deriveSillage_ratio * Math.max(r.ecartDevant_m, ABRI.longueurVelo_m + ROUE.ecartVise_m);
+  // (UF 6.7 : celui qui mène, sous un vent de côté, et veut rester avec son groupe (qu'il collabore ou non), se met au vent : son sillage dérive sous le
+  // vent, il y laisse la place aux autres ; celui qui ne roule plus pour les autres, ou qui finit seul, n'y pense pas)
+  const auVent_m = (collabore || intention.but === 'rester_dans_le_groupe') && !choix.roue && !passage && Math.abs(c.soi.deriveSillage_ratio) >= RELAIS.deriveAuVent_ratio
+    ? bornerD(-Math.sign(c.soi.deriveSillage_ratio) * 1e3) : null;
   const positionVisee_m = choix.roue ? (passage ? decalagePassage_m : ecartRoues_m(choix.roue) < 0 ? c.soi.decalage_m : c.soi.decalage_m + sillage_m(choix.roue))
-    : passage ? decalagePassage_m : conduite.positionVisee_m;
+    : passage ? decalagePassage_m : auVent_m ?? conduite.positionVisee_m;
   const roue: RoueTenue | null = autre && {
     id: autre.id,
     ecartVise_m,

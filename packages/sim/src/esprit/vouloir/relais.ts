@@ -23,8 +23,9 @@ export function faiblesseCrue(c: Croyances): number {
 
 /** Celui qui est dans sa roue : juste derrière lui (à moins de 3 m entre les roues), dans son axe. */
 export function suiveurDansLaRoue(c: Croyances): CroyanceAutre | null {
+  // (UF 6.7 : sous un vent de côté, son sillage dérive : celui qui s'y abrite est décalé sous le vent, d'autant plus qu'il est loin, UF 5.12)
   return c.autres.find((a) => a.ecartDevant_m < 0 && -a.ecartDevant_m - ABRI.longueurVelo_m <= RELAIS.porteeRoueSuivie_m
-    && Math.abs(a.ecartLateral_m) < RELAIS.ecartLateralRoueSuivie_m) ?? null;
+    && Math.abs(a.ecartLateral_m - c.soi.deriveSillage_ratio * -a.ecartDevant_m) < RELAIS.ecartLateralRoueSuivie_m) ?? null;
 }
 
 export interface ChoixRelais {
