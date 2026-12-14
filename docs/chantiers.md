@@ -1990,6 +1990,26 @@ En 0.6.3, le premier arrivé d'un groupe de 8 ou 20 gagnait plus, mais le groupe
 - **Le groupe garde de la force à l'arrivée** (26 % à 8, 45 % à 20) : le tour est prudent. Plus de force par tour allait plus vite, mais vidait le meneur dans les côtes et le faisait lâcher.
 - **`npm test` sur cette machine** : vitest signale parfois un délai dépassé vers son processus principal (« Timeout calling onTaskUpdate »), tous les tests réussis ; la 0.6.3 fait de même ici : les tests les plus longs (une minute) bloquent leur processus.
 
+### Hors UF — L'écran d'essai  *(demandé par le propriétaire le 2026-12-14 ; réalisé, version inchangée (0.6.4 : la simulation n'est pas touchée) ; à valider)*
+
+**La demande** (2026-12-14) : alléger les informations à côté de l'écran (il n'en lit guère que les majeures, la vitesse…) ; mieux montrer, par coureur, ce qui touche au groupe et à la course ; une scène plus grande (elle était petite pour 50 coureurs) ; un meilleur menu de création ; pourquoi pas une ébauche du vrai jeu : un menu « nouvel essai », le choix des options de course, l'affichage plein écran et les informations par-dessus. Les vues autres que le banc d'essai sont inutiles.
+
+**Ce qui est fait** (`apps/jeu/src/main.ts`, `banc/menu.ts`, `banc/course.ts`, `banc/vue.ts`, `style.css`).
+- **Le menu** : un écran d'accueil (« Nouvel essai », et « Reprendre l'essai » quand un essai tourne), puis les options de la course en trois blocs : l'étape (terrain, longueur, graine, « au hasard »), le vent (force au curseur, direction), les coureurs (nombre ; à partir de 4, les formes et un coureur faible : aucun, celui que je suis, un autre ; à 2, l'écart et la forme du second). Échap l'ouvre par-dessus la course, qui se met en pause derrière.
+- **La course en plein écran**, et par-dessus, quatre encarts seulement :
+  - *la course* (en haut à gauche) : l'étape, le vent, le temps, la distance de la tête à l'arrivée, et le profil de l'étape avec les groupes (traits blancs) et le coureur suivi (rond) ;
+  - *les commandes* (en haut à droite) : pause, temps, zoom, recommencer, courbes, détails, menu ;
+  - *les groupes* (à droite) : de la tête à l'arrière, chaque groupe avec son nom (tête de course, peloton, isolé, groupe 3…), son nombre de coureurs, son retard sur la tête en secondes, et qui le mène ; un clic suit son meneur ;
+  - *le coureur suivi* (en bas à gauche) : sa vitesse, sa puissance, la pente en gros ; sa force et son fond en jauges ; **son rôle** (il mène, cède le relais, prend le relais, ne relaie pas, dans les roues, seul, chasse, lâché, arrivé) ; sa place (« 12e sur 40, peloton, à 18 s ») ; son Intention en clair et ce qu'il juge des autres (« il collabore · juge 3 plus forts, 2 plus faibles »).
+- **Sur la scène** : le coureur suivi est cerclé et nommé ; survoler un coureur donne son nom, son rôle, sa vitesse, sa puissance et sa force ; un clic le suit.
+- **Le zoom automatique** (le nouveau défaut) : la caméra met le milieu du groupe du coureur suivi au centre de l'écran, et le zoom le cadre, sans descendre sous 9 px/m (en dessous, un coureur n'est plus qu'un point) ni monter au-dessus de 16 ; un long peloton déborde, le coureur suivi reste à l'écran. Les zooms fixes (½ à ×8) restent ; + et − au clavier.
+- **Deux tiroirs, fermés par défaut** : *les courbes* (C), en bas ; *les détails* (D), à droite : le coureur suivi, le sillage, la carte de chaleur, et toute l'ancienne lecture (ligne, roue, relais, envies, Intention, ce qu'il croit des autres…). Fermés, ils ne coûtent rien.
+- **L'arrivée** : l'essai continue jusqu'à ce que tous soient arrivés (avant : jusqu'au premier coureur) ; un encart donne le résultat du coureur suivi, le classement (les dix premiers, et lui) avec les écarts, « Recommencer » et « Nouvel essai ».
+- **Retirés** : les vues Coureur, Étape et Défilement (`etape.ts`, `panneau.ts`, `defilement/vue.ts`, `tools/mesure-defilement.mjs`) ; le décor et la caméra du défilement restent, la scène s'en sert.
+- L'adresse garde les réglages comme avant (`#banc?…`, avec `z=0` pour le zoom automatique) : une adresse d'essai lance directement la course ; sans adresse, on arrive sur le menu.
+
+**Vérifié.** `apps/jeu/test/banc.test.ts` : 5 tests de plus (les groupes et leurs écarts, leur nom, le rôle, le zoom automatique et ses bornes, le zoom automatique par défaut et dans l'adresse). `tools/mesure-banc.mjs` (navigateur) adapté : les courbes se lisent tiroir ouvert ; « hors de sa vue » devient « sous le menu, rien ne tourne »  ; la mesure suit au commit suivant.
+
 ## 11. Chantier 7 — Le joueur  *(ex-chantier 8, renuméroté le 2026-12-13)*
 
 **Critères (à décliner en UF au démarrage)**

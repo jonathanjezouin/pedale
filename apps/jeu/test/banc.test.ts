@@ -8,6 +8,10 @@ import { arbitrageLisible, groupeLisible, intentionLisible, lectureLisible, lire
 import { formesTirees } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
+import {
+  ZOOM_AUTO_MAX_PX_M, ZOOM_AUTO_MIN_PX_M, ecartLisible, groupesSurLaRoute, intentionCourte, nomDuGroupe, roleDuCoureur, zoomAuto,
+} from '../src/banc/course.ts';
+import { ZOOM_MIN_SILHOUETTE_PX_M } from '../src/coureurs/dessin.ts';
 
 // UF 3.4 — Banc d'essai : mémoire bornée des courbes, réglages de l'essai, mise en forme.
 
@@ -337,5 +341,58 @@ describe('banc d’essai : lecture « Ce qu’il croit des autres » (UF 6.2)', 
   });
   it('avant de lire qui que ce soit', () => {
     expect(lectureLisible(undefined)).toBe('Il n\'a encore lu personne.');
+  });
+});
+
+describe('écran d’essai (2026-12-14) : ce qu’on lit de la course par-dessus la scène', () => {
+  const c = (id: string, s_m: number, vitesse_m_s = 10, arrivee_s: number | null = null) => ({ id, s_m, vitesse_m_s, arrivee_s });
+
+  it('les groupes sur la route : un trou d’une seconde fait un nouveau groupe ; écart en temps à la tête ; les arrivés n’y sont pas', () => {
+    const g = groupesSurLaRoute([c('a', 1000), c('b', 997.5), c('c', 995), c('d', 900), c('e', 2000, 10, 300)]);
+    expect(g.map((x) => x.ids)).toEqual([['a', 'b', 'c'], ['d']]);
+    expect(g[0]?.ecart_s).toBe(0);
+    expect(g[1]?.ecart_s).toBeCloseTo(10, 5);
+    expect(g[0]?.queue_m).toBe(995);
+    expect(groupesSurLaRoute([])).toEqual([]);
+  });
+
+  it('le nom d’un groupe : tête de course, peloton (le plus nombreux, s’il est derrière), isolé', () => {
+    const g = groupesSurLaRoute([c('a', 2000), c('b', 1997.5), c('x', 1500), ...Array.from({ length: 6 }, (_, k) => c(`p${k}`, 1000 - 2.5 * k))]);
+    expect(g.map((_, k) => nomDuGroupe(g, k))).toEqual(['Tête de course', 'Isolé', 'Peloton']);
+    expect(nomDuGroupe(groupesSurLaRoute([c('a', 10)]), 0)).toBe('Seul en course');
+    expect(ecartLisible(12.4)).toBe('12 s');
+    expect(ecartLisible(65)).toBe('1 min 05');
+  });
+
+  it('le rôle : il mène, il cède le relais, il ne relaie pas, il est dans les roues, lâché, arrivé', () => {
+    const v = (but: string, relais = false, codes: string[] = []) => ({
+      intention: { but }, relais: relais ? {} : null, chasse: null, manoeuvre: { raisons: codes.map((code) => ({ code, explication: '' })) },
+    }) as never;
+    expect(roleDuCoureur({ arrive: true, volontes: null, rang_n: 1, taille_n: 3 }).texte).toBe('Arrivé');
+    expect(roleDuCoureur({ arrive: false, volontes: v('collaborer'), rang_n: 1, taille_n: 3 }).ton).toBe('mene');
+    expect(roleDuCoureur({ arrive: false, volontes: v('collaborer', true), rang_n: 1, taille_n: 3 }).texte).toBe('Cède le relais');
+    expect(roleDuCoureur({ arrive: false, volontes: v('rester_dans_le_groupe', true), rang_n: 1, taille_n: 3 }).ton).toBe('refus');
+    expect(roleDuCoureur({ arrive: false, volontes: v('collaborer', false, ['prendre_le_relais']), rang_n: 2, taille_n: 3 }).texte).toBe('Prend le relais');
+    expect(roleDuCoureur({ arrive: false, volontes: v('rester_dans_le_groupe'), rang_n: 3, taille_n: 3 }).texte).toBe('Dans les roues, sans relayer');
+    expect(roleDuCoureur({ arrive: false, volontes: v('laisser_filer'), rang_n: 1, taille_n: 1 }).ton).toBe('lache');
+    expect(roleDuCoureur({ arrive: false, volontes: v('suivre_mon_plan'), rang_n: 1, taille_n: 1 }).texte).toBe('Seul');
+    expect(intentionCourte('collaborer')).toBe('il collabore');
+    expect(intentionCourte(undefined)).toBe('–');
+  });
+
+  it('le zoom automatique cadre le groupe, borné : un coureur ne devient jamais un point, un seul coureur ne remplit pas l’écran', () => {
+    expect(zoomAuto(1.75, 450)).toBe(ZOOM_AUTO_MAX_PX_M);
+    expect(zoomAuto(500, 450)).toBe(ZOOM_AUTO_MIN_PX_M);
+    const z = zoomAuto(40, 450);
+    expect(z).toBeGreaterThan(ZOOM_AUTO_MIN_PX_M);
+    expect(z * (40 / 2 + 4)).toBeLessThanOrEqual(450);
+    expect(ZOOM_AUTO_MIN_PX_M).toBeGreaterThanOrEqual(ZOOM_MIN_SILHOUETTE_PX_M);
+  });
+
+  it('le zoom automatique (0) est le zoom par défaut et fait l’aller-retour par l’adresse', () => {
+    expect(REGLAGES_DEFAUT.zoom).toBe(0);
+    expect(ZOOMS[0]).toBe(0);
+    expect(normaliser({}).zoom).toBe(0);
+    expect(lireReglages(ecrireReglages({ ...REGLAGES_DEFAUT, zoom: 2 })).zoom).toBe(2);
   });
 });

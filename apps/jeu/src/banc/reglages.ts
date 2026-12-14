@@ -15,8 +15,11 @@ export const DIRECTIONS_VENT = [
 export type CleDirection = (typeof DIRECTIONS_VENT)[number]['cle'];
 
 export const MULTIPLICATEURS = [1, 4, 16, 64, 256, 1024] as const;
-/** Zooms de la scène, en multiples du zoom de base (6 px/m) : ½ et 1 montrent le marqueur de la vue éloignée, ×2 et au-delà la silhouette du coureur à l'échelle (UF 4.1). */
-export const ZOOMS = [0.5, 1, 2, 4, 8] as const;
+/**
+ * Zooms de la scène, en multiples du zoom de base (6 px/m) : ½ et 1 montrent le marqueur de la vue éloignée, ×2 et au-delà la silhouette du coureur à l'échelle (UF 4.1).
+ * 0 : le zoom automatique (écran d'essai, 2026-12-14), qui cadre le groupe du coureur suivi.
+ */
+export const ZOOMS = [0, 0.5, 1, 2, 4, 8] as const;
 export const KM_MIN = 20, KM_MAX = 250, VENT_MAX_KMH = 60;
 /** Deux coureurs (UF 4.2) : écart du second au départ (m, + devant le premier) et sa forme (%, par rapport au coureur de référence). */
 export const NOMBRES_COUREURS = [1, 2, 4, 8, 20, 50] as const; // (50 : le peloton, UF 5.13)
@@ -53,7 +56,7 @@ export interface ReglagesBanc {
 }
 
 export const REGLAGES_DEFAUT: ReglagesBanc = {
-  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 1, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0, formes: 'identiques', faible: 0,
+  type: 'vallonne', km: 60, graine: 1, ventKmh: 0, direction: 'E', multiplicateur: 64, zoom: 0, coureurs: 1, ecartSecond_m: 30, formeSecond_pourcent: 0, sillage_pourcent: 0, formes: 'identiques', faible: 0,
 };
 
 export const provenanceRad = (cle: CleDirection): number => DIRECTIONS_VENT.find((d) => d.cle === cle)?.rad ?? 0;
@@ -73,7 +76,7 @@ export function normaliser(r: ReglagesPartiels): ReglagesBanc {
     ventKmh: borner(entier(r.ventKmh, d.ventKmh), 0, VENT_MAX_KMH),
     direction: DIRECTIONS_VENT.some((x) => x.cle === r.direction) ? (r.direction as CleDirection) : d.direction,
     multiplicateur: (MULTIPLICATEURS as readonly number[]).includes(r.multiplicateur ?? 0) ? (r.multiplicateur as number) : d.multiplicateur,
-    zoom: (ZOOMS as readonly number[]).includes(r.zoom ?? 0) ? (r.zoom as number) : d.zoom,
+    zoom: r.zoom !== undefined && (ZOOMS as readonly number[]).includes(r.zoom) ? r.zoom : d.zoom,
     coureurs: (NOMBRES_COUREURS as readonly number[]).includes(r.coureurs ?? 0) ? (r.coureurs as number) : d.coureurs,
     ecartSecond_m: borner(entier(r.ecartSecond_m, d.ecartSecond_m), -ECART_MAX_M, ECART_MAX_M),
     formeSecond_pourcent: borner(entier(r.formeSecond_pourcent, d.formeSecond_pourcent), -FORME_SECOND_MAX_POURCENT, FORME_SECOND_MAX_POURCENT),

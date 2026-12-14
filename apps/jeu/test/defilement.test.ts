@@ -3,7 +3,6 @@ import { creerEtape } from '@pedale/sim';
 import {
   ACCELERATION_MAX_ROUTE_EN_HAUT, ANCRAGE_CAP, capLisse, creerCamera, matriceBloc, orientationEffective, rayonVue_m, versEcran,
 } from '../src/defilement/camera.ts';
-import { ecrireReglagesDefilement, lireReglagesDefilement } from '../src/defilement/vue.ts';
 import {
   BORD_PORTEE_M, CacheRecent, IndexSpatial, PAS_M, TAILLE_BLOC_M, construireBloc, nombreBlocs, type GeometrieBloc,
 } from '../src/defilement/blocs.ts';
@@ -168,7 +167,7 @@ describe('blocs de route et décor (UF 2.6)', () => {
   }, 60_000);
 });
 
-describe('choix de la caméra et adresse (UF 2.6)', () => {
+describe('choix de la caméra (UF 2.6 ; l\'adresse de la vue Défilement est partie avec elle le 2026-12-14)', () => {
   it('mode auto : route vers le haut jusqu\'à ×4, nord en haut au-delà ; un choix explicite est respecté', () => {
     expect(ACCELERATION_MAX_ROUTE_EN_HAUT).toBe(4);
     for (const k of [1, 4]) expect(orientationEffective('auto', k)).toBe('cap');
@@ -177,14 +176,4 @@ describe('choix de la caméra et adresse (UF 2.6)', () => {
     expect(orientationEffective('nord', 1)).toBe('nord');
   });
 
-  it('adresse : lecture et écriture des réglages, valeurs hors bornes ou inconnues ignorées', () => {
-    const r = lireReglagesDefilement('#defilement?type=plaine&km=120&graine=77&v=20&k=16&o=nord&z=4&b=desert');
-    expect(r).toEqual({ type: 'plaine', km: 120, graine: 77, vitesse_m_s: 20, acceleration: 16, orientation: 'nord', zoom: 4, biome: 'desert' });
-    expect(lireReglagesDefilement(ecrireReglagesDefilement(r))).toEqual(r);
-    const d = lireReglagesDefilement('#defilement?type=marais&km=5000&graine=-3&v=99&k=7&o=haut&z=3&b=jungle');
-    expect(d).toEqual(lireReglagesDefilement('#defilement')); // tout est retombé sur les valeurs par défaut
-    expect(d.orientation).toBe('auto');
-    expect(d.biome).toBe('auto');
-    expect(d.km).toBe(200);
-  });
 });

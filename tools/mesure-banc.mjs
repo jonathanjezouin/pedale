@@ -24,7 +24,8 @@ const quantile = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Ma
 
 const nav = await chromium.launch();
 const erreursConsole = [];
-const ouvrir = async (hash, { dpr = 1, theme = 'light', largeur = 1280, hauteur = 1100, ralenti = 1 } = {}) => {
+// courbes : ouvre le tiroir des courbes (écran d'essai, 2026-12-14 : fermé par défaut, il couvre le bas de la scène)
+const ouvrir = async (hash, { dpr = 1, theme = 'light', largeur = 1280, hauteur = 1100, ralenti = 1, courbes = false } = {}) => {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: dpr, colorScheme: theme });
   const page = await ctx.newPage();
   if (ralenti > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: ralenti });
@@ -33,7 +34,7 @@ const ouvrir = async (hash, { dpr = 1, theme = 'light', largeur = 1280, hauteur 
   await page.goto(`${url}/#banc${hash}`);
   await page.waitForFunction(() => window.__banc && window.__banc.etat().visible, null, { timeout: 15_000 });
   // on repart du départ et on met en pause dans le même appel : aucune image ne peut faire avancer l'essai entre les deux
-  await page.evaluate(() => { window.__banc.regler({}, true); window.__banc.pause(true); });
+  await page.evaluate((c) => { window.__banc.regler({}, true); window.__banc.pause(true); window.__banc.tiroirs(c, false); }, courbes);
   return page;
 };
 const etat = (page) => page.evaluate(() => window.__banc.etat());
@@ -57,7 +58,7 @@ async function compterCouleurs(page) {
   });
 }
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64');
+  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64', { courbes: true });
   const avant = await compterCouleurs(page);
   await simuler(page, 2400);
   await page.waitForTimeout(200);
@@ -72,7 +73,7 @@ console.log('\n2. Courbes conformes aux données (position de chaque courbe comp
 {
   let pire = 0, n = 0, manques = 0;
   for (const dpr of [1, 2]) {
-    const page = await ouvrir('?type=vallonne&km=80&graine=5&k=64', { dpr });
+    const page = await ouvrir('?type=vallonne&km=80&graine=5&k=64', { dpr, courbes: true });
     await simuler(page, 2100);
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
@@ -136,12 +137,12 @@ console.log('\n4. Coureur autonome : aucun réglage de puissance ni de ligne');
   const page = await ouvrir('?type=vallonne&km=60&graine=2&p=400&k=64&l=course&g=main'); // une adresse d'avant le chantier 3 bis : ses réglages p, l et g sont ignorés
   const r = await page.evaluate(() => ({
     curseur: document.querySelectorAll('.banc-curseur, input.banc-p, .banc-raccourcis').length,
-    selects: [...document.querySelectorAll('.banc select')].map((x) => x.title.slice(0, 30)),
+    selects: [...document.querySelectorAll('.banc select, .menu select')].map((x) => x.title.slice(0, 30)),
     adresse: location.hash, reglages: window.__banc.etat().reglages,
   }));
   verdict('ni curseur de puissance, ni choix de ligne ou d\'effort ; une ancienne adresse est lue sans ses réglages de puissance, de ligne et d\'effort',
-    r.curseur === 0 && r.selects.length === 6 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
-    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (type, vent, nombre de coureurs, formes d'un paquet (UF 5.1), temps, zoom de l'affichage), adresse « ${r.adresse} »`);
+    r.curseur === 0 && r.selects.length === 4 && !/[?&](p|l|g)=/.test(r.adresse) && !('puissance_w' in r.reglages) && !('ligne' in r.reglages),
+    `${r.curseur} élément de réglage de puissance, ${r.selects.length} listes (temps, zoom, coureur suivi, direction du vent du menu ; le reste du menu est en boutons), adresse « ${r.adresse} »`);
   await page.context().close();
 }
 
@@ -167,12 +168,12 @@ console.log('\n6. Arrivée');
 {
   const page = await ouvrir('?type=plaine&km=20&graine=2&k=64');
   await simuler(page, 3 * 3600); const e = await etat(page);
-  const statut = await page.textContent('.banc-statut'); const bouton = await page.textContent('.banc-pilotage button:nth-of-type(7)').catch(() => '');
+  const statut = (await page.evaluate(() => window.__banc.hud().arrivee)) ?? '';
   const t = e.t_s; await simuler(page, 600); const e2 = await etat(page);
-  verdict('arrivée détectée, essai arrêté', e.arrive && e.s_m >= e.longueur_m && statut.startsWith('Arrivée') && e2.t_s === t, `arrivée à ${e.t_s.toFixed(0)} s (${(e.s_m / 1000).toFixed(2)} km), statut « ${statut.slice(0, 60)}… », temps figé après l'arrivée : ${e2.t_s === t}`);
+  verdict('arrivée détectée, essai arrêté', e.arrive && e.s_m >= e.longueur_m && statut.startsWith('Coureur 1 : en ') && e2.t_s === t, `arrivée à ${e.t_s.toFixed(0)} s (${(e.s_m / 1000).toFixed(2)} km), statut « ${statut.slice(0, 60)}… », temps figé après l'arrivée : ${e2.t_s === t}`);
   const dernier = await page.evaluate(() => { const p = window.__banc.echantillons(); return p[p.length - 1]; });
   verdict('dernier point des courbes = arrivée', Math.abs(dernier.s_m - e.s_m) < 1e-6 && dernier.t_s === e.t_s, `dernier point : ${(dernier.s_m / 1000).toFixed(3)} km à ${dernier.t_s.toFixed(0)} s`);
-  await page.click('button:has-text("Recommencer")'); const r = await etat(page);
+  await page.click('.hud-commandes button:has-text("Recommencer")'); const r = await etat(page);
   verdict('« Recommencer » repart du départ', r.t_s < 10 && !r.arrive && r.pointsSerie < 12, `${r.t_s} s simulées et ${r.pointsSerie} points juste après (la boucle réelle a déjà repris)`);
   await page.context().close();
 }
@@ -190,16 +191,17 @@ console.log('\n7. Déterminisme : le découpage du temps ne change pas l\'essai'
   verdict('mêmes valeurs à 1, 90 et 360 appels', egal, `distance ${a.s_m.toFixed(6)} / ${b.s_m.toFixed(6)} / ${c.s_m.toFixed(6)} m ; travail ${a.travail_j.toFixed(3)} / ${b.travail_j.toFixed(3)} / ${c.travail_j.toFixed(3)} J`);
 }
 
-// ── 8. hors de sa vue, la vue ne travaille pas ───────────────────────────────────────────────────────────────────────
-console.log('\n8. Hors de la vue, rien ne tourne');
+// ── 8. sous le menu, l'essai ne travaille pas (écran d'essai, 2026-12-14 : les autres vues sont retirées) ─────────────────────
+console.log('\n8. Sous le menu, rien ne tourne');
 {
   const page = await ouvrir('?type=plaine&km=100&graine=1&k=64');
   await page.evaluate(() => window.__banc.pause(false)); await page.waitForTimeout(1200);
   const avant = await etat(page);
-  await page.click('nav.vues button:has-text("Étape")'); await page.waitForTimeout(300);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  const menu = await page.isVisible('.menu');
   const t1 = (await etat(page)).t_s; await page.waitForTimeout(1500); const t2 = (await etat(page)).t_s; const pts = (await etat(page)).pointsSerie;
-  await page.click('nav.vues button:has-text("Banc")'); await page.waitForTimeout(1200); const apres = await etat(page);
-  verdict('la simulation s\'arrête hors de la vue et reprend à son retour', avant.t_s > 0 && t2 === t1 && apres.t_s > t2 && pts >= 1, `t : ${avant.t_s.toFixed(0)} s en vue → ${t1.toFixed(0)} → ${t2.toFixed(0)} s hors de la vue → ${apres.t_s.toFixed(0)} s au retour`);
+  await page.click('.menu-accueil button:has-text("Reprendre")'); await page.waitForTimeout(1200); const apres = await etat(page);
+  verdict('l\'essai s\'arrête sous le menu (Échap) et reprend avec « Reprendre l\'essai »', menu && avant.t_s > 0 && t2 === t1 && apres.t_s > t2 && pts >= 1, `menu ouvert : ${menu} ; t : ${avant.t_s.toFixed(0)} s → ${t1.toFixed(0)} → ${t2.toFixed(0)} s sous le menu → ${apres.t_s.toFixed(0)} s après`);
   await page.context().close();
 }
 
@@ -250,14 +252,14 @@ console.log('\n9 bis. Fluidité du mouvement du coureur (position réellement de
 // ── 10. thème sombre et petit écran ──────────────────────────────────────────────────────────────────────────────────────
 console.log('\n10. Thème sombre et écran étroit');
 {
-  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64', { theme: 'dark' });
+  const page = await ouvrir('?type=montagne&km=60&graine=3&k=64', { theme: 'dark', courbes: true });
   await simuler(page, 1500); await page.waitForTimeout(200);
   const n = await compterCouleurs(page);
   const fond = await page.evaluate(() => { const cv = document.querySelector('canvas.cv-courbes'); const d = cv.getContext('2d').getImageData(3, 3, 1, 1).data; return [d[0], d[1], d[2]]; });
   verdict('courbes visibles en thème sombre, fond sombre', Object.values(n).every((x) => x > 300) && fond[0] < 80, `pixels par série ${JSON.stringify(n)} ; fond du graphique rgb(${fond.join(',')})`);
   if (captures) await page.screenshot({ path: 'docs/captures/uf-3-4-essai-sombre.png', fullPage: true });
   await page.context().close();
-  const etroit = await ouvrir('?type=montagne&km=60&graine=3&k=64', { largeur: 390, hauteur: 900 });
+  const etroit = await ouvrir('?type=montagne&km=60&graine=3&k=64', { largeur: 390, hauteur: 900, courbes: true });
   await simuler(etroit, 900); await etroit.waitForTimeout(200);
   const defilementHoriz = await etroit.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const n2 = await compterCouleurs(etroit);
@@ -269,7 +271,7 @@ console.log('\n10. Thème sombre et écran étroit');
 // ── 10 bis. la vitesse de sécurité (UF 3.6) ; les trois lignes imposées se comparent désormais hors du banc (tools/verifier-virages.mjs) ──────────
 console.log('\n10 bis. Vitesse de sécurité');
 {
-  const page = await ouvrir('?type=montagne&km=40&graine=3&k=64');
+  const page = await ouvrir('?type=montagne&km=40&graine=3&k=64', { courbes: true });
   await simuler(page, 1500); await page.waitForTimeout(200);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
@@ -293,7 +295,7 @@ console.log('\n10 bis. Vitesse de sécurité');
 // ── 10 quater. le coureur choisit sa ligne et optimise son effort (UF 3.7 et 3.8) ─────────────────────────────────────────
 console.log('\n10 quater. Le coureur optimise son effort : plan, courbes planifiée / réalisée, estimation du reste');
 {
-  const page = await ouvrir('?type=montagne&km=120&graine=1&k=256');
+  const page = await ouvrir('?type=montagne&km=120&graine=1&k=256', { courbes: true });
   await simuler(page, 9000); await page.waitForTimeout(300);
   const r = await page.evaluate(() => {
     const pts = window.__banc.echantillons();
