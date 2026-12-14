@@ -16,7 +16,7 @@ const plat = (km: number): ProfilConnu => ({ pas_m: PAS, longueur_m: km * 1000, 
 const autre = (id: string, ecartDevant_m: number, ecartLateral_m = 0): CroyanceAutre =>
   ({ id, ecartDevant_m, ecartLateral_m, vitesse_m_s: 11, acceleration_m_s2: 0, signeDePasser: false, fatigueEstimee_ratio: 0 });
 const avis = (id: string, verdict: Verdict, tete_s = 0): EstimationAutre => ({
-  id, verdict, bas_ratio: null, haut_ratio: null, vu_s: 600, tete_s, decroches_n: 0, decrocheEnCote_n: 0, recolles_n: 0, nonVuDepuis_s: 0, confiance_ratio: 1,
+  id, verdict, bas_ratio: null, haut_ratio: null, vu_s: 600, tete_s, decroches_n: 0, decrocheEnCote_n: 0, recolles_n: 0, partage: { tete_s: 0, groupe_s: 0 }, nonVuDepuis_s: 0, confiance_ratio: 1,
 });
 
 interface Soi { charge?: number; enTete_s?: number; force?: number }

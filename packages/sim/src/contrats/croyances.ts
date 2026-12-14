@@ -105,6 +105,17 @@ export interface Croyances {
   readonly groupe: CroyancesGroupe | null;
   /** Ce qu'il croit des autres coureurs (UF 6.2), d'après ce qu'il a vu d'eux depuis le départ (absent : rien encore), du plus récemment vu au plus ancien. */
   readonly lecture?: readonly EstimationAutre[];
+  /** Ce qu'il a donné ces dernières minutes (UF 6.5) : son temps en tête de son groupe, et son temps dans un groupe (absent : avant sa première lecture). */
+  readonly partage?: PartageRecent;
+}
+
+/**
+ * Le travail de tête récent (UF 6.5) : le temps passé à mener son groupe, et le temps passé dans ce groupe, comptés ces dernières minutes (un temps
+ * ancien compte de moins en moins : il s'efface en `LECTURE.partage_s`). Leur rapport est la part qu'on a prise ; c'est ce qu'il compare.
+ */
+export interface PartageRecent {
+  readonly tete_s: number;
+  readonly groupe_s: number;
 }
 
 /** Comment il juge un autre coureur, par rapport à lui (UF 6.2). */
@@ -126,6 +137,8 @@ export interface EstimationAutre {
   readonly decroches_n: number;
   readonly decrocheEnCote_n: number;
   readonly recolles_n: number;
+  /** Ce qu'il l'a vu donner ces dernières minutes (UF 6.5) : son temps en tête de leur groupe, et son temps dans leur groupe. */
+  readonly partage: PartageRecent;
   /** Il y a combien de temps il l'a vu pour la dernière fois. */
   readonly nonVuDepuis_s: number;
   /** Sa confiance dans ce verdict, de 0 à 1 : elle croît avec ce qu'il a vu, et s'efface quand il ne le voit plus. */

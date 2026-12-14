@@ -41,6 +41,7 @@ export const LECTURE = {
   oubli_s: 600,
   recolle_s: 6, // il l'a vu revenir s'il l'avait vu, hors de son groupe, à sa lecture d'avant (moins de 6 s)
   bandeLaterale_m: 5.2, // pour l'abri d'un autre, il ne regarde que ceux à moins de 5,2 m de lui sur le côté (4 largeurs du sillage le plus large, 1,2 m, plus le mur)
+  partage_s: 900, // UF 6.5 : le travail de tête récent, le sien et celui des autres, s'efface en 15 min (un temps de tête d'il y a 15 min compte pour 37 %)
 } as const;
 
 /**
@@ -49,9 +50,27 @@ export const LECTURE = {
  * encore tout ou rien pour « rester dans le groupe » ; elles deviendront continues quand l'Intention comparera ce que le groupe lui rapporte à ce qu'il
  * ferait seul (UF 6.3, 6.6). Pas de tenue : ses choix suivent sa situation à chaque réévaluation (toutes les 10 s, ou sur déclencheur), comme avant.
  */
+/**
+ * Se comparer (UF 6.5) : il juge ceux de son groupe qu'il a vus au moins 7 min 30 ces dernières minutes (le départ arrêté, où le premier mène seul, ne compte plus guère) (temps compté qui s'efface, `LECTURE.partage_s`)
+ * et qu'il voit encore. Mécontent quand les autres font moins de 50 % de ce que leur force permettrait s'ils en faisaient autant que lui (au-delà de la
+ * tolérance), pleinement à moins de 15 % ; seulement s'il a lui-même mené au moins la moitié d'une part égale.
+ */
+export const COMPARER = {
+  vuMin_s: 450,
+  nonVuMax_s: 30,
+  tolerance_ratio: 0.5,
+  plein_ratio: 0.85,
+  partMinimale_ratio: 0.5,
+  // ce qu'il attend d'un autre suit sa force crue à la puissance 6 : d'un coureur qu'il croit à 90 % de lui, 53 % de sa part (UF 6.4 : à 17 % de forme d'écart, le temps en tête va de 1 à 5)
+  sensibiliteForce: 6,
+} as const;
+
 export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
-  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1 },
+  // (UF 6.5) ne pas rouler pour qui ne relaie pas : contre « collaborer » dès la moitié du mécontentement, contre « suivre sans relayer » au-delà de `nePlusRouler_ratio`
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1 },
+  nePlusRouler_ratio: 0.7,
+  rancune_ratio: 0.2, // UF 6.5 : qui a cessé de relayer s'y remet 20 points de mécontentement plus bas qu'il n'avait cessé
   forceRelais_ratio: 0.3,
   forceRelaisFaible_ratio: 0.3, // UF 6.4 : celui qui se croit plus faible que son groupe ménage plus sa force : jusqu'à 60 % de sa force avant de collaborer pleinement (le plus faible de tous) ; quand elle baisse, il saute ses tours
 

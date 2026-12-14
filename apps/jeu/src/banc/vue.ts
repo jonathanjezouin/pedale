@@ -16,7 +16,7 @@ import {
 } from '../format.ts';
 import { capDuVelo, positionAffichee } from './affichage.ts';
 import {
-  ecartLisible as ecartTemps, groupesSurLaRoute, intentionCourte, nomDuGroupe, roleDuCoureur, zoomAuto, type GroupeSurLaRoute,
+  ecartLisible as ecartTemps, groupesSurLaRoute, intentionCourte, mecontentementCourt, nomDuGroupe, roleDuCoureur, zoomAuto, type GroupeSurLaRoute,
 } from './course.ts';
 import { monterGraphiques } from './graphiques.ts';
 import {
@@ -552,7 +552,8 @@ export function monterVueBanc(parent: HTMLElement, actions: { menu(): void }): V
     const lecture = t?.interpreter.produit.etage === 'croyances' ? t.interpreter.produit.lecture : null;
     const forts = lecture?.filter((e) => e.verdict === 'plus_fort').length ?? 0, faibles = lecture?.filter((e) => e.verdict === 'plus_faible').length ?? 0;
     const juge = lecture && lecture.length > 0 && forts + faibles > 0 ? ` · juge ${forts} plus fort${forts > 1 ? 's' : ''}, ${faibles} plus faible${faibles > 1 ? 's' : ''}` : '';
-    poserTexte(cTete2, i.coureurs.length > 1 && c.arrivee_s === null ? `${intentionCourte(v?.intention.but)}${juge}` : '');
+    const mecontent = mecontentementCourt(v?.intention.raisons);
+    poserTexte(cTete2, i.coureurs.length > 1 && c.arrivee_s === null ? `${intentionCourte(v?.intention.but)}${mecontent ? ` · ${mecontent}` : ''}${juge}` : '');
     cTete2.hidden = cTete2.textContent === '';
     majBulle();
   }

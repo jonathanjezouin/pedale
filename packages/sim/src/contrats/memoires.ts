@@ -1,5 +1,5 @@
 import type { CoureurId, ProfilConnu } from './commun.ts';
-import type { EstimationAutre, RouteConnue } from './croyances.ts';
+import type { EstimationAutre, PartageRecent, RouteConnue } from './croyances.ts';
 import type { PlanEffort, Volontes } from './volontes.ts';
 
 // Un bloc de mémoire par étage (décision Q5, architecture.md §8). Passé en entrée, rendu en sortie.
@@ -41,6 +41,8 @@ export interface MemoireInterpreter {
   readonly lecture?: readonly EstimationAutre[];
   /** L'abri qu'il a eu ces dernières minutes, lissé (UF 6.3 ; absent : avant sa première lecture). */
   readonly abriVecu_ratio?: number;
+  /** Ce qu'il a donné ces dernières minutes (UF 6.5), à sa dernière lecture de la course (absent : avant la première). */
+  readonly partage?: PartageRecent & { readonly instant_s: number };
 }
 
 /**
@@ -72,6 +74,8 @@ export interface MemoireAutre {
   readonly lache_w: number | null;
   /** Les fois où il l'a vu revenir sur son groupe par l'arrière. */
   readonly recolles_n: number;
+  /** Ce qu'il l'a vu donner ces dernières minutes (UF 6.5 ; absent : une mémoire d'avant). */
+  readonly partage?: PartageRecent;
   /** La dernière fois qu'il l'a vu en descente (null : jamais) : sa puissance lissée en garde la trace un moment. */
   readonly descente_s?: number | null;
 }

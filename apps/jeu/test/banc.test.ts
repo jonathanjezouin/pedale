@@ -9,7 +9,7 @@ import { formesTirees } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 import {
-  ZOOM_AUTO_MAX_PX_M, ZOOM_AUTO_MIN_PX_M, ecartLisible, groupesSurLaRoute, intentionCourte, nomDuGroupe, roleDuCoureur, zoomAuto,
+  ZOOM_AUTO_MAX_PX_M, ZOOM_AUTO_MIN_PX_M, ecartLisible, groupesSurLaRoute, intentionCourte, nomDuGroupe, roleDuCoureur, zoomAuto, mecontentementCourt,
 } from '../src/banc/course.ts';
 import { ZOOM_MIN_SILHOUETTE_PX_M } from '../src/coureurs/dessin.ts';
 
@@ -331,7 +331,7 @@ describe('banc d’essai : lecture « Intention » (UF 6.1)', () => {
 
 describe('banc d’essai : lecture « Ce qu’il croit des autres » (UF 6.2)', () => {
   const e = (id: string, verdict: 'plus_fort' | 'egal' | 'plus_faible' | 'inconnu', bas_ratio: number | null, haut_ratio: number | null) => ({
-    id, verdict, bas_ratio, haut_ratio, vu_s: 300, tete_s: 0, decroches_n: 0, decrocheEnCote_n: 0, recolles_n: 0, nonVuDepuis_s: 0, confiance_ratio: 0.5,
+    id, verdict, bas_ratio, haut_ratio, vu_s: 300, tete_s: 0, decroches_n: 0, decrocheEnCote_n: 0, recolles_n: 0, partage: { tete_s: 0, groupe_s: 0 }, nonVuDepuis_s: 0, confiance_ratio: 0.5,
   });
   it('compte ses verdicts et nomme les plus nets de chaque côté', () => {
     const txt = lectureLisible([
@@ -394,5 +394,14 @@ describe('écran d’essai (2026-12-14) : ce qu’on lit de la course par-dessus
     expect(ZOOMS[0]).toBe(0);
     expect(normaliser({}).zoom).toBe(0);
     expect(lireReglages(ecrireReglages({ ...REGLAGES_DEFAUT, zoom: 2 })).zoom).toBe(2);
+  });
+});
+
+describe('écran d’essai — le mécontentement (UF 6.5)', () => {
+  it('tiré de la raison de son Intention : le taux et ceux qu’il nomme ; rien s’il ne l’est pas', () => {
+    const raison = { code: 'mecontent', explication: "J'ai mené 38 % du temps ces dernières minutes ; les autres ont fait 20 % de ce que leur force permet (coureur-4, coureur-7). Je suis mécontent (62 %)." };
+    expect(mecontentementCourt([raison])).toBe('mécontent (62 %) : coureur-4, coureur-7');
+    expect(mecontentementCourt([{ code: 'autre', explication: '' }])).toBe('');
+    expect(mecontentementCourt(undefined)).toBe('');
   });
 });

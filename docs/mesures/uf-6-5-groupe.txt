@@ -1,0 +1,41 @@
+UF 6.5 — 8 coureurs, formes tirées, 40 km de plaine sans vent : 0.6.4 | 0.6.5 (premier–dernier arrivé, changements d'intention par coureur et par heure, mécontentement moyen, part du temps à « ne plus rouler »)
+1 3583–3762 s, chg/h moy 1.1 max 2.9, mec moy 0.00, ne plus rouler 0.0% | 3605–3608 s, chg/h moy 3.1 max 7.0, mec moy 0.02, ne plus rouler 0.0%
+2 3676–3689 s, chg/h moy 5.8 max 12.7, mec moy 0.00, ne plus rouler 0.0% | 3650–3651 s, chg/h moy 1.6 max 3.9, mec moy 0.02, ne plus rouler 0.0%
+3 3579–3797 s, chg/h moy 1.3 max 5.7, mec moy 0.00, ne plus rouler 0.0% | 3579–3797 s, chg/h moy 1.3 max 5.7, mec moy 0.00, ne plus rouler 0.0%
+4 3622–3624 s, chg/h moy 0.8 max 3.0, mec moy 0.00, ne plus rouler 0.0% | 3639–3643 s, chg/h moy 3.8 max 9.9, mec moy 0.02, ne plus rouler 0.1%
+5 3690–3691 s, chg/h moy 3.2 max 8.8, mec moy 0.00, ne plus rouler 0.0% | 3691–3738 s, chg/h moy 2.5 max 5.8, mec moy 0.01, ne plus rouler 0.0%
+6 3639–3663 s, chg/h moy 2.1 max 4.9, mec moy 0.00, ne plus rouler 0.0% | 3644–3644 s, chg/h moy 2.0 max 4.0, mec moy 0.02, ne plus rouler 0.0%
+
+Profiteur (le plus fort, coureur-5, croit sa force vide), graine 3. Sans profiteur (0.6.4) :
+graine 3 n 8 40 km : arrivée 3579–3797 s, moyenne 40.23 km/h
+graine 3 n 8 40 km profiteur 4 : arrivée 3680–3753 s, moyenne 39.13 km/h
+  coureur    forme  -0% tête  10% arr 3680 chg/h   8.6 mec moy 0.00 max 0.00 [collabor 77%, rester_d 21%] 
+  coureur-2  forme  -8% tête   6% arr 3680 chg/h   6.7 mec moy 0.01 max 0.21 [collabor 50%, rester_d 48%, tenir_mo 0%] c5×208 c4×208
+  coureur-3  forme   3% tête  21% arr 3680 chg/h   4.8 mec moy 0.03 max 0.60 [collabor 95%, rester_d 4%] c5×592 c4×448
+  coureur-4  forme  -1% tête   7% arr 3680 chg/h   4.8 mec moy 0.00 max 0.00 [collabor 91%, rester_d 7%, tenir_mo 0%] 
+  coureur-5  forme   8% tête   3% arr 3680 chg/h   0.0 mec moy 0.00 max 0.00 [rester_d 98%] 
+  coureur-6  forme   5% tête  23% arr 3680 chg/h   4.8 mec moy 0.03 max 0.37 [collabor 98%, rester_d 1%, suivre_m 0%] c5×684 c4×652
+  coureur-7  forme -10% tête   3% arr 3753 chg/h   3.8 mec moy 0.00 max 0.11 [collabor 45%, rester_d 17%, suivre_m 38%] c5×64 c4×64
+  coureur-8  forme   2% tête  24% arr 3680 chg/h   1.0 mec moy 0.11 max 0.49 [collabor 96%, rester_d 2%] c5×1544 coureur×1540
+
+Tous se croient lésés (graines 1, 3, 5) ; un coureur seul de forme 0 : 3666, 3659, 3698 s :
+graine 1 n 8 40 km profiteur tous : arrivée 3565–3631 s, moyenne 40.40 km/h
+graine 3 n 8 40 km profiteur tous : arrivée 3611–3797 s, moyenne 39.88 km/h
+graine 5 n 8 40 km profiteur tous : arrivée 3652–3837 s, moyenne 39.43 km/h
+
+File (les 7 courses de file.test.ts, 15 min) : poids de la rancœur à 0 (comme 0.6.4), puis 0.6.5
+1      pertes 2 groupes 1 creux 1.94 | collabor 100.0%
+1 vent pertes 1 groupes 2 creux 1.34 | collabor 98.5%, suivre_m 1.5%
+2      pertes 2 groupes 1 creux 1.20 | collabor 100.0%
+2 vent pertes 0 groupes 1 creux 1.59 | collabor 100.0%
+3      pertes 0 groupes 1 creux 1.15 | collabor 100.0%
+3 vent pertes 1 groupes 1 creux 1.18 | collabor 100.0%
+20 vent pertes 1 groupes 1 creux 1.63 | collabor 100.0%
+
+1      pertes 2 groupes 1 creux 1.94 | collabor 100.0%
+1 vent pertes 1 groupes 2 creux 1.34 | collabor 98.1%, suivre_m 1.5%, rester_d 0.3%
+2      pertes 2 groupes 1 creux 1.20 | collabor 100.0%
+2 vent pertes 0 groupes 1 creux 1.32 | collabor 96.3%, ne_plus_ 1.4%, rester_d 2.4%
+3      pertes 0 groupes 1 creux 1.40 | collabor 97.6%, rester_d 2.4%
+3 vent pertes 0 groupes 1 creux 1.02 | collabor 98.5%, rester_d 1.5%
+20 vent pertes 1 groupes 1 creux 1.44 | collabor 95.3%, ne_plus_ 1.9%, rester_d 2.8%

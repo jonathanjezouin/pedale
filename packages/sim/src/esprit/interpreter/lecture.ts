@@ -1,6 +1,6 @@
 // Lire la course (UF 6.2) : ce qu'il retient de chaque autre coureur, et ce qu'il en conclut de sa force, par rapport à lui. Tout vient de ce qu'il voit
 // (places, vitesses, le signe de peine) et de SON modèle de l'effort : jamais des vrais chiffres. Rien ne s'en sert encore pour décider (UF 6.4 et suivantes).
-import type { CroyanceAutre, EchantillonRoute, EstimationAutre, MemoireAutre, Verdict } from '../../contrats/index.ts';
+import type { CroyanceAutre, EchantillonRoute, EstimationAutre, MemoireAutre, PartageRecent, Verdict } from '../../contrats/index.ts';
 import { ABRI, EFFORT, LECTURE } from '../parametres.ts';
 import { abriEn } from './abri.ts';
 
@@ -54,6 +54,15 @@ export interface Vue {
   readonly ventDeFace_m_s: number;
   readonly ventDeTravers_m_s: number;
   readonly derive_ratio: number;
+}
+
+/** Le travail de tête récent (UF 6.5), un `dt` plus tard : l'ancien s'efface (en `LECTURE.partage_s`), et `dt` compte s'il était dans le groupe, ou en tête. */
+export function partagePlusTard(avant: PartageRecent | undefined, dt: number, enTete: boolean, dansLeGroupe: boolean): PartageRecent {
+  const f = Math.exp(-Math.max(0, dt) / LECTURE.partage_s);
+  return {
+    tete_s: (avant?.tete_s ?? 0) * f + (enTete && dansLeGroupe ? dt : 0),
+    groupe_s: (avant?.groupe_s ?? 0) * f + (dansLeGroupe ? dt : 0),
+  };
 }
 
 /** Rapproche une borne de ce qu'une lecture indique, d'un tiers de l'écart, et seulement si elle la resserre (`vers` : +1 pour monter une borne basse, −1 pour descendre une haute). */
@@ -121,6 +130,8 @@ export function relireLaCourse(memoire: readonly MemoireAutre[], vue: Vue): Memo
       lache_w: confirme ? Math.min(m?.lache_w ?? Infinity, (m?.sortie as NonNullable<MemoireAutre['sortie']>).pourRester_w) : m?.lache_w ?? null,
       recolles_n: (m?.recolles_n ?? 0) + (recolle ? 1 : 0),
       descente_s,
+      // ce qu'il l'a vu donner ces dernières minutes (UF 6.5) : le temps où il menait leur groupe, le temps où il y était
+      partage: partagePlusTard(m?.partage, dt, tete === a.id, dedans),
     });
   }
   // ceux qu'il ne voit plus : il s'en souvient (ils ne sont plus dans son groupe)
@@ -143,7 +154,7 @@ export function estimerLesAutres(memoire: readonly MemoireAutre[], instant_s: nu
     const nonVuDepuis_s = instant_s - m.dernierVu_s;
     return {
       id: m.id, verdict, bas_ratio: b, haut_ratio: h, vu_s: m.vu_s, tete_s: m.tete_s, decroches_n: m.decroches_n, decrocheEnCote_n: m.decrocheEnCote_n,
-      recolles_n: m.recolles_n, nonVuDepuis_s,
+      recolles_n: m.recolles_n, partage: m.partage ?? { tete_s: 0, groupe_s: 0 }, nonVuDepuis_s,
       confiance_ratio: (1 - Math.pow(0.5, m.vu_s / LECTURE.confiance_s)) * Math.pow(0.5, nonVuDepuis_s / LECTURE.oubli_s),
     };
   });

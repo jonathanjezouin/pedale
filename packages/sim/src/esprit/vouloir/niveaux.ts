@@ -4,7 +4,7 @@ import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
-import { deciderRelais } from './relais.ts';
+import { SANS_RELAYER, deciderRelais } from './relais.ts';
 import { deciderBalancier } from './balancier.ts';
 import { decrochage, deciderChasse, devantDe, plafondDe, prevoir, situation, type ChoixChasse } from './chasse.ts';
 import { aPasser, cibleAChasser, passer, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
@@ -200,7 +200,7 @@ export function evaluerManoeuvre(
 
   // hors de son groupe : la roue d'un coureur à portée devant lui (UF 4.4), ou celui qu'il voit plus loin et qu'il pourrait chasser (UF 5.6)
   // (celui qui suit sans relayer, UF 6.4, ne passe pas celui qui lui fait signe : il reste dans sa roue)
-  const prendRelais = intention.but !== 'rester_dans_le_groupe';
+  const prendRelais = !SANS_RELAYER.includes(intention.but);
   const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais) : { roue: null, raison: null };
   const groupe = c.groupe;
   // il revient encore sur la roue devant lui (loin, et nettement plus vite qu'elle) : il la prend d'abord (UF 4.4), le balancier viendra au contact
@@ -291,9 +291,9 @@ export function evaluerManoeuvre(
     puissanceMax_w: enRoue && autre === enRoue && decision ? decision.puissanceMax_w : puissanceMax_w,
   };
   // prendre un relais (UF 6.4) : en tête de son groupe, celui qui collabore mène son tour, puis le cède ; celui qui suit sans relayer le cède tout de suite
-  const dansSonGroupe = collabore || intention.but === 'rester_dans_le_groupe';
+  const dansSonGroupe = collabore || SANS_RELAYER.includes(intention.but);
   const enTete = groupe !== null && groupe.devant_n === 0 && groupe.derriere_n > 0 && !choix.roue && !passage;
-  const relais = plan !== null && dansSonGroupe ? deciderRelais(c, collabore, enTete, relaisPrecedent, bornerD, relaisRefuse_s)
+  const relais = plan !== null && dansSonGroupe ? deciderRelais(c, collabore, enTete, relaisPrecedent, bornerD, relaisRefuse_s, intention.but === 'ne_plus_rouler')
     : { relais: null, raison: null, ecarte: false, ...(relaisRefuse_s === undefined ? {} : { refuse_s: relaisRefuse_s }) };
   const cede = relais.relais !== null;
   // en tête de son groupe (UF 6.3), s'il compte sur l'abri : il en tient l'allure de son plan, plus vite que seul, jusqu'à ce que son cadre lui permet
@@ -313,7 +313,8 @@ export function evaluerManoeuvre(
       tourIci ? 'puissanceEffortCourt_w' : 'puissanceVisee_w', intention.cadre)
     : visee_w;
   // il s'est écarté : il se laisse passer par celui à qui il cède (Agir règle sa vitesse sur la sienne, un peu en dessous)
-  const cedeA = cede && relais.ecarte ? c.autres.find((a) => a.id === relais.relais?.id) ?? null : null;
+  // (UF 6.5 : celui qui ne roule plus pour les autres ne lève pas le pied : il s'écarte et continue à son plan ; qui veut passe)
+  const cedeA = cede && relais.ecarte && intention.but !== 'ne_plus_rouler' ? c.autres.find((a) => a.id === relais.relais?.id) ?? null : null;
   const roueTenue: RoueTenue | null = cedeA ? {
     id: cedeA.id, ecartVise_m, ecartRoues_m: ecartRoues_m(cedeA), ecartLateral_m: cedeA.ecartLateral_m, vitesseRoue_m_s: cedeA.vitesse_m_s, vitesse_m_s: c.soi.vitesse_m_s,
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0, abri_ratio: c.soi.abriEstime_ratio, puissanceMax_w,

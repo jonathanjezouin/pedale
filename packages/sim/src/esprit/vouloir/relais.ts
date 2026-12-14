@@ -9,6 +9,9 @@ import { ABRI, RELAIS, ROUE } from '../parametres.ts';
  * Où il se croit dans son groupe (UF 6.4, d'après sa lecture, UF 6.2) : parmi ceux qu'il voit et qu'il a jugés, la part des plus forts que lui moins la part des
  * plus faibles. De −1 (il se croit le plus fort de tous) à 1 (le plus faible) ; 0 s'il ne sait pas. Il en tire la longueur de ses tours, et s'il en prend.
  */
+/** Les buts de l'Intention où il reste dans le groupe sans relayer (UF 6.4, 6.5) : il ne passe pas celui qui lui fait signe, et cède la tête dès qu'il s'y trouve. */
+export const SANS_RELAYER: readonly string[] = ['rester_dans_le_groupe', 'ne_plus_rouler'];
+
 export function faiblesseCrue(c: Croyances): number {
   const vus = new Set(c.autres.map((a) => a.id));
   const juges = (c.lecture ?? []).filter((e) => vus.has(e.id) && e.verdict !== 'inconnu');
@@ -38,7 +41,7 @@ export interface ChoixRelais {
  * chargé) ; sinon il ne cède rien. `enTete` : il mène son groupe (personne devant, quelqu'un derrière). `borner` : la chaussée qu'il s'autorise.
  */
 export function deciderRelais(
-  c: Croyances, collabore: boolean, enTete: boolean, precedent: RelaisCede | null, borner: (d_m: number) => number, refuse_s?: number,
+  c: Croyances, collabore: boolean, enTete: boolean, precedent: RelaisCede | null, borner: (d_m: number) => number, refuse_s?: number, exige = false,
 ): ChoixRelais {
   const L = ABRI.longueurVelo_m;
   const AUCUN: ChoixRelais = { relais: null, raison: null, ecarte: false, ...(refuse_s === undefined ? {} : { refuse_s }) };
@@ -79,7 +82,8 @@ export function deciderRelais(
   if (!suiveur) return AUCUN;
   // (celui qui ne relaie pas ne fait signe qu'à un suiveur qu'il a déjà vu mener, d'après sa lecture (UF 6.2) : à celui qui ne mène jamais non plus, il ne
   // demande rien)
-  if (!collabore && ((c.lecture ?? []).find((e) => e.id === suiveur.id)?.tete_s ?? 0) < RELAIS.tourMini_s) return AUCUN;
+  // (UF 6.5 : celui qui ne roule plus pour les autres, `exige`, le demande à qui est dans sa roue, qu'il l'ait vu mener ou non)
+  if (!collabore && !exige && ((c.lecture ?? []).find((e) => e.id === suiveur.id)?.tete_s ?? 0) < RELAIS.tourMini_s) return AUCUN;
   // il s'écarte du côté du centre de la chaussée s'il y a la place, de l'autre sinon
   const soi_m = c.soi.decalage_m;
   const prefere = soi_m > 0 ? -1 : 1;
@@ -92,7 +96,7 @@ export function deciderRelais(
     ...(refuse_s === undefined ? {} : { refuse_s }),
     raison: !collabore ? {
       code: 'ceder_le_relais',
-      explication: `Je ne relaie pas : je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.`,
+      explication: `${exige ? 'Je ne roule plus pour les autres' : 'Je ne relaie pas'} : je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.`,
     } : {
       code: 'ceder_le_relais',
       explication: `Mes jambes ont chargé : j'ai fait mon tour (${Math.round(c.soi.enTeteDepuis_s)} s). Je fais signe à ${suiveur.id} de passer et je m'écarte par la ${decalage_m > soi_m ? 'gauche' : 'droite'}.`,

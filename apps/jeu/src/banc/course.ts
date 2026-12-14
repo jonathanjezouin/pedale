@@ -70,11 +70,21 @@ export function nomDuGroupe(groupes: readonly GroupeSurLaRoute[], k: number): st
 export const INTENTIONS: Readonly<Record<string, string>> = {
   collaborer: 'il collabore',
   rester_dans_le_groupe: 'il suit sans relayer',
+  ne_plus_rouler: 'il ne roule plus pour les autres',
   laisser_filer: 'il laisse filer le groupe',
   suivre_mon_plan: 'il roule à son plan',
   tenir_mon_seuil: 'il tient son seuil',
   laisser_rouler: 'il se laisse rouler',
 };
+/** Son mécontentement (UF 6.5), tiré de la raison « mecontent » de son Intention : « mécontent (62 %) : coureur-4, coureur-7 » ; '' s'il ne l'est pas. */
+export function mecontentementCourt(raisons: readonly { readonly code: string; readonly explication: string }[] | undefined): string {
+  const r = raisons?.find((x) => x.code === 'mecontent');
+  if (!r) return '';
+  const taux = /mécontent \((\d+) %\)/.exec(r.explication)?.[1];
+  const qui = /permet \(([^)]*)\)/.exec(r.explication)?.[1];
+  return `mécontent${taux ? ` (${taux} %)` : ''}${qui ? ` : ${qui}` : ''}`;
+}
+
 export const intentionCourte = (but: string | undefined): string => (but ? INTENTIONS[but] ?? but.replace(/_/g, ' ') : '–');
 
 export type Ton = 'mene' | 'relais' | 'refus' | 'abri' | 'seul' | 'lache' | 'arrive';
@@ -90,6 +100,7 @@ export function roleDuCoureur(e: { readonly arrive: boolean; readonly volontes: 
   const but = v?.intention.but;
   if (but === 'laisser_filer') return { texte: 'Lâché', ton: 'lache' };
   if (e.taille_n <= 1) return { texte: v?.chasse ? 'Chasse' : 'Seul', ton: 'seul' };
+  if (but === 'ne_plus_rouler') return { texte: 'Ne roule plus pour eux', ton: 'refus' };
   if (v?.relais) return but === 'collaborer' ? { texte: 'Cède le relais', ton: 'relais' } : { texte: 'Ne relaie pas', ton: 'refus' };
   if (v?.manoeuvre.raisons.some((r) => r.code === 'prendre_le_relais')) return { texte: 'Prend le relais', ton: 'relais' };
   if (e.rang_n === 1) return { texte: 'Mène', ton: 'mene' };
