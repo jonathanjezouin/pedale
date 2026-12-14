@@ -18,7 +18,9 @@ export interface ChoixRoue {
  * (90 % de l'allure qu'il aurait seul ici, à la puissance de son plan et sur cette pente ; 85 % pour celui qu'il tient). Un coureur qu'il voit se lancer
  * (accélérer), ou qu'il ne rattrape pas, n'est pas trop lent, quelle que soit son allure : au départ, tout le monde est sous son allure. Sans plan, ou presque à l'arrêt, il ne prend pas de roue.
  */
-export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: CoureurId | null, prendRelais = true): ChoixRoue {
+export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: CoureurId | null, prendRelais = true, seul = false): ChoixRoue {
+  // (UF 6.6 : celui qui finit seul ne prend que la roue d'un coureur qui va au moins à son allure)
+  const prise_ratio = seul ? ROUE.vitesseMinPriseSeul_ratio : ROUE.vitesseMinPrise_ratio, lacher_ratio = seul ? ROUE.vitesseMinLacherSeul_ratio : ROUE.vitesseMinLacher_ratio;
   if (allureSeul_m_s === null || c.soi.vitesse_m_s < ROUE.vitesseMiniTenue_m_s) return { roue: null, raison: null };
   const devant = c.autres.filter((a) => a.ecartDevant_m > 0).sort((a, b) => a.ecartDevant_m - b.ecartDevant_m);
   let tropLent: CroyanceAutre | null = null;
@@ -29,7 +31,7 @@ export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: 
     if (a.signeDePasser && prendRelais) continue;
     // trop lent : sous son allure, sans se lancer (un coureur qui accélère, au départ ou en relançant, n'est jamais trop lent), et, pour une roue
     // qu'il ne tient pas encore, il le rattrape (on ne passe pas quelqu'un qui va plus vite que soi)
-    const sousAllure = a.vitesse_m_s < (deja ? ROUE.vitesseMinLacher_ratio : ROUE.vitesseMinPrise_ratio) * allureSeul_m_s;
+    const sousAllure = a.vitesse_m_s < (deja ? lacher_ratio : prise_ratio) * allureSeul_m_s;
     const seLance = a.acceleration_m_s2 > ROUE.accelerationLancee_m_s2;
     if (sousAllure && !seLance && (deja || a.vitesse_m_s <= c.soi.vitesse_m_s)) { tropLent ??= a; continue; }
     const ou = `${m(Math.max(0, ecartRoues_m(a)))} m devant moi, à ${kmh(a.vitesse_m_s)} km/h`;

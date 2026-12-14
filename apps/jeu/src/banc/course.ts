@@ -72,6 +72,7 @@ export const INTENTIONS: Readonly<Record<string, string>> = {
   rester_dans_le_groupe: 'il suit sans relayer',
   ne_plus_rouler: 'il ne roule plus pour les autres',
   laisser_filer: 'il laisse filer le groupe',
+  finir_seul: 'il finit seul',
   suivre_mon_plan: 'il roule à son plan',
   tenir_mon_seuil: 'il tient son seuil',
   laisser_rouler: 'il se laisse rouler',
@@ -92,7 +93,7 @@ export interface Role { readonly texte: string; readonly ton: Ton }
 
 /**
  * Son rôle, en deux ou trois mots, d'après sa place dans son groupe et ce qu'il veut : il mène, il cède ou prend le relais, il ne relaie pas,
- * il est dans les roues, il roule seul, il est lâché (il laisse filer), il est arrivé.
+ * il est dans les roues, il roule seul, il part seul (UF 6.6), il est lâché (il laisse filer), il est arrivé.
  */
 export function roleDuCoureur(e: { readonly arrive: boolean; readonly volontes: Volontes | null | undefined; readonly rang_n: number; readonly taille_n: number }): Role {
   if (e.arrive) return { texte: 'Arrivé', ton: 'arrive' };
@@ -101,6 +102,7 @@ export function roleDuCoureur(e: { readonly arrive: boolean; readonly volontes: 
   if (but === 'laisser_filer') return { texte: 'Lâché', ton: 'lache' };
   if (e.taille_n <= 1) return { texte: v?.chasse ? 'Chasse' : 'Seul', ton: 'seul' };
   if (but === 'ne_plus_rouler') return { texte: 'Ne roule plus pour eux', ton: 'refus' };
+  if (but === 'finir_seul') return { texte: 'Part seul', ton: 'seul' };
   if (v?.relais) return but === 'collaborer' ? { texte: 'Cède le relais', ton: 'relais' } : { texte: 'Ne relaie pas', ton: 'refus' };
   if (v?.manoeuvre.raisons.some((r) => r.code === 'prendre_le_relais')) return { texte: 'Prend le relais', ton: 'relais' };
   if (e.rang_n === 1) return { texte: 'Mène', ton: 'mene' };

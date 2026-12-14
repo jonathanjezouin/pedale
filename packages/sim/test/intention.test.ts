@@ -32,7 +32,7 @@ describe('UF 6.1 — l’Intention passe par « décider »', () => {
       // aucune décision sans trace : le choix retenu est le but, avec ses notes, et la raison qui le dit
       expect(i.arbitrage?.niveau).toBe('intention');
       // (UF 6.4 : deux envies de plus, partager l'effort et ménager sa force)
-      expect(i.arbitrage?.retenu.notes.map((n) => n.nom)).toEqual(['suivre mon plan', 'rester dans le groupe', 'partager l’effort', 'ménager ma force', 'ne pas rouler pour les autres']); // (UF 6.5 : une envie de plus)
+      expect(i.arbitrage?.retenu.notes.map((n) => n.nom)).toEqual(['suivre mon plan', 'rester dans le groupe', 'partager l’effort', 'ménager ma force', 'ne pas rouler pour les autres', 'finir le plus tôt']); // (UF 6.5, 6.6 : une envie de plus chacune)
       expect(i.raisons.some((r) => r.code === 'arbitrage_intention')).toBe(true);
       expect(i.arbitrage?.ecartes?.length).toBeGreaterThan(0);
       const avecDAutres = c.autres.some((a) => a.ecartDevant_m > 0) || c.autres.some((a) => Math.abs(a.ecartDevant_m) - ABRI.longueurVelo_m <= ROUE.porteePrise_m);
@@ -54,7 +54,7 @@ describe('UF 6.1 — l’Intention passe par « décider »', () => {
     courir(creerPartie(4, { type: 'plaine', longueur_m: 20_000 }, {}, 1), 60, (_c, v) => {
       vues++;
       expect(v.intention.but).toBe('suivre_mon_plan');
-      expect(ecartes(v.intention)).toEqual(['seul', 'seul', 'seul', 'seul', 'route_devant']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler pour les autres)
+      expect(ecartes(v.intention)).toEqual(['seul', 'seul', 'seul', 'seul', 'seul', 'route_devant']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler pour les autres ; UF 6.6 : finir seul)
       expect(v.intention.arbitrage?.autre?.choix).toBe('m’en tenir à mon seuil');
       expect(effortCourt(v.intention)).toBe(false);
     });
@@ -69,7 +69,7 @@ describe('UF 6.1 — l’Intention passe par « décider »', () => {
     const i = evaluerIntention(c, [], 'impossibilite_remontee', { code: 'force_vide', explication: 'ma force est vide' }, plan);
     expect(i.but).toBe('tenir_mon_seuil');
     expect(i.arbitrage?.autre).toBeNull();
-    expect(ecartes(i)).toEqual(['force_vide', 'force_vide', 'force_vide', 'force_vide', 'force_vide', 'route_devant']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler)
+    expect(ecartes(i)).toEqual(['force_vide', 'force_vide', 'force_vide', 'force_vide', 'force_vide', 'force_vide', 'route_devant']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler ; UF 6.6 : finir seul)
     expect(i.cadre.find((b) => b.grandeur === 'puissanceVisee_w')?.max).toBeCloseTo(c.soi.seuilCru_w, 6);
   });
 
@@ -78,6 +78,6 @@ describe('UF 6.1 — l’Intention passe par « décider »', () => {
     courir(creerPartie(4, { type: 'plaine', longueur_m: 20_000 }, {}, 1), 2, (c) => { c0 = c; });
     const i = evaluerIntention(c0 as unknown as Croyances, [], 'premiere_evaluation', null, null);
     expect(i.but).toBe('laisser_rouler');
-    expect(ecartes(i)).toEqual(['sans_plan', 'sans_plan', 'sans_plan', 'sans_plan', 'sans_plan', 'sans_plan']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler)
+    expect(ecartes(i)).toEqual(['sans_plan', 'sans_plan', 'sans_plan', 'sans_plan', 'sans_plan', 'sans_plan', 'sans_plan']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler ; UF 6.6 : finir seul)
   });
 });

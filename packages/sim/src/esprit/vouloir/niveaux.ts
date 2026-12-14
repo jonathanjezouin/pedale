@@ -200,8 +200,8 @@ export function evaluerManoeuvre(
 
   // hors de son groupe : la roue d'un coureur à portée devant lui (UF 4.4), ou celui qu'il voit plus loin et qu'il pourrait chasser (UF 5.6)
   // (celui qui suit sans relayer, UF 6.4, ne passe pas celui qui lui fait signe : il reste dans sa roue)
-  const prendRelais = !SANS_RELAYER.includes(intention.but);
-  const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais) : { roue: null, raison: null };
+  const prendRelais = !SANS_RELAYER.includes(intention.but) && intention.but !== 'finir_seul';
+  const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais, intention.but === 'finir_seul') : { roue: null, raison: null };
   const groupe = c.groupe;
   // il revient encore sur la roue devant lui (loin, et nettement plus vite qu'elle) : il la prend d'abord (UF 4.4), le balancier viendra au contact
   const approchee = roueDevant.roue;
@@ -212,7 +212,7 @@ export function evaluerManoeuvre(
   // (lancé seulement : au départ arrêté, chacun prend la roue devant lui, UF 4.4)
   const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
-    && lance && groupe.devant_n >= 2;
+    && lance && groupe.devant_n >= 2 && intention.but !== 'finir_seul'; // (UF 6.6 : celui qui finit seul ne se place plus dans le groupe : il roule son plan)
   const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureGroupe_m_s as number, bornerD }, ecartVise_m) : null;
 
   if (decisionB) {

@@ -376,6 +376,8 @@ describe('écran d’essai (2026-12-14) : ce qu’on lit de la course par-dessus
     expect(roleDuCoureur({ arrive: false, volontes: v('rester_dans_le_groupe'), rang_n: 3, taille_n: 3 }).texte).toBe('Dans les roues, sans relayer');
     expect(roleDuCoureur({ arrive: false, volontes: v('laisser_filer'), rang_n: 1, taille_n: 1 }).ton).toBe('lache');
     expect(roleDuCoureur({ arrive: false, volontes: v('suivre_mon_plan'), rang_n: 1, taille_n: 1 }).texte).toBe('Seul');
+    expect(roleDuCoureur({ arrive: false, volontes: v('finir_seul'), rang_n: 1, taille_n: 3 }).texte).toBe('Part seul'); // UF 6.6
+    expect(intentionCourte('finir_seul')).toBe('il finit seul');
     expect(intentionCourte('collaborer')).toBe('il collabore');
     expect(intentionCourte(undefined)).toBe('–');
   });

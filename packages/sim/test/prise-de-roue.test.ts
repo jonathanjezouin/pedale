@@ -39,8 +39,11 @@ const SANS_RELAIS: typeof DEPENDANCES = {
 /** Fait courir une partie ; relève, pour le premier coureur (le suiveur) et le second (le meneur), l'écart entre roues, les vitesses et les puissances. */
 function courir(graine: number, parcours: { type: 'plaine' | 'vallonne' | 'montagne'; longueur_m: number }, departs: DepartCoureur[], duree_s: number, relais = true): Releve[] {
   const poids = INTENTION.poids as unknown as Record<string, number>, partager = poids['partager'] as number;
+  // (UF 6.6) ces essais portent sur la roue : il ne part pas finir seul (sans relais, le plus fort finit par vouloir lâcher celui qui l'abrite)
+  const reglages = INTENTION as unknown as Record<string, number>, lacher = reglages['lacherPart_ratio'] as number;
   if (!relais) poids['partager'] = -10;
-  try { return courirAvec(graine, parcours, departs, duree_s, relais); } finally { poids['partager'] = partager; }
+  reglages['lacherPart_ratio'] = 2;
+  try { return courirAvec(graine, parcours, departs, duree_s, relais); } finally { poids['partager'] = partager; reglages['lacherPart_ratio'] = lacher; }
 }
 function courirAvec(graine: number, parcours: { type: 'plaine' | 'vallonne' | 'montagne'; longueur_m: number }, departs: DepartCoureur[], duree_s: number, relais: boolean): Releve[] {
   let p: Partie = creerPartie(graine, parcours, {}, departs);

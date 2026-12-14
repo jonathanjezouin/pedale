@@ -1,7 +1,7 @@
 import type { Arbitrage, Balancier, Chasse, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
 import { memeCadre } from './cadre.ts';
 import { detecterEvenements } from './evenements.ts';
-import { evaluerIntention } from './intention.ts';
+import { evaluerIntention, rapporterLeGroupe, rapportRetenu } from './intention.ts';
 import { evaluerManoeuvre, evaluerObjectif } from './niveaux.ts';
 import { planifier } from './planification.ts';
 
@@ -36,10 +36,14 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   const causeO = cause(prev?.objectif);
   let objectif = causeO || !prev ? objectifEtPlan(causeO ?? 'premiere_evaluation', null) : prev.objectif;
 
+  // l'allure de son groupe, rapportée à celle de son plan (UF 6.6)
+  const rapportGroupe = rapporterLeGroupe(croyances, plan, memoire.rapportGroupe);
+  const rapport_ratio = rapportRetenu(rapportGroupe, t);
+
   const cadreIntentionChange = prev ? !memeCadre(prev.objectif.cadre, objectif.cadre) : true;
   const causeI = cause(prev?.intention) ?? (cadreIntentionChange ? 'cadre_modifie' : null);
   let intention = causeI || !prev
-    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan, prev?.intention ?? null)
+    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan, prev?.intention ?? null, rapport_ratio)
     : prev.intention;
 
   const cadreManoeuvreChange = prev ? !memeCadre(prev.intention.cadre, intention.cadre) : true;
@@ -78,12 +82,12 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     if (manoeuvre.impossibilite && !intentionSollicitee) {
       intentionSollicitee = true;
       remonteeDeLaManoeuvre = manoeuvre.impossibilite;
-      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan, intention);
+      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan, intention, rapport_ratio);
       manoeuvre = manoeuvrer('cadre_modifie');
     } else if (intention.impossibilite && intention.evalueeA_s === t && !objectifSollicite) {
       objectifSollicite = true;
       objectif = objectifEtPlan('impossibilite_remontee', intention.impossibilite);
-      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan, intention);
+      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan, intention, rapport_ratio);
       manoeuvre = manoeuvrer('cadre_modifie');
     } else {
       break;
@@ -97,7 +101,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   );
   return {
     sortie,
-    memoire: { penchant: memoire.penchant, plan, courantes: sortie, evenementsPrecedents: evenements },
+    memoire: { penchant: memoire.penchant, plan, courantes: sortie, evenementsPrecedents: evenements, ...(rapportGroupe ? { rapportGroupe } : {}) },
     resume: `${[objectif.but, intention.but, manoeuvre.but].map((b) => b.replaceAll('_', ' ')).join(' › ')} (${visee_w.toFixed(0)} W)`,
     raisons,
   };

@@ -7,6 +7,7 @@
  */
 export const VOULOIR = {
   cadenceIntention_s: 10, // l'intention se réévalue au plus tard toutes les 10 s
+  lanceRapport_ratio: 0.8, // UF 6.6 : il ne commence à rapporter l'allure de son groupe à son plan qu'une fois lancé (à 80 % de l'allure de son plan)
   seuilReserveBasse_ratio: 0.3, // événement « reserve_basse » : déclenche l'intention
   seuilReserveVide_ratio: 0.05, // en dessous : l'intention déclare qu'elle ne peut plus rien tenir
   seuilFinProche_m: 500, // événement « fin_de_piste_proche » : déclenche l'objectif
@@ -68,9 +69,17 @@ export const COMPARER = {
 export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
   // (UF 6.5) ne pas rouler pour qui ne relaie pas : contre « collaborer » dès la moitié du mécontentement, contre « suivre sans relayer » au-delà de `nePlusRouler_ratio`
-  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1 },
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1 },
   nePlusRouler_ratio: 0.7,
   rancune_ratio: 0.2, // UF 6.5 : qui a cessé de relayer s'y remet 20 points de mécontentement plus bas qu'il n'avait cessé
+  // UF 6.6 : finir seul. Il compare son temps d'arrivée seul (son plan) à celui qu'il ferait avec son groupe (son plan, à l'allure du groupe rapportée à
+  // celle de son plan, lissée sur `rapportGroupe_s`, après `rapportGroupeMin_s` avec eux). « Finir le plus tôt » note chaque choix par le temps qu'il
+  // en attend : 0 à `ecartTemps_ratio` du meilleur. Il ne part seul que s'il croit au moins `lacherPart_ratio` de son groupe incapables de tenir sa roue.
+  rapportGroupe_s: 120,
+  rapportGroupeMin_s: 300,
+  ecartTemps_ratio: 0.02,
+  lacherPart_ratio: 0.5,
+  margeLacher_ratio: 0.05, // il ne croit lâcher que ceux qu'il croit 5 % plus faibles que ce que sa roue leur demanderait
   forceRelais_ratio: 0.3,
   forceRelaisFaible_ratio: 0.3, // UF 6.4 : celui qui se croit plus faible que son groupe ménage plus sa force : jusqu'à 60 % de sa force avant de collaborer pleinement (le plus faible de tous) ; quand elle baisse, il saute ses tours
 
@@ -355,6 +364,8 @@ export const ROUE = {
   porteeLacher_m: 40, // ... et la lâche au-delà de 40 m
   vitesseMinPrise_ratio: 0.9, // il ne prend pas la roue d'un coureur qui roule à moins de 90 % de l'allure qu'il aurait seul ici (puissance de son plan, pente où il est)...
   vitesseMinLacher_ratio: 0.85, // ... et lâche celle qu'il tient sous 85 %
+  vitesseMinPriseSeul_ratio: 1, // UF 6.6 : celui qui finit seul ne prend que la roue d'un coureur qui va au moins à son allure...
+  vitesseMinLacherSeul_ratio: 0.97, // ... et lâche celle qu'il tient sous 97 %
   accelerationLancee_m_s2: 0.1, // un coureur qu'il voit accélérer de plus de 0,1 m/s² se lance (départ, relance) : il n'est pas trop lent, quelle que soit son allure
   surpuissance_ratio: 1.1, // pour revenir ou tenir la roue, il s'accorde au plus 110 % de son seuil, ou de la puissance de son plan si elle est plus haute
   gainEcart_par_s: 0.25, // près de la roue, il vise de rouler plus vite qu'elle de 0,25 m/s par mètre d'écart en trop...

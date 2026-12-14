@@ -104,6 +104,8 @@ export interface MemoireVouloir {
   readonly courantes: Volontes | null;
   /** Événements présents au pas précédent : sert à détecter ceux qui viennent d'apparaître. */
   readonly evenementsPrecedents: readonly string[];
+  /** L'allure de son groupe rapportée à celle de son plan seul au même endroit, lissée (UF 6.6) ; depuis quand il la suit (absent : seul). */
+  readonly rapportGroupe?: { readonly rapport_ratio: number; readonly depuis_s: number; readonly instant_s: number };
 }
 
 /**

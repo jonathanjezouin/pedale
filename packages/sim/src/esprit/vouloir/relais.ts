@@ -106,6 +106,6 @@ export function deciderRelais(
 }
 
 /** L'abri qu'il croit trouver dans une roue, à l'écart qu'il y tient (UF 5.4) : céder le relais n'a de sens que pour aller s'abriter. */
-function abriDansUneRoue(): number {
+export function abriDansUneRoue(): number {
   return ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m);
 }
