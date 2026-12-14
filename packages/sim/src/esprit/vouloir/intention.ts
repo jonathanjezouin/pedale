@@ -110,21 +110,23 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
 }
 
 /** Les envies de l'Intention (UF 6.1). */
-function envies(x: Situation): Envie<ChoixIntention>[] {
+function envies(x: Situation, ponderations: Readonly<Record<string, number>>): Envie<ChoixIntention>[] {
+  // (UF 6.9) les poids des envies, pondérés par son Objectif
+  const P = Object.fromEntries(Object.entries(INTENTION.poids).map(([k, v]) => [k, v * (ponderations[k] ?? 1)])) as Record<keyof typeof INTENTION.poids, number>;
   return [
     // suivre mon plan : la part de ce que son plan lui demande que le choix lui laisse donner
-    { nom: 'suivre mon plan', poids: INTENTION.poids.plan, noter: (ch) => (x.plafondPlan_w > 0 ? Math.min(1, ch.plafond_w / x.plafondPlan_w) : 1) },
+    { nom: 'suivre mon plan', poids: P.plan, noter: (ch) => (x.plafondPlan_w > 0 ? Math.min(1, ch.plafond_w / x.plafondPlan_w) : 1) },
     // rester dans le groupe : avec d'autres, le choix lui laisse-t-il de quoi pousser un peu, peu de temps, pour ne pas les perdre (seul : rien à perdre)
     // (finir seul, UF 6.6 : il les quitte de son plein gré, il ne craint pas de les perdre)
-    { nom: 'rester dans le groupe', poids: INTENTION.poids.groupe, noter: (ch) => (!x.enGroupe || ch.effortCourt_w !== null || ch.but === 'finir_seul' ? 1 : 0) },
+    { nom: 'rester dans le groupe', poids: P.groupe, noter: (ch) => (!x.enGroupe || ch.effortCourt_w !== null || ch.but === 'finir_seul' ? 1 : 0) },
     // partager l'effort (UF 6.4) : prendre ses relais
-    { nom: 'partager l’effort', poids: INTENTION.poids.partager, noter: (ch) => (ch.but === 'collaborer' ? 1 : 0) },
+    { nom: 'partager l’effort', poids: P.partager, noter: (ch) => (ch.but === 'collaborer' ? 1 : 0) },
     // ménager ma force (UF 6.4) : un relais se paie sur elle ; quand il en a peu, il ne relaie plus
-    { nom: 'ménager ma force', poids: INTENTION.poids.force, noter: (ch) => (ch.but === 'collaborer' ? Math.min(1, x.force_ratio / (INTENTION.forceRelais_ratio + INTENTION.forceRelaisFaible_ratio * Math.max(0, x.faiblesse))) : 1) },
+    { nom: 'ménager ma force', poids: P.force, noter: (ch) => (ch.but === 'collaborer' ? Math.min(1, x.force_ratio / (INTENTION.forceRelais_ratio + INTENTION.forceRelaisFaible_ratio * Math.max(0, x.faiblesse))) : 1) },
     // ne pas rouler pour qui ne relaie pas (UF 6.5) : mécontent, il ne collabore plus ; très mécontent, il ne tient même plus l'allure du groupe quand il est devant
-    { nom: 'ne pas rouler pour les autres', poids: INTENTION.poids.rancoeur, noter: (ch) => noteRancoeur(ch.but, x.comparaison.mecontentement_ratio, x.rancunier) },
+    { nom: 'ne pas rouler pour les autres', poids: P.rancoeur, noter: (ch) => noteRancoeur(ch.but, x.comparaison.mecontentement_ratio, x.rancunier) },
     // finir le plus tôt (UF 6.6) : le temps qu'il attend de chaque choix, avec son groupe ou seul, rapporté au meilleur
-    { nom: 'finir le plus tôt', poids: INTENTION.poids.temps, noter: (ch) => noteTemps(tempsAttendu(ch.but, x), Math.min(x.tempsSeul_s, x.tempsGroupe_s ?? Infinity)) },
+    { nom: 'finir le plus tôt', poids: P.temps, noter: (ch) => noteTemps(tempsAttendu(ch.but, x), Math.min(x.tempsSeul_s, x.tempsGroupe_s ?? Infinity)) },
   ];
 }
 
@@ -257,7 +259,7 @@ function raisonDeLArbitrage(a: Arbitrage): Raison {
  */
 export function evaluerIntention(
   c: Croyances, cadreRecu: Cadre, cause: string, remontee: Raison | null, plan: PlanEffort | null = null, precedente: Volonte | null = null,
-  rapportGroupe_ratio: number | null = null,
+  rapportGroupe_ratio: number | null = null, ponderations: Readonly<Record<string, number>> = {},
 ): Volonte {
   const seuil_w = c.soi.seuilCru_w;
   const ici_m = c.resteAParcourir.position_m;
@@ -284,7 +286,7 @@ export function evaluerIntention(
   const avant = precedente ? permis.find((ch) => ch.but === precedente.but) : undefined;
   // (il le tient au moins depuis sa dernière évaluation ; sans tenue, `INTENTION.stabilite`, cela ne change rien : seul `garde` le dit dans la trace)
   const tenue: Tenue<ChoixIntention> | null = avant && precedente ? { choix: avant, depuis_s: precedente.evalueeA_s } : null;
-  const d = decider(permis, envies(x), c.instant_s, tenue, (a, b) => a.but === b.but, INTENTION.stabilite);
+  const d = decider(permis, envies(x, ponderations), c.instant_s, tenue, (a, b) => a.but === b.but, INTENTION.stabilite);
   if (!d) throw new Error('intention : aucun choix permis'); // (les règles dures en laissent toujours un : laisser rouler sans plan, tenir son seuil avec)
   const ch = d.retenu.choix;
   const arbitrage: Arbitrage = { niveau: 'intention', retenu: trace(d.retenu, lisible), autre: d.autre ? trace(d.autre, lisible) : null, garde: d.garde, ecartes };

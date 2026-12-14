@@ -66,6 +66,16 @@ export const COMPARER = {
   sensibiliteForce: 6,
 } as const;
 
+/**
+ * L'Objectif (UF 6.9) : une envie, finir le plus tôt (la puissance qu'il s'accorde), et les poids qu'il donne aux envies de l'Intention, par but : un
+ * facteur sur `INTENTION.poids` (absent : 1). À comportement égal, aucun ; les profils (UF 6.10) en mettront.
+ */
+export const OBJECTIF = {
+  poids: { temps: 1 },
+  stabilite: { tenueMini_s: 0, gainChangement: 0 }, // sans tenue : ses choix suivent sa situation, comme avant
+  ponderations: { finir_en_force: {}, finir_selon_mon_plan: {}, finir: {}, finir_sans_forcer: {} } as Readonly<Record<string, Readonly<Record<string, number>>>>,
+} as const;
+
 export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
   // (UF 6.5) ne pas rouler pour qui ne relaie pas : contre « collaborer » dès la moitié du mécontentement, contre « suivre sans relayer » au-delà de `nePlusRouler_ratio`

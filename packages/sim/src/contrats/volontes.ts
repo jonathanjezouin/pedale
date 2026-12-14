@@ -50,8 +50,10 @@ export interface Volonte {
   readonly declencheurs: readonly string[];
   /** Renseigné quand ce niveau ne peut plus tenir son cadre : le niveau au-dessus réévalue. */
   readonly impossibilite: Raison | null;
-  /** Ce que la brique « décider » a arbitré à cette évaluation (UF 6.1 : l'Intention ; absent : ce niveau ne passe pas par elle). */
+  /** Ce que la brique « décider » a arbitré à cette évaluation (UF 6.1 : l'Intention ; UF 6.9 : l'Objectif ; absent : ce niveau ne passe pas par elle). */
   readonly arbitrage?: Arbitrage | null;
+  /** L'Objectif (UF 6.9) : les poids qu'il donne aux envies de l'Intention, en facteur de leurs poids ordinaires, par nom (absent : 1 pour toutes). */
+  readonly ponderations?: Readonly<Record<string, number>>;
 }
 
 /**

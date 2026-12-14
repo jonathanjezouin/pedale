@@ -161,7 +161,7 @@ export function monterVueBanc(parent: HTMLElement, actions: { menu(): void }): V
   const lCarte = el('label', 'champ champ-case'); lCarte.append(cbCarte, 'Carte de chaleur');
   const reglagesAffichage = el('div', 'details-reglages'); reglagesAffichage.append(lSuivi, lSillage, lCarte);
   const lecture = el('dl', 'lecture banc-lecture');
-  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Ce qu\'il croit du groupe', 'Intention', 'Envies', 'Ce qu\'il croit des autres'];
+  const champsLecture = ['Distance', 'Temps', 'Vitesse', 'Limite de sécurité', 'Pente et altitude', 'Puissance', 'Seuil du moment', 'Force', 'Fond', 'Travail', 'Vent ressenti', 'Ligne choisie', 'Freinage décidé', 'Plan d\'effort', 'Effort planifié ici', 'Reste estimé', 'Posture (dessin)', 'L\'autre coureur', 'Abri', 'Roue', 'Abri de chacun', 'Relais', 'Groupe', 'Ce qu\'il croit du groupe', 'Objectif', 'Intention', 'Envies', 'Ce qu\'il croit des autres'];
   const valeurs = new Map<string, HTMLElement>();
   for (const nom of champsLecture) { const dd = el('dd'); valeurs.set(nom, dd); lecture.append(el('dt', undefined, nom), dd); }
   const diag = el('p', 'banc-diag');
@@ -661,6 +661,7 @@ export function monterVueBanc(parent: HTMLElement, actions: { menu(): void }): V
       poser('Ligne choisie', (m.raisons.find((r) => ['ligne_course', 'ligne_mediane', 'ligne_roue', 'depasser', 'attendre_pour_passer', 'prendre_le_relais', 'attendre_pour_relayer', 'ceder_le_relais', 'ligne_rejoindre'].includes(r.code))?.explication) ?? '–');
       poser('Roue', roueLisible(t.vouloir.produit, t.agir.resume));
       poser('Relais', relaisLisible(i, t.vouloir.produit, t.interpreter.produit));
+      poser('Objectif', intentionLisible(t.vouloir.produit.objectif, i.instant_s)); // (UF 6.9 : l'Objectif passe aussi par « décider »)
       poser('Intention', intentionLisible(t.vouloir.produit.intention, i.instant_s));
       if (t.interpreter.produit.etage === 'croyances') poser('Ce qu\'il croit des autres', lectureLisible(t.interpreter.produit.lecture));
       poser('Envies', arbitrageLisible(t.vouloir.produit.arbitrage, m.raisons.find((r) => ['laisser_filer', 'pousser_pour_rester', 'ma_roue', 'viser_le_groupe', 'chasser_le_groupe'].includes(r.code) || r.code.startsWith('balancier_'))?.explication ?? null));

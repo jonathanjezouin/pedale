@@ -5,7 +5,7 @@ import {
   DIRECTIONS_VENT, ECART_MAX_M, FORMES, NOMBRES_COUREURS, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
 import { arbitrageLisible, groupeLisible, intentionLisible, lectureLisible, lireGroupe } from '../src/banc/groupe.ts';
-import { formesTirees } from '@pedale/sim';
+import { creerPartie, DEPENDANCES, formesTirees, pas, type Volontes } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 import {
@@ -326,6 +326,11 @@ describe('banc d’essai : lecture « Intention » (UF 6.1)', () => {
   });
   it('sans arbitrage, un tiret', () => {
     expect(intentionLisible(null, 0)).toBe('–');
+  });
+  it('UF 6.9 : la lecture « Objectif » dit de même le choix de l’Objectif, sur une vraie évaluation', () => {
+    const p = creerPartie(1, { type: 'plaine', longueur_m: 20_000 }, {}, 1);
+    const v = pas(p, DEPENDANCES).traces[0]?.vouloir.produit as Volontes;
+    expect(intentionLisible(v.objectif, 0)).toMatch(/^Retenu : finir selon mon plan \(finir le plus tôt 0,93 × 1 = 0,93\)\. Écartés : finir en force \(L’arrivée est encore loin/);
   });
 });
 

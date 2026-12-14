@@ -24,48 +24,6 @@ export function raisonDeCause(cause: string): Raison {
   return { code: `reevaluation:${cause}`, explication };
 }
 
-/** Ce qu'il dit de son plan quand il le refait. */
-function explicationPlan(plan: PlanEffort): Raison {
-  const min = Math.round(plan.tempsRestant_s / 60);
-  return {
-    code: 'plan_effort',
-    explication: plan.prixDuFond_ratio === 0
-      ? `Je connais le parcours : je mets mon effort là où il rapporte, plus fort dans les côtes, je récupère dans les descentes ; mon fond ne me limite pas. Je compte finir en ${min} min.`
-      : `Je connais le parcours : je mets mon effort là où il rapporte, plus fort dans les côtes, je récupère dans les descentes, et je dois économiser mon fond. Je compte finir en ${min} min.`,
-  };
-}
-
-/** Niveau 1 : objectif de l'étape. Réévalué avec son plan (toutes les 30 s), sur déclencheur ou sur impossibilité remontée. */
-export function evaluerObjectif(c: Croyances, cause: string, impossibilite: Raison | null, plan: PlanEffort | null = null, decalagePlan_ratio = 0): Volonte {
-  const seuil_w = c.soi.seuilCru_w;
-  const enForce = c.resteAParcourir.distance_m < VOULOIR.seuilFinProche_m;
-  const [but, ratio, raison, declencheurs]: [string, number, Raison, string[]] = impossibilite
-    ? ['finir_sans_forcer', VOULOIR.plafondObjectifPrudent_ratio,
-       { code: 'survie', explication: `Mon intention ne tient plus (${impossibilite.explication}) : je finis sans forcer.` },
-       ['fin_de_piste_proche']]
-    : enForce
-      ? ['finir_en_force', VOULOIR.plafondObjectifEnForce_ratio,
-         { code: 'arrivee_proche', explication: 'L’arrivée est proche : je peux me permettre de forcer.' }, []]
-      : plan
-        ? ['finir_selon_mon_plan', VOULOIR.plafondObjectifNormal_ratio, explicationPlan(plan), ['fin_de_piste_proche']]
-        : ['finir', VOULOIR.plafondObjectifNormal_ratio,
-           { code: 'rien_a_planifier', explication: 'Il ne me reste rien à parcourir : je n’ai plus d’effort à prévoir.' }, []];
-  // Son plan fait partie de l'objectif : la puissance la plus haute qu'il prévoit n'est jamais interdite par son propre cadre (sauf s'il est à bout : il ne force plus).
-  const planMax_w = plan && !impossibilite ? puissanceMaxDevant(plan, c.resteAParcourir.position_m, Infinity) * EFFORT.margePlan_ratio : 0;
-  return {
-    niveau: 'objectif',
-    evalueeA_s: c.instant_s,
-    but,
-    raisons: [raisonDeCause(cause), raison],
-    visees: [],
-    cadre: [{ grandeur: 'puissanceVisee_w', min: 0, max: Math.max(seuil_w * ratio, planMax_w) }],
-    // son premier plan est refait après (1 + décalage) cadences : dans un peloton, chacun à son rythme (UF 3b.5)
-    echeance_s: plan ? c.instant_s + EFFORT.cadencePlan_s * (cause === 'premiere_evaluation' ? 1 + decalagePlan_ratio : 1) : null,
-    declencheurs,
-    impossibilite: null,
-  };
-}
-
 /**
  * La puissance qu'il demande en suivant son plan : celle du plan un peu devant lui (le temps que la jambe réponde), avec l'irrégularité de son effort,
  * plus une relance s'il roule bien moins vite que son plan ne le prévoit ici et sous la vitesse où il ne veut pas rester planté.

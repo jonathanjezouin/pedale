@@ -1,0 +1,49 @@
+Banc du jalon : 16 courses de 2400 s au plus (8 coureurs ; plaine, plaine sous vent de côté, vallonné, montagne ; graines 1 à 4)
+- traces : 1228800, dont incomplètes : 0
+- coureurs arrêtés en course : 0
+- seuls devant un groupe, sur le plat, à écart figé pendant 5 min : 0
+- rotations figées (groupe de 4 et plus, sur le plat, quelqu'un collabore, aucun changement de tête en 10 min) : 0
+- coût moyen d'un pas : 0.77 ms
+
+Banc du jalon : 16 courses de 2400 s au plus (20 coureurs ; plaine, plaine sous vent de côté, vallonné, montagne ; graines 1 à 4)
+- traces : 3072000, dont incomplètes : 0
+- coureurs arrêtés en course : 0
+- seuls devant un groupe, sur le plat, à écart figé pendant 5 min : 0
+- rotations figées (groupe de 4 et plus, sur le plat, quelqu'un collabore, aucun changement de tête en 10 min) : 0
+- coût moyen d'un pas : 2.32 ms
+
+Détail par course :
+8 coureurs, plaine, graine 1 : 0.95 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, graine 2 : 1.00 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, graine 3 : 0.80 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, graine 4 : 0.99 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, vent de côté, graine 1 : 0.67 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, vent de côté, graine 2 : 0.80 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, vent de côté, graine 3 : 0.78 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, plaine, vent de côté, graine 4 : 0.71 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, vallonné, graine 1 : 0.82 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, vallonné, graine 2 : 0.95 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, vallonné, graine 3 : 0.73 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, vallonné, graine 4 : 0.57 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, montagne, graine 1 : 0.53 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, montagne, graine 2 : 0.68 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, montagne, graine 3 : 0.62 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+8 coureurs, montagne, graine 4 : 0.68 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, graine 1 : 3.09 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, graine 2 : 2.74 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, graine 3 : 3.02 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, graine 4 : 2.49 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, vent de côté, graine 1 : 2.17 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, vent de côté, graine 2 : 2.62 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, vent de côté, graine 3 : 2.05 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, plaine, vent de côté, graine 4 : 1.87 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, vallonné, graine 1 : 2.21 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, vallonné, graine 2 : 2.34 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, vallonné, graine 3 : 1.98 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, vallonné, graine 4 : 1.91 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, montagne, graine 1 : 2.06 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, montagne, graine 2 : 2.13 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, montagne, graine 3 : 2.47 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+20 coureurs, montagne, graine 4 : 1.95 ms par pas ; incomplètes 0, arrêtés 0, isolés 0, rotations figées 0
+
+Coût d'un pas à 50 coureurs (paquet, 10 min après 1 min de rodage, même machine) : 0.6.0 9,8 ms ; 0.6.3 11,4 ; 0.6.5 14,0 ; 0.6.9 11,8 (plaine), 10,6 (vallonné)
