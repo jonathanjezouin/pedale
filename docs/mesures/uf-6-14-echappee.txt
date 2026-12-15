@@ -1,0 +1,41 @@
+UF 6.14 — S'entendre dans une échappée : mesures (0.6.14)
+Outil : scratchpad e614.mjs (16 coureurs, profils mêlés, formes ±8 %, 60 km). Échappée : le groupe de tête (écarts ≤ 15 m), de 1 à 4 coureurs, à au moins 30 m du groupe suivant (au moins 3 coureurs). S'entendre : collaborer (ou mettre du rythme) au moins la moitié du temps. Témoin : sans le facteur « echappee » des profils.
+
+normal — vallonne 60 km, graines 1,2,3,4, 16 coureurs : 5 échappées d'au moins 1 min (12 plus courtes) ; au bout : 0
+à plusieurs : qui s'entendent (≥ 50 % du temps à collaborer) 1, durée moyenne 1.7 min, écart max moyen 75.3 m ; qui se regardent 3, 1.2 min, 141.3 m
+  4 (grimpeur+attaquant+grimpeur+grimpeur) 2 min, écart max 75 m, collab 81 %, rentrée
+  2 (sprinteur+attaquant) 1 min, écart max 34 m, collab 25 %, rentrée
+  2 (sprinteur+attaquant) 1 min, écart max 57 m, collab 0 %, rentrée
+  4 (rouleur+sprinteur+polyvalent+attaquant) 2 min, écart max 333 m, collab 25 %, rentrée
+  1 (polyvalent) 6 min, écart max 736 m, collab —, rentrée
+
+temoin — vallonne 60 km, graines 1,2,3,4, 16 coureurs : 8 échappées d'au moins 1 min (3 plus courtes) ; au bout : 0
+à plusieurs : qui s'entendent (≥ 50 % du temps à collaborer) 0, durée moyenne — min, écart max moyen — m ; qui se regardent 6, 4.9 min, 135.8 m
+  4 (grimpeur+attaquant+grimpeur+grimpeur) 1 min, écart max 69 m, collab 37 %, rentrée
+  4 (attaquant+grimpeur+grimpeur+grimpeur) 2 min, écart max 183 m, collab 47 %, rentrée
+  2 (grimpeur+sprinteur) 23 min, écart max 419 m, collab 9 %, rentrée
+  1 (sprinteur) 17 min, écart max 452 m, collab —, rentrée
+  1 (sprinteur) 5 min, écart max 455 m, collab —, rentrée
+  2 (sprinteur+attaquant) 1 min, écart max 34 m, collab 0 %, rentrée
+  2 (sprinteur+attaquant) 1 min, écart max 57 m, collab 0 %, rentrée
+  2 (attaquant+sprinteur) 1 min, écart max 53 m, collab 0 %, rentrée
+
+normal — vallonne 60 km, graines 5,6,7,8, 16 coureurs : 10 échappées d'au moins 1 min (6 plus courtes) ; au bout : 0
+à plusieurs : qui s'entendent (≥ 50 % du temps à collaborer) 5, durée moyenne 3.8 min, écart max moyen 151.4 m ; qui se regardent 0, — min, — m
+  3 (attaquant+opportuniste+attaquant) 5 min, écart max 159 m, collab 75 %, rentrée
+  3 (attaquant+opportuniste+attaquant) 4 min, écart max 282 m, collab 99 %, rentrée
+  2 (attaquant+attaquant) 3 min, écart max 71 m, collab 91 %, rentrée
+  3 (attaquant+rouleur+opportuniste) 4 min, écart max 179 m, collab 64 %, rentrée
+  1 (sprinteur) 2 min, écart max 131 m, collab —, rentrée
+  1 (sprinteur) 5 min, écart max 211 m, collab —, rentrée
+  1 (sprinteur) 3 min, écart max 87 m, collab —, rentrée
+  1 (attaquant) 4 min, écart max 53 m, collab —, rentrée
+  2 (opportuniste+grimpeur) 2 min, écart max 66 m, collab 50 %, rentrée
+  1 (attaquant) 1 min, écart max 1077 m, collab —, rentrée
+
+normal — plaine 60 km, graines 1,2,3,4, 16 coureurs : 2 échappées d'au moins 1 min (1 plus courtes) ; au bout : 0
+à plusieurs : qui s'entendent (≥ 50 % du temps à collaborer) 2, durée moyenne 1.9 min, écart max moyen 77.8 m ; qui se regardent 0, — min, — m
+  4 (rouleur+attaquant+grimpeur+rouleur) 1 min, écart max 52 m, collab 92 %, rentrée
+  3 (grimpeur+grimpeur+rouleur) 3 min, écart max 104 m, collab 98 %, rentrée
+
+Avant le souvenir des coureurs laissés derrière (il ne se croyait échappé que s'il les voyait, à moins de 150 m) : vallonné 5-8 : 10 échappées, 4 qui s'entendent (3,8 min, 146 m) ; témoin 5-8 : 8 échappées, 2 qui se regardent (3,8 min, 93 m).

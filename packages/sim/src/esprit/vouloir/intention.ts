@@ -1,7 +1,7 @@
 // L'Intention (minutes) passe par la brique « décider » (UF 6.1), à comportement égal à celui de la 0.6.0 : des choix, des règles dures qui en écartent
 // (les vetos, écrits dans la trace), deux envies pesées. Les chantiers suivants n'auront qu'à y ajouter des choix (collaborer, finir seul…) et des envies.
 import type { Arbitrage, Cadre, ChoixEcarte, Croyances, MemoireVouloir, PlanEffort, Raison, Volonte } from '../../contrats/index.ts';
-import { ABRI, ATTAQUE, CONDUITE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
+import { ABRI, ATTAQUE, CONDUITE, ECHAPPEE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
 import { intersecter } from './cadre.ts';
 import { trace } from './chasse.ts';
 import { SANS_RELAYER, abriDansUneRoue, faiblesseCrue } from './relais.ts';
@@ -68,6 +68,9 @@ interface Situation {
   readonly attaqueEnCours: boolean;
   readonly attaqueRecente: boolean;
   readonly suiviEnCours: string | null;
+  /** (UF 6.14) Il veut garder leur avance (son profil), et il se croit échappé. */
+  readonly veutEchappee: boolean;
+  readonly echappe: boolean;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
@@ -199,6 +202,8 @@ function envies(x: Situation, ponderations: Readonly<Record<string, number>>): E
     ...(x.veutAttaquer ? [{ nom: 'faire la différence', poids: P.attaque, noter: (ch: ChoixIntention) => noteAttaque(ch.but, x) }] : []),
     // ne pas laisser partir un rival (UF 6.13) : suivre l'attaque de qui il croit dangereux
     ...(x.veutSuivre ? [{ nom: 'ne pas laisser partir un rival', poids: P.suivre, noter: (ch: ChoixIntention) => (ch.but !== 'suivre_l_attaque' ? 0 : x.suiviEnCours !== null || x.attaqueVue?.dangereux ? 1 : 0) }] : []),
+    // garder notre avance (UF 6.14) : échappé, il collabore
+    ...(x.veutEchappee ? [{ nom: 'garder notre avance', poids: P.echappee, noter: (ch: ChoixIntention) => (x.echappe && (ch.but === 'collaborer' || ch.but === 'mettre_du_rythme') ? 1 : 0) }] : []),
     // savoir ce qu'ils valent (UF 6.11) : la part de son groupe dont il est incertain (seulement s'il le veut : sinon, rien ne change pour lui)
     ...(x.veutSavoir ? [{ nom: 'savoir ce qu’ils valent', poids: P.savoir, noter: (ch: ChoixIntention) => (ch.but !== 'tester' ? 0 : x.testEnCours ? 1 : x.incertains_n / Math.max(1, x.groupe_n)) }] : []),
   ];
@@ -262,6 +267,18 @@ function rivauxLaches(c: Croyances): string[] {
   return c.autres.filter((a) => a.ecartDevant_m < 0 && -a.ecartDevant_m <= RYTHME.porteeArriere_m && !membres.has(a.id)
     && ['egal', 'plus_fort'].includes((c.lecture ?? []).find((e) => e.id === a.id)?.verdict ?? 'inconnu'))
     .map((a) => a.id);
+}
+
+/** Il se croit échappé (UF 6.14) : personne devant lui hors de son groupe, un petit groupe, et d'autres derrière. */
+export function echappe(c: Croyances): boolean {
+  if (!c.groupe || c.groupe.membres.length + 1 > ECHAPPEE.groupeMax_n) return false;
+  const membres = new Set(c.groupe.membres);
+  const dehors = c.autres.filter((a) => !membres.has(a.id));
+  if (dehors.some((a) => a.ecartDevant_m > 0)) return false;
+  // derrière : ceux qu'il voit, et ceux qu'il ne voit plus mais dont il se souvient (sa lecture, vus il y a moins de `oubli_s`) : personne n'est devant
+  const vus = new Set(c.autres.map((a) => a.id));
+  const derriere = dehors.length + (c.lecture ?? []).filter((e) => !vus.has(e.id) && !membres.has(e.id) && e.nonVuDepuis_s <= ECHAPPEE.oubli_s).length;
+  return derriere >= ECHAPPEE.derriereMin_n;
 }
 
 /** La note de « faire la différence » (UF 6.13). */
@@ -359,6 +376,9 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
         code: 'suivre_le_plan',
         explication: `Je suis mon plan : ici je compte donner ${puissancePlanifiee(p, ici_m).toFixed(0)} W et rouler vers ${(vitessePlanifiee(p, ici_m) * 3.6).toFixed(0)} km/h.`,
       }];
+      if (x.echappe && (ch.but === 'collaborer' || ch.but === 'mettre_du_rythme')) {
+        raisons.push({ code: 'garder_l_avance', explication: `Nous sommes échappés (${x.groupe_n + 1} devant, d'autres derrière) : je collabore pour garder notre avance.` });
+      }
       if (ch.but === 'collaborer') {
         raisons.push({ code: 'collaborer', explication: `Je collabore : quand je mène, je tiens l'allure du groupe, au-dessus de mon seuil s'il le faut (jusqu'à ${(ch.effortCourt_w as number).toFixed(0)} W), le temps de mon tour ; puis je cède le relais.` });
       }
@@ -436,6 +456,8 @@ export function evaluerIntention(
     veutRythme: (ponderations['rythme'] ?? 0) > 0,
     rivauxLaches: (ponderations['rythme'] ?? 0) > 0 ? rivauxLaches(c) : [],
     ...attaques(c, ponderations, memoire),
+    veutEchappee: (ponderations['echappee'] ?? 0) > 0,
+    echappe: (ponderations['echappee'] ?? 0) > 0 && echappe(c),
   };
   const tous = choixPossibles(x);
   const ecartes: ChoixEcarte[] = [];
