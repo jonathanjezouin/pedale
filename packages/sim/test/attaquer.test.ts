@@ -50,6 +50,16 @@ describe('UF 6.13 — attaquer, suivre, laisser partir', () => {
     expect(laisse.but).not.toBe('suivre_l_attaque');
     expect(laisse.raisons.map((r) => r.explication).join(' ')).toMatch(/x attaque : je le crois plus faible que moi, je le laisse partir/);
   });
+
+  it('UF 6.20 : l’échappée qu’il savait devant (la course) revient dans son groupe : il contre, et dit pourquoi ; trop tôt ou trop tard, non', () => {
+    const id = c.groupe?.membres[0] as string;
+    const memoire = (il_y_a_s: number) => ({ attaqueVue: { id, vue_s: c.instant_s - il_y_a_s, echappee: true } });
+    const v = decide(enBosse('egal'), { attaque: 1.5 }, memoire(30));
+    expect(v.but).toBe('contrer');
+    expect(v.raisons.map((r) => r.explication).join(' ')).toContain(`Je contre : l’échappée de ${id} vient d’être reprise, le groupe souffle.`);
+    expect(decide(enBosse('egal'), { attaque: 1.5 }, memoire(5)).arbitrage?.ecartes?.find((e) => e.choix === 'contrer')?.raison.code).toBe('rien_a_contrer');
+    expect(decide(enBosse('egal'), { attaque: 1.5 }, memoire(ATTAQUE.contreAvant_s + 10)).arbitrage?.ecartes?.find((e) => e.choix === 'contrer')?.raison.code).toBe('rien_a_contrer');
+  });
 });
 
 describe('UF 6.13 — en course', () => {
