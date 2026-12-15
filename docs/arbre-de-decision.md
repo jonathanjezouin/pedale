@@ -77,7 +77,7 @@ C'est le niveau le plus riche, celui où se jouent les comportements de course.
 | finir seul | partir à son plan, plus vite qu'eux | assez roulé avec eux pour comparer ; il croit aller plus vite seul ; au moins la moitié incapables de tenir sa roue | finir le plus tôt |
 | tester les autres | 125 % du seuil, 20 s, sur une bosse | son profil veut savoir ; une bosse ; 60 % de force ; en tête ; pas depuis 10 min ; un doute | savoir ce qu'ils valent |
 | attaquer | 140 % du seuil, 40 s | son profil attaque ; 50 % de force ; à 4 places de la tête au plus ; pas depuis 8 min ; pas juste après une reprise (ce serait un contre) | faire la différence |
-| contrer | attaquer juste après une reprise | une attaque reprise il y a 20 s à 2 min | faire la différence (le groupe souffle) |
+| contrer | attaquer juste après une reprise | une attaque reprise il y a 20 s à 2 min, ou une échappée qu'il savait devant (la course, UF 6.20) ; 30 % de force | faire la différence (le groupe souffle, sur le plat comme sur une bosse) |
 | suivre l'attaque | 130 % du seuil, 40 s au plus | quelqu'un attaque ; 30 % de force | ne pas laisser partir un rival (s'il le croit dangereux) |
 | rouler pour reprendre ceux de devant (chasser) | collaborer à 110 % de son plan ; ses tours, plus appuyés qu'ils sont nombreux à relayer (UF 6.19) | un groupe devant le sien ; pas trop loin (moins de 12 % de vitesse de plus qu'eux d'ici la ligne) ; 30 % de force | reprendre ceux de devant (contre son prix sur « ménager ma force ») |
 | lancer le sprint | vider sa force sur la ligne, jusqu'à sa pointe | à 250 m de la ligne ; au moins 10 % de force ; à portée de victoire (personne devant lui, hors de son groupe, trop loin pour être repris : plus de 15 % de ce qui reste jusqu'à la ligne) | gagner le sprint |
@@ -108,6 +108,8 @@ C'est le niveau le plus riche, celui où se jouent les comportements de course.
 | opportuniste | 0,5 | 1,5 | 1 | 0,7 | — | 0,6 | 1,5 | 0,5 | 1,2 | — / 1 |
 
 Ses aptitudes changent aussi ce qu'il peut (fond, force, pointe au sprint ; `APTITUDES`), et ses erreurs de jugement ce qu'il croit (l'attaquant se croit plus fort qu'il n'est).
+
+Celui qui a un profil vise la victoire : il garde ses forces pour ce qui compte (UF 6.20). Son plan, fait pour finir au plus tôt, ne touche pas à 40 % de sa force (`ECONOMIE`) ; il les garde pour attaquer, contrer, chasser, sprinter.
 
 ## 4. La Manœuvre : où je me mets, quelle roue, quelle puissance ? (`niveaux.ts`)
 
