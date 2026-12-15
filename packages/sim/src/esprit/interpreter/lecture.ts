@@ -54,6 +54,8 @@ export interface Vue {
   readonly ventDeFace_m_s: number;
   readonly ventDeTravers_m_s: number;
   readonly derive_ratio: number;
+  /** (UF 6.11) Il force : en tête de son groupe, en côte, au-dessus de son seuil (`LECTURE.forceVue_ratio`) ; qui décroche alors a coincé. */
+  readonly jeForce?: boolean;
 }
 
 /** Le travail de tête récent (UF 6.5), un `dt` plus tard : l'ancien s'efface (en `LECTURE.partage_s`), et `dt` compte s'il était dans le groupe, ou en tête. */
@@ -105,7 +107,10 @@ export function relireLaCourse(memoire: readonly MemoireAutre[], vue: Vue): Memo
     const pourRester_w = dedans ? puissanceCrue(vue.allureGroupe_m_s, pente, vue.ventDeFace_m_s, vue.ventDeTravers_m_s, abri) : m?.pourRester_w ?? 0;
     // il sort de son groupe, derrière lui, moins vite que le groupe, qui continue sans lui : un décrochage, s'il dure
     const sort = suivi && (m as MemoireAutre).dansMonGroupe && !dedans && a.ecartDevant_m < 0 && membres.size > 0 && a.vitesse_m_s < vue.allureGroupe_m_s;
-    let enAttente = sort ? { depuis_s: vue.instant_s, pourRester_w: (m as MemoireAutre).pourRester_w, enCote: pente >= LECTURE.cote_ratio } : dedans ? null : m?.sortie ?? null;
+    let enAttente = sort
+      ? { depuis_s: vue.instant_s, pourRester_w: (m as MemoireAutre).pourRester_w, enCote: pente >= LECTURE.cote_ratio, ...(vue.jeForce ? { pendantMonEffort: true } : {}) }
+      : dedans ? null : m?.sortie ?? null;
+    const coince = enAttente?.pendantMonEffort === true && !dedans && vue.instant_s - enAttente.depuis_s >= LECTURE.confirme_s && a.ecartDevant_m < 0;
     let confirme = false;
     if (enAttente && !dedans && vue.instant_s - enAttente.depuis_s >= LECTURE.confirme_s) {
       confirme = a.ecartDevant_m < 0 && membres.size > 0;
@@ -121,7 +126,8 @@ export function relireLaCourse(memoire: readonly MemoireAutre[], vue: Vue): Memo
       vitesse_m_s: a.vitesse_m_s,
       puissanceLissee_w: lissee_w,
       bas_ratio: rapprocher(m?.bas_ratio ?? null, bas, 1),
-      haut_ratio: rapprocher(m?.haut_ratio ?? null, haut, -1),
+      // (UF 6.11 : il a coincé quand je forçais : il n'est pas plus fort que moi)
+      haut_ratio: coince ? Math.min(rapprocher(m?.haut_ratio ?? null, haut, -1) ?? Infinity, LECTURE.coinceHaut_ratio) : rapprocher(m?.haut_ratio ?? null, haut, -1),
       dansMonGroupe: dedans,
       pourRester_w,
       sortie: enAttente,

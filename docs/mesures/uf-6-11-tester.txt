@@ -1,0 +1,21 @@
+UF 6.11 — Tester : mesures (0.6.11)
+Outil : scratchpad test611.mjs (12 coureurs, 2 par profil, formes ±8 %). Témoin : mêmes courses sans tests, lecture mesurée aux mêmes instants.
+
+à la fin de chaque test (20 s) : derrière lui à moins de 15 m [8,9,8,3,3,5,11,7,11,10,5,9,9,9,6,11,10,6]  ; à moins de 60 m [11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11]  ; devant lui [0,2,1,1,0,4,0,4,0,1,6,0,1,2,5,0,1,5]
+vallonne, graines 1,2,3,4, 12 coureurs (2 par profil, formes ±8 %) : 18 tests {"attaquant":5,"grimpeur":7,"opportuniste":6}
+force la plus basse pendant un test : 35 % ; tests sous 30 % : 0
+justesse de sa lecture (verdicts justes / jugés) : avant 0.679, 60 s après 0.791 (18 tests comparables) ; meilleure après dans 10, pire dans 3
+TÉMOIN sans tests, aux mêmes instants ; vallonne, graines 1,2,3,4, 12 coureurs (2 par profil, formes ±8 %) : 0 tests {}
+force la plus basse pendant un test : 100 % ; tests sous 30 % : 0
+justesse de sa lecture (verdicts justes / jugés) : avant 0.675, 60 s après 0.774 (18 tests comparables) ; meilleure après dans 10, pire dans 5
+
+à la fin de chaque test (20 s) : derrière lui à moins de 15 m [7,7,0,11,10,4]  ; à moins de 60 m [11,11,11,11,11,11]  ; devant lui [2,0,11,0,1,7]
+montagne, graines 1,2, 12 coureurs (2 par profil, formes ±8 %) : 6 tests {"grimpeur":4,"attaquant":1,"opportuniste":1}
+force la plus basse pendant un test : 68 % ; tests sous 30 % : 0
+justesse de sa lecture (verdicts justes / jugés) : avant 0.686, 60 s après 0.756 (6 tests comparables) ; meilleure après dans 3, pire dans 0
+TÉMOIN sans tests, aux mêmes instants ; montagne, graines 1,2, 12 coureurs (2 par profil, formes ±8 %) : 0 tests {}
+force la plus basse pendant un test : 100 % ; tests sous 30 % : 0
+justesse de sa lecture (verdicts justes / jugés) : avant 0.683, 60 s après 0.730 (6 tests comparables) ; meilleure après dans 3, pire dans 1
+
+Essais plus durs (vallonné, 4 graines) : 130 %/40 s : 13 tests, lecture 0,620 → 0,719 (témoin 0,573 → 0,740) ; 140 %/30 s : 16 tests, 0,624 → 0,786 (témoin 0,624 → 0,751), force mini 30 %.
+Empreinte des 15 courses sans profils : identique à la 0.6.9.

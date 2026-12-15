@@ -1,5 +1,5 @@
 import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, VOULOIR } from '../parametres.ts';
+import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, TEST, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
@@ -110,6 +110,9 @@ export interface Manoeuvre {
   readonly arbitrage: Arbitrage | null;
 }
 
+/** Les efforts au-dessus de son plan que son intention choisit (UF 6.11) : la part de son seuil qu'il y met. */
+const EFFORTS_FORTS: Readonly<Record<string, number>> = { tester: TEST.puissance_ratio };
+
 /**
  * Niveau 3 : manœuvre (secondes). Donne la puissance de son plan à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
  * quand il approche de la vitesse qu'il se permet pour ce qu'il voit devant, il cesse de pédaler et demande une décélération (Agir la traduit en freinage).
@@ -124,13 +127,15 @@ export function evaluerManoeuvre(
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
   const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
-  const demandee_w = freine || !plan ? 0 : puissanceDuPlan(c, plan, penchant);
+  // (UF 6.11 : un effort au-dessus de son plan, choisi par son intention : tester les autres ; il le tient, borné par son cadre)
+  const fort_ratio = EFFORTS_FORTS[intention.but];
+  const demandee_w = freine || !plan ? 0 : Math.max(puissanceDuPlan(c, plan, penchant), fort_ratio === undefined ? 0 : fort_ratio * c.soi.seuilCru_w);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, dans le vent qu'il sent (UF 5.2),
   // et pas plus vite que ce qu'il se permet pour les virages qu'il voit
   const vent = [c.soi.ventDeFace_m_s, c.soi.ventDeTravers_m_s] as const;
   const allureSeul_m_s = plan
-    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
+    ? Math.min(vitesseEquilibre(fort_ratio === undefined ? puissancePlanifiee(plan, c.resteAParcourir.position_m) : demandee_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
     : null;
   // l'allure de son plan (UF 6.3) : s'il compte sur l'abri du groupe (une décision de son intention), plus vite que seul, à la même puissance
   // (UF 6.4 : celui qui collabore compte sur les relais là où l'on en prend, sur le plat ; en montée (sous `vitesseMinRelais` d'air) et en descente, chacun
@@ -159,8 +164,10 @@ export function evaluerManoeuvre(
 
   // hors de son groupe : la roue d'un coureur à portée devant lui (UF 4.4), ou celui qu'il voit plus loin et qu'il pourrait chasser (UF 5.6)
   // (celui qui suit sans relayer, UF 6.4, ne passe pas celui qui lui fait signe : il reste dans sa roue)
-  const prendRelais = !SANS_RELAYER.includes(intention.but) && intention.but !== 'finir_seul';
-  const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais, intention.but === 'finir_seul') : { roue: null, raison: null };
+  // (celui qui finit seul, ou fait un effort fort, ne prend que la roue d'un coureur qui va au moins à son allure)
+  const sonAllure = intention.but === 'finir_seul' || fort_ratio !== undefined;
+  const prendRelais = !SANS_RELAYER.includes(intention.but) && !sonAllure;
+  const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais, sonAllure) : { roue: null, raison: null };
   const groupe = c.groupe;
   // il revient encore sur la roue devant lui (loin, et nettement plus vite qu'elle) : il la prend d'abord (UF 4.4), le balancier viendra au contact
   const approchee = roueDevant.roue;
@@ -171,7 +178,7 @@ export function evaluerManoeuvre(
   // (lancé seulement : au départ arrêté, chacun prend la roue devant lui, UF 4.4)
   const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
-    && lance && groupe.devant_n >= 2 && intention.but !== 'finir_seul'; // (UF 6.6 : celui qui finit seul ne se place plus dans le groupe : il roule son plan)
+    && lance && groupe.devant_n >= 2 && !sonAllure; // (UF 6.6 : celui qui finit seul ne se place plus dans le groupe : il roule son plan)
   const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureGroupe_m_s as number, bornerD }, ecartVise_m) : null;
 
   if (decisionB) {

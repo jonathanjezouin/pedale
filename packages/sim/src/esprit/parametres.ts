@@ -38,6 +38,9 @@ export const LECTURE = {
   confirme_s: 30, // un décrochage compte s'il dure 30 s (le groupe continuant sans lui)
   marge_ratio: 0.05,
   cote_ratio: 0.03, // un décrochage sur une pente de 3 % ou plus est « en côte »
+  // (UF 6.11) qui coince quand il force (au moins 115 % de son seuil, en tête de son groupe, en côte) n'est pas plus fort que lui : il le croit
+  forceVue_ratio: 1.15,
+  coinceHaut_ratio: 1,
   descente_ratio: -0.01, // en descente (pente sous −1 %), et pendant `lissage_s` ensuite, il ne lit pas la peine : on y roule en roue libre, on freine, sa puissance crue n'y vaut rien
   confiance_s: 300,
   oubli_s: 600,
@@ -97,15 +100,34 @@ export const PROFILS: Readonly<Record<ProfilCoureur, {
   polyvalent: { envies: {}, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
   rouleur: { envies: { partager: 1.6, rancoeur: 0.6 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
   sprinteur: { envies: { partager: 0.8 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
-  grimpeur: { envies: {}, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  attaquant: { envies: { partager: 0.8, temps: 1.3 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
-  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  grimpeur: { envies: { savoir: 1 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  attaquant: { envies: { partager: 0.8, temps: 1.3, savoir: 1.5 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
+  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5, savoir: 0.7 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
 };
+
+/**
+ * Tester (UF 6.11) : sur une bosse (au moins 3 % de moyenne sur les 250 m devant lui), il accélère à 125 % de son seuil pendant 20 s pour voir qui suit ;
+ * ce qu'il en voit (la peine de chacun à cette allure, qui décroche) nourrit sa lecture (UF 6.2). Il ne teste que s'il lui reste 60 % de sa force (il ne se
+ * met pas dans le rouge : l'effort en coûte moins de 10 %), pas plus d'une fois toutes les 10 min, et s'il est incertain d'au moins un coureur de son groupe
+ * (une confiance sous 50 %). Ce qu'il croit y laisser (`cout_ratio`, de sa force) se paie contre « ménager ma force ».
+ */
+export const TEST = {
+  puissance_ratio: 1.25,
+  duree_s: 20,
+  cout_ratio: 0.15,
+  forceMin_ratio: 0.6,
+  pente_ratio: 0.03,
+  distance_m: 250,
+  intervalle_s: 600,
+  confianceSue_ratio: 0.5,
+  devantMax_n: 2, // il ne teste que d'en tête de son groupe (au plus 2 devant lui) : de plus loin, il passerait 20 s à remonter le groupe
+} as const;
 
 export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
   // (UF 6.5) ne pas rouler pour qui ne relaie pas : contre « collaborer » dès la moitié du mécontentement, contre « suivre sans relayer » au-delà de `nePlusRouler_ratio`
-  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1 },
+  // (UF 6.11) savoir ce qu'ils valent : seuls les profils qui le veulent (un facteur `savoir` dans leurs envies) testent les autres
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1 },
   nePlusRouler_ratio: 0.7,
   rancune_ratio: 0.2, // UF 6.5 : qui a cessé de relayer s'y remet 20 points de mécontentement plus bas qu'il n'avait cessé
   // UF 6.6 : finir seul. Il compare son temps d'arrivée seul (son plan) à celui qu'il ferait avec son groupe (son plan, à l'allure du groupe rapportée à

@@ -70,7 +70,7 @@ export interface MemoireAutre {
   readonly dansMonGroupe: boolean;
   readonly pourRester_w: number;
   /** Un décrochage qu'il attend de voir durer (il est sorti de son groupe à `depuis_s`, quand il fallait `pourRester_w` ; null : aucun). */
-  readonly sortie: { readonly depuis_s: number; readonly pourRester_w: number; readonly enCote: boolean } | null;
+  readonly sortie: { readonly depuis_s: number; readonly pourRester_w: number; readonly enCote: boolean; readonly pendantMonEffort?: boolean } | null;
   /** Ses décrochages vus (qui ont duré, le groupe continuant sans lui) : combien, en côte combien, et la plus faible puissance qu'il fallait pour rester (null : aucun). */
   readonly decroches_n: number;
   readonly decrocheEnCote_n: number;
@@ -111,6 +111,8 @@ export interface MemoireVouloir {
   readonly evenementsPrecedents: readonly string[];
   /** L'allure de son groupe rapportée à celle de son plan seul au même endroit, lissée (UF 6.6) ; depuis quand il la suit (absent : seul). */
   readonly rapportGroupe?: { readonly rapport_ratio: number; readonly depuis_s: number; readonly instant_s: number };
+  /** Son dernier test (UF 6.11) : quand il a accéléré pour voir qui suit (absent : jamais). */
+  readonly test?: { readonly debut_s: number };
 }
 
 /**

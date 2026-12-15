@@ -81,6 +81,9 @@ export const interpreter: Interpreter = (percu, memoire) => {
     ? relireLaCourse(memoire.course ?? [], {
       instant_s: percu.instant_s, autres, membres: groupe?.membres ?? [], allureGroupe_m_s: groupe?.allure_m_s ?? percu.corps.vitesse_m_s, seuil_w: seuilCru_w,
       routeDevant: percu.routeDevant, ventDeFace_m_s, ventDeTravers_m_s, derive_ratio,
+      // (UF 6.11) il force : en tête de son groupe, en côte, au-dessus de son seuil
+      jeForce: percu.corps.puissanceDelivree_w >= LECTURE.forceVue_ratio * seuilCru_w && (percu.routeDevant[0]?.pente_ratio ?? 0) >= LECTURE.cote_ratio
+        && groupe !== null && groupe.devant_n === 0,
     })
     : memoire.course ?? [];
   const lecture = relire ? estimerLesAutres(course, percu.instant_s) : memoire.lecture ?? [];
