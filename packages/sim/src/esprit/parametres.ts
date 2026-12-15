@@ -184,7 +184,7 @@ export const CHASSE = {
   // il n'en mène que sa part (1 sur le nombre de ceux qui relaient) : plus ils sont, plus ses tours sont appuyés, jusqu'à `tourMax_ratio` de son seuil
   garde_ratio: 0.5,
   horizon_s: 900,
-  tourMax_ratio: 1.3,
+  tourMax_ratio: 1.4,
 } as const;
 
 export const ECHAPPEE = {
