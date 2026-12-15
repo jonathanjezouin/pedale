@@ -32,7 +32,7 @@ describe('UF 6.1 — l’Intention passe par « décider »', () => {
       // aucune décision sans trace : le choix retenu est le but, avec ses notes, et la raison qui le dit
       expect(i.arbitrage?.niveau).toBe('intention');
       // (UF 6.4 : deux envies de plus, partager l'effort et ménager sa force)
-      expect(i.arbitrage?.retenu.notes.map((n) => n.nom)).toEqual(['suivre mon plan', 'rester dans le groupe', 'partager l’effort', 'ménager ma force', 'ne pas rouler pour les autres', 'finir le plus tôt', 'gagner le sprint']); // (UF 6.5, 6.6 : une envie de plus chacune ; UF 6.16 : le polyvalent aussi veut gagner le sprint)
+      expect(i.arbitrage?.retenu.notes.map((n) => n.nom)).toEqual(['suivre mon plan', 'rester dans le groupe', 'partager l’effort', 'ménager ma force', 'ne pas rouler pour les autres', 'finir le plus tôt', 'reprendre ceux de devant', 'gagner le sprint']); // (UF 6.5, 6.6 : une envie de plus chacune ; UF 6.16 : le polyvalent aussi veut gagner le sprint ; UF 6.18 : et reprendre ceux de devant)
       expect(i.raisons.some((r) => r.code === 'arbitrage_intention')).toBe(true);
       expect(i.arbitrage?.ecartes?.length).toBeGreaterThan(0);
       const avecDAutres = c.autres.some((a) => a.ecartDevant_m > 0) || c.autres.some((a) => Math.abs(a.ecartDevant_m) - ABRI.longueurVelo_m <= ROUE.porteePrise_m);
@@ -54,7 +54,7 @@ describe('UF 6.1 — l’Intention passe par « décider »', () => {
     courir(creerPartie(4, { type: 'plaine', longueur_m: 20_000 }, {}, 1), 60, (_c, v) => {
       vues++;
       expect(v.intention.but).toBe('suivre_mon_plan');
-      expect(ecartes(v.intention)).toEqual(['seul', 'seul', 'seul', 'seul', 'seul', 'trop_loin', 'route_devant']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler pour les autres ; UF 6.6 : finir seul ; UF 6.16 : lancer le sprint, loin de la ligne)
+      expect(ecartes(v.intention)).toEqual(['seul', 'seul', 'seul', 'seul', 'seul', 'seul', 'trop_loin', 'route_devant']); // (UF 6.4 : collaborer aussi ; UF 6.5 : ne plus rouler pour les autres ; UF 6.6 : finir seul ; UF 6.16 : lancer le sprint, loin de la ligne ; UF 6.18 : chasser)
       expect(v.intention.arbitrage?.autre?.choix).toBe('m’en tenir à mon seuil');
       expect(effortCourt(v.intention)).toBe(false);
     });

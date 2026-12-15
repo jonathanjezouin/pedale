@@ -12,7 +12,7 @@ export function croireLaCourse(groupes: readonly GroupeEnCourse[] | undefined): 
   if (!moi) return null;
   const connus = groupes.map((g): GroupeConnu => {
     const ecart_m = g.teteDevant_m - moi.teteDevant_m;
-    return { membres: g.membres, ecart_m, ecart_s: ecart_m / Math.max(ecart_m >= 0 ? moi.vitesse_m_s : g.vitesse_m_s, 1) };
+    return { membres: g.membres, vitesse_m_s: g.vitesse_m_s, ecart_m, ecart_s: ecart_m / Math.max(ecart_m >= 0 ? moi.vitesse_m_s : g.vitesse_m_s, 1) };
   });
   let devant_n = 0, derriere_n = 0;
   connus.forEach((g, i) => { if (i < sien) devant_n += g.membres.length; else if (i > sien) derriere_n += g.membres.length; });

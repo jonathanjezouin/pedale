@@ -97,12 +97,12 @@ export const PROFILS: Readonly<Record<ProfilCoureur, {
   readonly ambition: { readonly sprint: number; readonly seul: number };
   readonly jugement: { readonly appreciationForme_ratio: number; readonly biaisReste_ratio: number; readonly irregularite_ratio: number };
 }>> = {
-  polyvalent: { envies: { sprint: 1 }, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
-  rouleur: { envies: { partager: 1.6, rancoeur: 0.6, rythme: 1, attaque: 0.6, suivre: 1, echappee: 1, sprint: 1, placeCote: 0.5 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  sprinteur: { envies: { partager: 0.8, suivre: 0.8, sprint: 1.5, placeSprint: 2.5 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
-  grimpeur: { envies: { savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1, placeCote: 2.5 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  attaquant: { envies: { partager: 0.8, temps: 1.3, savoir: 1.5, rythme: 1, attaque: 1.5, suivre: 1, echappee: 1, sprint: 1 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
-  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5, savoir: 0.7, attaque: 0.6, suivre: 1.5, echappee: 0.5, sprint: 1.2, placeSprint: 1 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  polyvalent: { envies: { sprint: 1, chasse: 1 }, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  rouleur: { envies: { chasse: 1, partager: 1.6, rancoeur: 0.6, rythme: 1, attaque: 0.6, suivre: 1, echappee: 1, sprint: 1, placeCote: 0.5 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  sprinteur: { envies: { chasse: 1, partager: 0.8, suivre: 0.8, sprint: 1.5, placeSprint: 2.5 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
+  grimpeur: { envies: { chasse: 1, savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1, placeCote: 2.5 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  attaquant: { envies: { chasse: 1, partager: 0.8, temps: 1.3, savoir: 1.5, rythme: 1, attaque: 1.5, suivre: 1, echappee: 1, sprint: 1 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
+  opportuniste: { envies: { chasse: 0.5, partager: 0.5, rancoeur: 1.5, savoir: 0.7, attaque: 0.6, suivre: 1.5, echappee: 0.5, sprint: 1.2, placeSprint: 1 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
 };
 
 /**
@@ -168,6 +168,20 @@ export const ATTAQUE = {
  * coureurs, et qu'il en sait au moins 3 autres derrière, hors de son groupe (vus, ou laissés derrière il y a moins de 10 min). Celui que son profil y intéresse (un facteur `echappee`) a envie de garder
  * leur avance : il collabore.
  */
+/**
+ * Rattraper ceux de devant (UF 6.18) : il collabore à 110 % de son plan pour reprendre le groupe de tête. Son envie, « reprendre ceux de devant » :
+ * la vitesse de plus qu'il faudrait à son groupe pour les reprendre avant la ligne, pleine à 4 % ; au-delà de 12 %, on ne les reprendra pas ; s'il
+ * les croit tous plus faibles que lui, à moitié (ils craqueront). Pas sous 30 % de sa force.
+ */
+export const CHASSE = {
+  puissance_ratio: 1.1,
+  besoinPlein_ratio: 0.04,
+  cout_ratio: 0.5, // contre « ménager ma force » : il ne chasse que si son urgence passe la moitié (2 % de vitesse de plus qu'eux)
+  besoinMax_ratio: 0.12,
+  dangerFaible_ratio: 0.5,
+  forceMin_ratio: 0.3,
+} as const;
+
 export const ECHAPPEE = {
   groupeMax_n: 4,
   derriereMin_n: 3,
@@ -182,7 +196,7 @@ export const INTENTION = {
   // (UF 6.13) faire la différence, ne pas laisser partir un rival : seuls les profils qui ont un facteur `attaque`, `suivre` y pensent
   // (UF 6.14) garder notre avance : seuls les profils qui ont un facteur `echappee` y pensent
   // (UF 6.15) gagner le sprint : seuls les profils qui ont un facteur `sprint` sprintent
-  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1 },
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1, chasse: 1 },
   nePlusRouler_ratio: 0.7,
   rancune_ratio: 0.2, // UF 6.5 : qui a cessé de relayer s'y remet 20 points de mécontentement plus bas qu'il n'avait cessé
   // UF 6.6 : finir seul. Il compare son temps d'arrivée seul (son plan) à celui qu'il ferait avec son groupe (son plan, à l'allure du groupe rapportée à

@@ -45,9 +45,9 @@ describe('UF 6.9 — l’Objectif passe par « décider »', () => {
     expect(evaluerObjectif(croyances(10_000), 'echeance', null, null).but).toBe('finir');
   });
 
-  it('à comportement égal, il ne pondère aucune envie de l’Intention (seuls les buts des profils en pondèrent, UF 6.10), sauf gagner le sprint (UF 6.16)', () => {
+  it('à comportement égal, il ne pondère aucune envie de l’Intention (seuls les buts des profils en pondèrent, UF 6.10), sauf gagner le sprint (UF 6.16) et reprendre ceux de devant (UF 6.18)', () => {
     for (const [but, p] of Object.entries(OBJECTIF.ponderations)) if (!but.startsWith('gagner_')) expect(p).toEqual({});
-    expect(evaluerObjectif(croyances(10_000), 'echeance', null, plan).ponderations).toEqual({ sprint: 1 });
+    expect(evaluerObjectif(croyances(10_000), 'echeance', null, plan).ponderations).toEqual({ sprint: 1, chasse: 1 });
   });
 });
 

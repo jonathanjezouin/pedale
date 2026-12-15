@@ -54,7 +54,7 @@ describe('UF 6.10 — l’ambition de son profil', () => {
     expect(v('coureur-2').objectif.but).toBe('gagner_seul');
     expect(v('coureur-3').objectif.but).toBe('finir_selon_mon_plan');
     expect(v('coureur-3').objectif.arbitrage?.ecartes?.map((e) => e.choix)).not.toContain('gagner au sprint');
-    expect(v('coureur-3').objectif.ponderations).toEqual({ sprint: 1 });
+    expect(v('coureur-3').objectif.ponderations).toEqual({ sprint: 1, chasse: 1 });
   });
 });
 

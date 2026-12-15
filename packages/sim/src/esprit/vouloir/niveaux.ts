@@ -1,5 +1,5 @@
 import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, ProfilCoureur, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, ATTAQUE, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, PLACEMENT, PROFILS, SPRINT, TEST, VOULOIR } from '../parametres.ts';
+import { ABRI, ATTAQUE, BALANCIER, CHASSE, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, PLACEMENT, PROFILS, SPRINT, TEST, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
@@ -177,7 +177,7 @@ export function evaluerManoeuvre(
   // (UF 6.15 : au sprint, sa pointe)
   const fort_ratio = intention.but === 'sprinter' ? puissanceSprint_w(c) / c.soi.seuilCru_w : EFFORTS_FORTS[intention.but];
   // (UF 6.12 : mettre du rythme, c'est collaborer à plus que son plan)
-  const rythme_ratio = intention.but === 'mettre_du_rythme' ? RYTHME.puissance_ratio : 1;
+  const rythme_ratio = intention.but === 'mettre_du_rythme' ? RYTHME.puissance_ratio : intention.but === 'chasser' ? CHASSE.puissance_ratio : 1;
   const demandee_w = freine || !plan ? 0 : Math.max(puissanceDuPlan(c, plan, penchant) * rythme_ratio, fort_ratio === undefined ? 0 : fort_ratio * c.soi.seuilCru_w);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, dans le vent qu'il sent (UF 5.2),
@@ -189,7 +189,7 @@ export function evaluerManoeuvre(
   // l'allure de son plan (UF 6.3) : s'il compte sur l'abri du groupe (une décision de son intention), plus vite que seul, à la même puissance
   // (UF 6.4 : celui qui collabore compte sur les relais là où l'on en prend, sur le plat ; en montée (sous `vitesseMinRelais` d'air) et en descente, chacun
   // roule à son train : il n'y compte que sur l'abri qu'il a eu, comme celui qui ne relaie pas ; sinon, le groupe lui semble trop lent et il remonte)
-  const collabore = intention.but === 'collaborer' || intention.but === 'mettre_du_rythme';
+  const collabore = intention.but === 'collaborer' || intention.but === 'mettre_du_rythme' || intention.but === 'chasser';
   const tourIci = collabore && c.soi.vitesse_m_s + c.soi.ventDeFace_m_s >= RELAIS.vitesseMinRelais_m_s
     && (c.routeDevant[0]?.pente_ratio ?? 0) >= RELAIS.penteTourMin_ratio;
   const abriVecu_ratio = (c.soi.abriVecu_ratio ?? 0) >= INTENTION.abriCompteMin_ratio ? c.soi.abriVecu_ratio ?? 0 : 0;

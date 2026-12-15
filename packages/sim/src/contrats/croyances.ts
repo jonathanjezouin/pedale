@@ -192,6 +192,8 @@ export interface GroupeConnu {
   readonly membres: readonly CoureurId[];
   readonly ecart_m: number;
   readonly ecart_s: number;
+  /** Leur vitesse (UF 6.18 : la moyenne de leurs vitesses). */
+  readonly vitesse_m_s: number;
 }
 
 /** La course, de la tête à la queue (UF 6.17), et la place de son groupe parmi les autres. */

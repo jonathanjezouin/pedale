@@ -1,0 +1,100 @@
+UF 6.18 — Rattraper ceux de devant : mesures (0.6.18)
+
+1. Expérience : deux échappés partent avec une avance (300 m à 2,5 km), devant un peloton de 14 ; plaine 40 km, 16 coureurs, profils mêlés, formes ±8 % (scratchpad x618.mjs).
+   « repris » : la tête du peloton à moins de 20 m du dernier échappé ; « un échappé gagne » : le plus souvent repris, il gagne ensuite le sprint.
+
+Avec la chasse :
+avance 300 m, graine 1 : un échappé gagne ; repris à 4 min ; temps à chasser (peloton) 0 %
+avance 300 m, graine 2 : le peloton gagne ; repris à 5 min ; temps à chasser (peloton) 0 %
+avance 300 m, graine 3 : le peloton gagne ; repris à 5 min ; temps à chasser (peloton) 0 %
+avance 800 m, graine 1 : le peloton gagne ; repris à 12 min ; temps à chasser (peloton) 1 %
+avance 800 m, graine 2 : un échappé gagne ; repris à 12 min ; temps à chasser (peloton) 2 %
+avance 800 m, graine 3 : le peloton gagne ; repris à 12 min ; temps à chasser (peloton) 1 %
+avance 1500 m, graine 1 : le peloton gagne ; repris à 20 min ; temps à chasser (peloton) 14 %
+avance 1500 m, graine 2 : le peloton gagne ; repris à 22 min ; temps à chasser (peloton) 10 %
+avance 1500 m, graine 3 : le peloton gagne ; repris à 21 min ; temps à chasser (peloton) 13 %
+avance 2500 m, graine 1 : le peloton gagne ; repris à 37 min ; temps à chasser (peloton) 31 %
+avance 2500 m, graine 2 : le peloton gagne ; repris à 52 min ; temps à chasser (peloton) 46 %
+avance 2500 m, graine 3 : le peloton gagne ; repris à 36 min ; temps à chasser (peloton) 34 %
+chasse 40 km
+
+Témoin (sans l'envie « reprendre ceux de devant ») :
+avance 300 m, graine 1 : un échappé gagne ; repris à 4 min ; temps à chasser (peloton) 0 %
+avance 300 m, graine 2 : le peloton gagne ; repris à 5 min ; temps à chasser (peloton) 0 %
+avance 300 m, graine 3 : le peloton gagne ; repris à 5 min ; temps à chasser (peloton) 0 %
+avance 800 m, graine 1 : le peloton gagne ; repris à 12 min ; temps à chasser (peloton) 0 %
+avance 800 m, graine 2 : un échappé gagne ; repris à 12 min ; temps à chasser (peloton) 0 %
+avance 800 m, graine 3 : le peloton gagne ; repris à 12 min ; temps à chasser (peloton) 0 %
+avance 1500 m, graine 1 : le peloton gagne ; repris à 25 min ; temps à chasser (peloton) 0 %
+avance 1500 m, graine 2 : le peloton gagne ; repris à 22 min ; temps à chasser (peloton) 0 %
+avance 1500 m, graine 3 : le peloton gagne ; repris à 24 min ; temps à chasser (peloton) 0 %
+avance 2500 m, graine 1 : le peloton gagne ; repris à 41 min ; temps à chasser (peloton) 0 %
+avance 2500 m, graine 2 : le peloton gagne ; repris à 56 min ; temps à chasser (peloton) 0 %
+avance 2500 m, graine 3 : le peloton gagne ; repris à 43 min ; temps à chasser (peloton) 0 %
+temoin 40 km
+
+2. Le banc du jalon 2 (node tools/banc-course.mjs --graines 4), avec la chasse :
+plaine, graine 1 : 61 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 5, contres 0 ; absurdes 0
+plaine, graine 2 : 62 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+plaine, graine 3 : 59 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 4, contres 0 ; absurdes 1
+plaine, graine 4 : 55 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 1 : 50 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 2 : 57 s ; vainqueur opportuniste ; échappées d'au moins 1 min 5 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 3 : 48 s ; vainqueur sprinteur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 4 : 49 s ; vainqueur rouleur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 1 : 49 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 1) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 2 : 58 s ; vainqueur rouleur ; échappées d'au moins 1 min 2 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 3 : 51 s ; vainqueur grimpeur ; échappées d'au moins 1 min 7 (au bout 1) ; attaques 3, contres 0 ; absurdes 0
+plaine, vent de côté, graine 4 : 48 s ; vainqueur attaquant ; échappées d'au moins 1 min 4 (au bout 0) ; attaques 1, contres 1 ; absurdes 0
+Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
+- traces incomplètes 0 ; arrêtés 0 ; isolés à écart figé 0 ; rotations figées 1 ; attaques en rafale 0 ; groupes arrêtés 0
+- échappées d'au moins 1 min : 24, dont 2 au bout
+- « pourquoi ? » : 1348 décisions, 0 sans raison qui l'explique
+- vainqueurs : grimpeur 3, opportuniste 2, sprinteur 3, attaquant 2, rouleur 2
+- par profil (en groupe : part du temps à collaborer, en tête ; place moyenne à l'arrivée) :
+    grimpeur : collabore 59 %, en tête 27 %, place 8.4
+    attaquant : collabore 43 %, en tête 33 %, place 8.3
+    sprinteur : collabore 5 %, en tête 10 %, place 7.8
+    rouleur : collabore 74 %, en tête 23 %, place 9.8
+    opportuniste : collabore 1 %, en tête 7 %, place 8.7
+    polyvalent : collabore 70 %, en tête 18 %, place 7.9
+- décisions, par but et par profil :
+    suivre_l_attaque : attaquant 14, opportuniste 22, sprinteur 38, grimpeur 14, rouleur 10
+    mettre_du_rythme : attaquant 115, rouleur 170, grimpeur 172
+    attaquer : grimpeur 9, attaquant 10, opportuniste 5
+    ne_plus_rouler : grimpeur 164, attaquant 105, rouleur 88, polyvalent 25, sprinteur 16, opportuniste 1
+    finir_seul : attaquant 9, sprinteur 2, grimpeur 5, rouleur 4, opportuniste 11, polyvalent 3
+    chasser : attaquant 9, grimpeur 31, polyvalent 63, rouleur 67, sprinteur 77
+    sprinter : sprinteur 16, polyvalent 13, grimpeur 12, attaquant 5, opportuniste 14, rouleur 9
+    tester : grimpeur 9, attaquant 6, opportuniste 4
+    contrer : attaquant 1
+- exemples de « pourquoi ? » (les trois premiers de chaque but) :
+
+Témoin (sans chasse) :
+plaine, graine 1 : 58 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 5, contres 0 ; absurdes 0
+plaine, graine 2 : 59 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+plaine, graine 3 : 55 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 4, contres 0 ; absurdes 1
+plaine, graine 4 : 49 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 1 : 50 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 2 : 54 s ; vainqueur opportuniste ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 3 : 49 s ; vainqueur sprinteur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 4 : 49 s ; vainqueur rouleur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 1 : 45 s ; vainqueur grimpeur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 2 : 59 s ; vainqueur rouleur ; échappées d'au moins 1 min 2 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 3 : 50 s ; vainqueur grimpeur ; échappées d'au moins 1 min 4 (au bout 0) ; attaques 2, contres 0 ; absurdes 0
+plaine, vent de côté, graine 4 : 51 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 1, contres 1 ; absurdes 0
+Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
+- traces incomplètes 0 ; arrêtés 0 ; isolés à écart figé 0 ; rotations figées 1 ; attaques en rafale 0 ; groupes arrêtés 0
+- échappées d'au moins 1 min : 17, dont 0 au bout
+- « pourquoi ? » : 1083 décisions, 0 sans raison qui l'explique
+- vainqueurs : grimpeur 3, opportuniste 2, sprinteur 3, attaquant 2, rouleur 2
+- par profil (en groupe : part du temps à collaborer, en tête ; place moyenne à l'arrivée) :
+    grimpeur : collabore 62 %, en tête 25 %, place 8.3
+    attaquant : collabore 42 %, en tête 33 %, place 8.3
+    sprinteur : collabore 0 %, en tête 8 %, place 8.3
+    rouleur : collabore 76 %, en tête 23 %, place 9.3
+    opportuniste : collabore 1 %, en tête 6 %, place 8.4
+    polyvalent : collabore 69 %, en tête 18 %, place 8.5
+- décisions, par but et par profil :
+
+3. Sans profils (empreinte) : 3 des 15 courses changent (plaine/nord/4, plaine/nord/8, montagne/4) : les polyvalents chassent aussi un groupe parti devant.

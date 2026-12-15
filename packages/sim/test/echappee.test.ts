@@ -30,9 +30,9 @@ describe('UF 6.14 — garder notre avance', () => {
     // (UF 6.17) la course en direct : leur groupe de deux, les quatre à 100 m derrière (et celui de devant)
     course: {
       groupes: [
-        ...(devant ? [{ membres: ['f'], ecart_m: 80, ecart_s: 7 }] : []),
-        { membres: ['coureur', 'a'], ecart_m: 0, ecart_s: 0 },
-        { membres: ['b', 'c', 'd', 'e'], ecart_m: -100, ecart_s: -9 },
+        ...(devant ? [{ membres: ['f'], ecart_m: 80, ecart_s: 7, vitesse_m_s: 12 }] : []),
+        { membres: ['coureur', 'a'], ecart_m: 0, ecart_s: 0, vitesse_m_s: 12 },
+        { membres: ['b', 'c', 'd', 'e'], ecart_m: -100, ecart_s: -9, vitesse_m_s: 12 },
       ],
       groupesDevant_n: devant ? 1 : 0, devant_n: devant ? 1 : 0, derriere_n: 4,
     },
@@ -55,7 +55,7 @@ describe('UF 6.14 — garder notre avance', () => {
     expect(echappe({ ...seuls, autres: [] })).toBe(true);
     // un groupe de 5 en tête n'est pas une échappée ; 2 coureurs derrière non plus
     const course = seuls.course as NonNullable<Croyances['course']>;
-    expect(echappe({ ...seuls, course: { ...course, groupes: [{ membres: ['coureur', 'a', 'g', 'h', 'i'], ecart_m: 0, ecart_s: 0 }, ...course.groupes.slice(1)] } })).toBe(false);
+    expect(echappe({ ...seuls, course: { ...course, groupes: [{ membres: ['coureur', 'a', 'g', 'h', 'i'], ecart_m: 0, ecart_s: 0, vitesse_m_s: 12 }, ...course.groupes.slice(1)] } })).toBe(false);
     expect(echappe({ ...seuls, course: { ...course, derriere_n: 2 } })).toBe(false);
   });
 

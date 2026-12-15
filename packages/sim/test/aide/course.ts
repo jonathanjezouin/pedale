@@ -7,7 +7,7 @@ import type { Partie } from '../../src/moteur/index.ts';
 /** Les décisions dont on demande « pourquoi ? » : le but de l'Intention, et la raison qui doit l'expliquer. */
 const POURQUOI: Readonly<Record<string, string>> = {
   attaquer: 'attaquer', contrer: 'contrer', suivre_l_attaque: 'suivre_l_attaque', ne_plus_rouler: 'ne_plus_rouler', sprinter: 'sprinter',
-  mettre_du_rythme: 'mettre_du_rythme', tester: 'tester', finir_seul: 'finir_seul',
+  mettre_du_rythme: 'mettre_du_rythme', tester: 'tester', finir_seul: 'finir_seul', chasser: 'chasser',
 };
 const RAFALE_S = 120, RAFALE_N = 4, GROUPE_ECART_M = 15, ECHAPPEE_MAX_N = 4, ECHAPPEE_ECART_M = 30, DERRIERE_MIN_N = 3;
 const LENT_M_S = 25 / 3.6, LENT_DUREE_S = 120, LENT_TAILLE_N = 4, PLAT_RATIO = 0.01;
@@ -74,7 +74,7 @@ export function creerBancCourse(profils: readonly string[]) {
           s.groupe++;
           if (i === 0) s.tete++;
           const but = parId.get(c.id)?.intention.but;
-          if (but === 'collaborer' || but === 'mettre_du_rythme') s.collabore++;
+          if (but === 'collaborer' || but === 'mettre_du_rythme' || but === 'chasser') s.collabore++;
         });
       }
       // les échappées : le groupe de tête, de 1 à 4, à au moins 30 m du suivant, qui en compte au moins 3
