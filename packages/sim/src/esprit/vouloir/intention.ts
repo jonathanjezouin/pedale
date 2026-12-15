@@ -412,7 +412,9 @@ function noteAttaque(but: ButIntention, x: Situation): number {
   if (but !== 'attaquer' && but !== 'contrer') return 0;
   if (x.attaqueEnCours) return 1;
   const raison = Math.max(x.plusFaibles_n / Math.max(1, x.groupe_n), x.comparaison.mecontentement_ratio, ATTAQUE.envieBase_ratio);
-  return Math.min(1, (but === 'contrer' ? Math.max(raison, 1 - ATTAQUE.platAttaque_ratio) : raison) * (x.bosse ? 1 : ATTAQUE.platAttaque_ratio));
+  // (UF 6.20 : un contre, c'est le moment qui compte, pas la pente : le groupe souffle, sur le plat comme sur une bosse)
+  if (but === 'contrer') return Math.max(raison, 1 - ATTAQUE.platAttaque_ratio);
+  return Math.min(1, raison * (x.bosse ? 1 : ATTAQUE.platAttaque_ratio));
 }
 
 /** Une attaque qu'il voit (UF 6.13) : un coureur devant lui, à portée, qui va nettement plus vite que son groupe. */

@@ -157,7 +157,7 @@ export const ATTAQUE = {
   vitesseVueMin_m_s: 1,
   contreApres_s: 20,
   contreAvant_s: 120,
-  contreForceMin_ratio: 0.35, // UF 6.20 : un contre se tente avec 35 % de sa force (une attaque, 50 %)
+  contreForceMin_ratio: 0.3, // UF 6.20 : un contre se tente avec 30 % de sa force, comme une chasse (une attaque, 50 %)
   suivre_ratio: 1.3,
   suivreDuree_s: 40,
   suivreCout_ratio: 0.12,
