@@ -118,7 +118,8 @@ export interface MemoireVouloir {
   /** (UF 6.13) Sa dernière attaque (ou son contre), la dernière attaque qu'il a suivie (de qui), et la dernière attaque qu'il a vue (de qui, quand). */
   readonly attaque?: { readonly debut_s: number };
   readonly suivi?: { readonly id: string; readonly debut_s: number };
-  readonly attaqueVue?: { readonly id: string; readonly vue_s: number };
+  /** (UF 6.20 : ou le premier de l'échappée qu'il sait devant son groupe, par la course : `echappee`) */
+  readonly attaqueVue?: { readonly id: string; readonly vue_s: number; readonly echappee?: boolean };
 }
 
 /**

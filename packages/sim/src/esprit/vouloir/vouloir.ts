@@ -5,7 +5,7 @@ import { attaqueVue, evaluerIntention, rapporterLeGroupe, rapportRetenu } from '
 import { evaluerManoeuvre } from './niveaux.ts';
 import { evaluerObjectif } from './objectif.ts';
 import { planifier } from './planification.ts';
-import { ATTAQUE, TEST } from '../parametres.ts';
+import { ATTAQUE, ECHAPPEE, TEST } from '../parametres.ts';
 
 /**
  * Étage 3 : pile à trois niveaux.
@@ -103,7 +103,11 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   const attaque = (intention.but === 'attaquer' || intention.but === 'contrer') && !(memoire.attaque && t - memoire.attaque.debut_s < ATTAQUE.intervalle_s)
     ? { debut_s: t } : memoire.attaque;
   const vue = attaqueVue(croyances);
-  const attaqueVue_ = vue !== null ? { id: vue, vue_s: t } : memoire.attaqueVue;
+  // (UF 6.20 : une échappée devant son groupe, qu'il connaît par la course : il s'en souvient de même ; reprise, c'est le moment de contrer)
+  const course = croyances.course;
+  const tete = course && course.groupesDevant_n > 0 ? course.groupes[0] : undefined;
+  const echappe = tete && tete.membres.length <= ECHAPPEE.groupeMax_n ? tete.membres[0] : undefined;
+  const attaqueVue_ = vue !== null ? { id: vue, vue_s: t } : echappe !== undefined ? { id: echappe, vue_s: t, echappee: true } : memoire.attaqueVue;
   const suiviId = intention.raisons.find((r) => r.code === 'suivre_l_attaque') ? (memoire.suivi && t - memoire.suivi.debut_s < ATTAQUE.suivreDuree_s ? memoire.suivi.id : vue) : null;
   const suivi = intention.but === 'suivre_l_attaque' && suiviId !== null && !(memoire.suivi && memoire.suivi.id === suiviId && t - memoire.suivi.debut_s < ATTAQUE.suivreDuree_s)
     ? { id: suiviId, debut_s: t } : memoire.suivi;

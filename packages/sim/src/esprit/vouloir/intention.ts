@@ -64,7 +64,8 @@ interface Situation {
   readonly veutSuivre: boolean;
   readonly plusFaibles_n: number;
   readonly attaqueVue: { readonly id: string; readonly dangereux: boolean } | null;
-  readonly reprise: string | null;
+  /** (UF 6.13) L'attaque qu'il a vue, reprise à l'instant (UF 6.20 : ou l'échappée qu'il savait devant, par la course) : un contre est possible. */
+  readonly reprise: { readonly id: string; readonly echappee: boolean } | null;
   readonly attaqueEnCours: boolean;
   readonly attaqueRecente: boolean;
   readonly suiviEnCours: string | null;
@@ -179,7 +180,7 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
     if (x.force_ratio < ATTAQUE.forceMin_ratio) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi attaquer.` };
     if (x.devant_n > ATTAQUE.devantMax_n) return { code: 'pas_devant', explication: `J’ai ${x.devant_n} coureurs devant moi : je suis trop loin pour attaquer.` };
     if (ch.but === 'contrer' && x.reprise === null) return { code: 'rien_a_contrer', explication: 'Aucune attaque ne vient d’être reprise.' };
-    if (ch.but === 'attaquer' && x.reprise !== null) return { code: 'contre_possible', explication: `${x.reprise} vient d’être repris : c’est un contre, pas une attaque.` };
+    if (ch.but === 'attaquer' && x.reprise !== null) return { code: 'contre_possible', explication: `${majuscule(repriseLisible(x.reprise))} : c’est un contre, pas une attaque.` };
   }
   if ((ch.but === 'attaquer' || ch.but === 'contrer') && x.attaqueEnCours && ch.but === 'contrer') return { code: 'attaque_en_cours', explication: 'J’attaque déjà.' };
   // suivre l'attaque (UF 6.13) : seulement s'il en voit une (ou la suit déjà), et s'il lui reste de la force
@@ -398,6 +399,13 @@ function horsDePortee(c: Croyances, reste_m: number): { id: string; n: number; e
   return loin;
 }
 
+/** Une reprise en mots (UF 6.20) : « coureur-3 vient d’être repris », « l’échappée de coureur-3 vient d’être reprise ». */
+function repriseLisible(r: { readonly id: string; readonly echappee: boolean }): string {
+  return r.echappee ? `l’échappée de ${r.id} vient d’être reprise` : `${r.id} vient d’être repris`;
+}
+
+const majuscule = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** La note de « faire la différence » (UF 6.13). */
 function noteAttaque(but: ButIntention, x: Situation): number {
   if (but !== 'attaquer' && but !== 'contrer') return 0;
@@ -429,8 +437,9 @@ function attaques(c: Croyances, ponderations: Readonly<Record<string, number>>, 
   const lu = (id: string): string => (c.lecture ?? []).find((e) => e.id === id)?.verdict ?? 'inconnu';
   const vue = attaqueVue(c);
   // repris : l'attaquant qu'il a vu, revenu dans son groupe, entre `contreApres_s` et `contreAvant_s` après
+  // (UF 6.20 : ou l'échappée qu'il savait devant, par la course, et qui est revenue dans son groupe)
   const reprise = m.attaqueVue && t - m.attaqueVue.vue_s >= ATTAQUE.contreApres_s && t - m.attaqueVue.vue_s <= ATTAQUE.contreAvant_s
-    && membres.has(m.attaqueVue.id) && vue === null ? m.attaqueVue.id : null;
+    && membres.has(m.attaqueVue.id) && vue === null ? { id: m.attaqueVue.id, echappee: m.attaqueVue.echappee === true } : null;
   const suivi = m.suivi && t - m.suivi.debut_s < ATTAQUE.suivreDuree_s && c.autres.some((a) => a.id === m.suivi?.id && a.ecartDevant_m > 0) ? m.suivi.id : null;
   return {
     veutAttaquer, veutSuivre,
@@ -527,7 +536,7 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
       } else if (ch.but === 'finir_seul') {
         raisons.push({ code: 'finir_seul', explication: `Je finis seul : à mon plan, je finirais en ${minutes(x.tempsSeul_s)}, avec eux en ${minutes(x.tempsGroupe_s ?? x.tempsSeul_s)} ; j'en crois ${x.lachables_n} sur ${x.groupe_n} incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.` });
       } else if (ch.but === 'attaquer' || ch.but === 'contrer') {
-        const pourquoi = ch.but === 'contrer' ? `${x.reprise ?? 'l’attaquant'} vient d’être repris, le groupe souffle`
+        const pourquoi = ch.but === 'contrer' ? `${x.reprise ? repriseLisible(x.reprise) : 'l’attaquant vient d’être repris'}, le groupe souffle`
           : x.comparaison.mecontentement_ratio > x.plusFaibles_n / Math.max(1, x.groupe_n) ? 'ils ne s’entendent pas' : `j’en crois ${x.plusFaibles_n} sur ${x.groupe_n} plus faibles que moi`;
         raisons.push({ code: ch.but, explication: `${ch.but === 'contrer' ? 'Je contre' : 'J’attaque'} : ${pourquoi}. Je force à ${ch.plafond_w.toFixed(0)} W pendant ${ATTAQUE.duree_s} s pour creuser un écart.` });
       } else if (ch.but === 'suivre_l_attaque') {
