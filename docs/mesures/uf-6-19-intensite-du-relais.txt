@@ -135,3 +135,29 @@ Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
 - comportements absurdes :
     plaine, graine 3 : coureur-15 mène un groupe de 14 de 2896 à 3496 s sans être relayé
     plaine, graine 4 : coureur-16 seul devant, à 77 m, de 5059 à 5359 s (suivre_mon_plan)
+
+5. Suite : le passage de relais (le propriétaire : « rends plus fluide »).
+   a) seconde par seconde (x620a.mjs) : celui qui cède lève le pied ; si l'invité reste dans sa roue, il le suit sur le côté, ils ralentissent ensemble (42,7 → 33 km/h en 10 s).
+   b) mêmes tronçons, rouleur + attaquant à 3 km, graines 1 à 3 (x619f.mjs) :
+      w619 :
+        21 tronçons communs : peloton 41.23 km/h 290 W ; échappés 40.34 km/h 276 W
+        20 tronçons communs : peloton 40.36 km/h 278 W ; échappés 38.93 km/h 258 W
+        21 tronçons communs : peloton 42.42 km/h 296 W ; échappés 40.94 km/h 270 W
+      wA :
+        21 tronçons communs : peloton 41.42 km/h 294 W ; échappés 40.32 km/h 276 W
+        20 tronçons communs : peloton 40.72 km/h 286 W ; échappés 38.90 km/h 258 W
+        21 tronçons communs : peloton 42.70 km/h 302 W ; échappés 40.93 km/h 270 W
+      wB :
+        20 tronçons communs : peloton 41.24 km/h 291 W ; échappés 40.30 km/h 275 W
+        20 tronçons communs : peloton 40.44 km/h 284 W ; échappés 38.90 km/h 258 W
+        21 tronçons communs : peloton 42.82 km/h 303 W ; échappés 40.93 km/h 270 W
+      wC :
+        21 tronçons communs : peloton 41.54 km/h 301 W ; échappés 40.34 km/h 276 W
+        20 tronçons communs : peloton 40.52 km/h 281 W ; échappés 38.93 km/h 258 W
+        21 tronçons communs : peloton 42.36 km/h 300 W ; échappés 40.94 km/h 270 W
+      wD :
+        21 tronçons communs : peloton 41.44 km/h 289 W ; échappés 40.21 km/h 275 W
+        20 tronçons communs : peloton 40.25 km/h 278 W ; échappés 38.93 km/h 258 W
+        21 tronçons communs : peloton 42.16 km/h 291 W ; échappés 40.88 km/h 270 W
+      (w619 : 0.6.19 ; wA : relais serré pour tous ; wB : en plus, celui qui ne relaie pas reste dans la file ; wC : relais serré en chasse seulement ; wD : wC et l'économie de l'UF 6.20)
+   c) relais serré pour tous : 10 tests des chantiers 4 à 6 cassent ; en chasse seulement : les 696 passent.
