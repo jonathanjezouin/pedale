@@ -5,7 +5,7 @@ import {
   DIRECTIONS_VENT, ECART_MAX_M, FORMES, NOMBRES_COUREURS, SILLAGE_MAX_POURCENT, FORME_SECOND_MAX_POURCENT, KM_MAX, KM_MIN, MULTIPLICATEURS, REGLAGES_DEFAUT, VENT_MAX_KMH, ZOOMS, departsDuBanc, ecrireReglages, lireReglages, normaliser, provenanceRad,
 } from '../src/banc/reglages.ts';
 import { arbitrageLisible, groupeLisible, intentionLisible, lectureLisible, lireGroupe } from '../src/banc/groupe.ts';
-import { creerPartie, DEPENDANCES, formesTirees, pas, type Volontes } from '@pedale/sim';
+import { creerPartie, DEPENDANCES, formesTirees, pas, profilsMeles, type Volontes } from '@pedale/sim';
 import { CAPACITE_SERIE, PAS_ECHANTILLON_S, Serie, type Echantillon } from '../src/banc/serie.ts';
 import { provenanceLisible, ventRessentiLisible } from '../src/format.ts';
 import {
@@ -149,6 +149,16 @@ describe('banc d’essai : réglages de l’essai', () => {
     expect(lireReglages('#banc?n=8&formes=x').formes).toBe('identiques');
   });
 
+  it('UF 6.16 : profils mêlés dans le paquet ; aller-retour par l’adresse ; rien sans paquet', () => {
+    expect(REGLAGES_DEFAUT.profils).toBe('polyvalents');
+    const r = normaliser({ coureurs: 8, profils: 'meles', graine: 3 });
+    expect(ecrireReglages(r)).toMatch(/&profils=m/);
+    expect(lireReglages(ecrireReglages(r))).toEqual(r);
+    expect(departsDuBanc(r)).toEqual({ paquet_n: 8, formes: [], profils: profilsMeles(8) });
+    expect(ecrireReglages(normaliser({ coureurs: 8 }))).not.toMatch(/profils=/);
+    expect(normaliser({ coureurs: 2, profils: 'meles' }).profils).toBe('polyvalents');
+  });
+
   it('UF 5.5 : un coureur faible dans le paquet (forme −20 %), à un rang choisi ; aller-retour par l’adresse ; rien sans paquet', () => {
     const r = normaliser({ coureurs: 20, faible: 9, graine: 3 });
     expect(lireReglages(ecrireReglages(r))).toEqual(r);
@@ -193,7 +203,7 @@ describe('banc d’essai : réglages de l’essai', () => {
   });
 
   it('chantier 3 bis : le coureur est autonome, il n’y a plus de réglage de puissance, de ligne ni d’effort ; les anciennes adresses restent lisibles', () => {
-    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent', 'formes', 'faible'].sort());
+    expect(Object.keys(REGLAGES_DEFAUT).sort()).toEqual(['direction', 'graine', 'km', 'multiplicateur', 'type', 'ventKmh', 'zoom', 'coureurs', 'ecartSecond_m', 'formeSecond_pourcent', 'sillage_pourcent', 'formes', 'faible', 'profils'].sort());
     expect(lireReglages('#banc?type=montagne&p=400&l=course&g=main&k=16')).toEqual({ ...REGLAGES_DEFAUT, type: 'montagne', multiplicateur: 16 });
     expect(ecrireReglages(REGLAGES_DEFAUT)).not.toMatch(/[?&](p|l|g)=/);
   });

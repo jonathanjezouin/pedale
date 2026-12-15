@@ -1,0 +1,71 @@
+UF 6.16 — La course de bout en bout, et le jalon 2 : mesures (0.6.16)
+Outil : node tools/banc-course.mjs --graines 4 (12 courses de 60 km, 16 coureurs, profils mêlés à tour de rôle, formes ±8 % ; plaine, vallonné, plaine sous un vent de côté de 20 km/h).
+
+Par course :
+plaine, graine 1 : 42 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 7, contres 0 ; absurdes 0
+plaine, graine 2 : 37 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+plaine, graine 3 : 37 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 4, contres 0 ; absurdes 1
+plaine, graine 4 : 29 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 1 : 32 s ; vainqueur opportuniste ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 2 : 38 s ; vainqueur opportuniste ; échappées d'au moins 1 min 5 (au bout 1) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 3 : 27 s ; vainqueur grimpeur ; échappées d'au moins 1 min 5 (au bout 1) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 4 : 25 s ; vainqueur attaquant ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+plaine, vent de côté, graine 1 : 27 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 2 : 30 s ; vainqueur opportuniste ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 3 : 27 s ; vainqueur grimpeur ; échappées d'au moins 1 min 2 (au bout 0) ; attaques 2, contres 0 ; absurdes 0
+plaine, vent de côté, graine 4 : 28 s ; vainqueur attaquant ; échappées d'au moins 1 min 4 (au bout 0) ; attaques 2, contres 1 ; absurdes 0
+
+Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
+- traces incomplètes 0 ; arrêtés 0 ; isolés à écart figé 0 ; rotations figées 1 ; attaques en rafale 0 ; groupes arrêtés 0
+- échappées d'au moins 1 min : 25, dont 2 au bout
+- « pourquoi ? » : 1080 décisions, 0 sans raison qui l'explique
+- vainqueurs : attaquant 4, opportuniste 5, grimpeur 3
+- par profil (en groupe : part du temps à collaborer, en tête ; place moyenne à l'arrivée) :
+    grimpeur : collabore 60 %, en tête 30 %, place 8.3
+    attaquant : collabore 45 %, en tête 30 %, place 8.7
+    sprinteur : collabore 0 %, en tête 9 %, place 7.8
+    rouleur : collabore 77 %, en tête 25 %, place 9.5
+    opportuniste : collabore 4 %, en tête 8 %, place 7.8
+    polyvalent : collabore 70 %, en tête 19 %, place 8.8
+- décisions, par but et par profil :
+    suivre_l_attaque : attaquant 14, opportuniste 26, sprinteur 38, grimpeur 21, rouleur 11
+    mettre_du_rythme : attaquant 114, rouleur 185, grimpeur 162
+    attaquer : grimpeur 11, attaquant 11, opportuniste 5
+    ne_plus_rouler : grimpeur 136, attaquant 104, rouleur 101, polyvalent 24, sprinteur 12, opportuniste 3
+    finir_seul : attaquant 10, sprinteur 1, opportuniste 8, polyvalent 3, grimpeur 2, rouleur 2
+    sprinter : attaquant 4, rouleur 11, grimpeur 14, sprinteur 17, opportuniste 10
+    tester : grimpeur 9, attaquant 6, opportuniste 4
+    contrer : attaquant 1
+- exemples de « pourquoi ? » (les trois premiers de chaque but) :
+    [suivre_l_attaque] plaine, graine 1, 3 min, coureur-10 (attaquant) : Je suis l’attaque de coureur-16 : je le crois dangereux, je ne le laisse pas partir (jusqu’à 400 W, 40 s au plus).
+    [suivre_l_attaque] plaine, graine 1, 18 min, coureur-11 (opportuniste) : Je suis l’attaque de coureur : je le crois dangereux, je ne le laisse pas partir (jusqu’à 355 W, 40 s au plus).
+    [suivre_l_attaque] plaine, graine 1, 52 min, coureur-14 (sprinteur) : Je suis l’attaque de coureur-3 : je le crois dangereux, je ne le laisse pas partir (jusqu’à 340 W, 40 s au plus).
+    [mettre_du_rythme] plaine, graine 1, 3 min, coureur-16 (attaquant) : Je mets du rythme : coureur-3, coureur-4 sont lâchés derrière nous, et je les crois dangereux ; je collabore à 108 % de mon plan pour l'empêcher de revenir.
+    [mettre_du_rythme] plaine, graine 1, 3 min, coureur (rouleur) : Je mets du rythme : coureur-3, coureur-4, coureur-11 sont lâchés derrière nous, et je les crois dangereux ; je collabore à 108 % de mon plan pour l'empêcher de revenir.
+    [mettre_du_rythme] plaine, graine 1, 3 min, coureur-7 (rouleur) : Je mets du rythme : coureur-3, coureur-4 sont lâchés derrière nous, et je les crois dangereux ; je collabore à 108 % de mon plan pour l'empêcher de revenir.
+    [attaquer] plaine, graine 1, 14 min, coureur-9 (grimpeur) : J’attaque : j’en crois 10 sur 15 plus faibles que moi. Je force à 404 W pendant 40 s pour creuser un écart.
+    [attaquer] plaine, graine 1, 24 min, coureur-16 (attaquant) : J’attaque : j’en crois 7 sur 15 plus faibles que moi. Je force à 390 W pendant 40 s pour creuser un écart.
+    [attaquer] plaine, graine 1, 27 min, coureur-9 (grimpeur) : J’attaque : j’en crois 11 sur 15 plus faibles que moi. Je force à 404 W pendant 40 s pour creuser un écart.
+    [ne_plus_rouler] plaine, graine 1, 15 min, coureur-9 (grimpeur) : Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.
+    [ne_plus_rouler] plaine, graine 1, 19 min, coureur-9 (grimpeur) : Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.
+    [ne_plus_rouler] plaine, graine 1, 25 min, coureur-9 (grimpeur) : Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.
+    [finir_seul] plaine, graine 1, 21 min, coureur-10 (attaquant) : Je finis seul : à mon plan, je finirais en 66 min, avec eux en 67 min ; j'en crois 8 sur 15 incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.
+    [finir_seul] plaine, graine 1, 78 min, coureur-8 (sprinteur) : Je finis seul : à mon plan, je finirais en 12 min, avec eux en 12 min ; j'en crois 9 sur 12 incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.
+    [finir_seul] plaine, graine 1, 79 min, coureur-4 (attaquant) : Je finis seul : à mon plan, je finirais en 10 min, avec eux en 10 min ; j'en crois 8 sur 12 incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.
+    [sprinter] plaine, graine 1, 89 min, coureur-4 (attaquant) : Je lance le sprint : la ligne est à 242 m ; il me reste 40 % de ma force, de quoi y mettre 770 W (ma pointe : 1040 W), et j'appuie de plus en plus jusqu'à la ligne.
+    [sprinter] plaine, graine 1, 89 min, coureur (rouleur) : Je lance le sprint : la ligne est à 239 m ; il me reste 19 % de ma force, de quoi y mettre 455 W (ma pointe : 956 W), et j'appuie de plus en plus jusqu'à la ligne.
+    [sprinter] plaine, graine 1, 89 min, coureur-15 (grimpeur) : Je lance le sprint : la ligne est à 245 m ; il me reste 14 % de ma force, de quoi y mettre 409 W (ma pointe : 811 W), et j'appuie de plus en plus jusqu'à la ligne.
+    [tester] vallonné, graine 1, 2 min, coureur-3 (grimpeur) : Je teste les autres : sur cette bosse, j'accélère à 416 W pendant 20 s pour voir qui suit ; je suis incertain de 15 sur 15.
+    [tester] vallonné, graine 1, 2 min, coureur-4 (attaquant) : Je teste les autres : sur cette bosse, j'accélère à 409 W pendant 20 s pour voir qui suit ; je suis incertain de 15 sur 15.
+    [tester] vallonné, graine 1, 3 min, coureur-10 (attaquant) : Je teste les autres : sur cette bosse, j'accélère à 432 W pendant 20 s pour voir qui suit ; je suis incertain de 15 sur 15.
+    [contrer] plaine, vent de côté, graine 4, 3 min, coureur-16 (attaquant) : Je contre : coureur-3 vient d’être repris, le groupe souffle. Je force à 420 W pendant 40 s pour creuser un écart.
+- comportements absurdes :
+    plaine, graine 3 : coureur-15 mène un groupe de 14 de 2896 à 3496 s sans être relayé
+
+Le sprint final, plaine 60 km (scratchpad s615.mjs ; 16 coureurs) :
+profils par blocs (3 de chaque, 1 polyvalent), graines 1 à 4 : sprinteur 3, grimpeur 1
+profils à tour de rôle (comme le banc), graines 1 à 4 : attaquant 2, opportuniste 2 (les sprinteurs 2e, 3e, 4e à 0,6-1,3 s, arrivés vides)
+même chose, plaine 30 km, graines 1 à 8 : sprinteur 4, opportuniste 2, attaquant 1, grimpeur 1 (par blocs, UF 6.15 : sprinteur 4, attaquant 2, opportuniste 2)
+Sur ces 24 courses de plaine : le sprinteur en gagne 11 (3 sprinteurs sur 16 coureurs). Essai : sprinteur moins attaché à sa place (placeSprint 1,5 au lieu de 2,5) : 12 sur 24, pas de différence nette ; gardé à 2,5.
+
+La rotation figée (plaine, graine 3, 48 à 58 min) : coureur-15, grimpeur, mène un groupe de 14 ; il est mécontent (100 %, « j'ai mené 90 % du temps ces dernières minutes ; les autres ont fait 1 % de ce que leur force permet ») et ne roule plus pour les autres : en tête, il roule son plan (283 W) et fait signe de passer ; juste derrière lui, un opportuniste qui suit sans relayer ne passe pas ; ceux qui collaborent sont derrière l'opportuniste et ne voient pas le signe. Le groupe roule à son plan, il n'est pas arrêté.

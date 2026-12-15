@@ -4,6 +4,7 @@ Jeu de cyclisme sur route, vue 100 % de dessus. On incarne un seul coureur, de l
 
 - **Plan de travail : [`docs/chantiers.md`](docs/chantiers.md)** (chantiers, unités fonctionnelles, critères de validation)
 - Structure du code (commune à tous les chantiers) : [`docs/architecture.md`](docs/architecture.md)
+- Comment un coureur décide (ses trois niveaux de choix, ses envies, ses profils, un exemple tiré d'une course) : [`docs/arbre-de-decision.md`](docs/arbre-de-decision.md)
 - Vision fonctionnelle (référence, dans l'archive) : [`archives/v0.1.2/docs/v0.0.1-design-fonctionnel.md`](archives/v0.1.2/docs/v0.0.1-design-fonctionnel.md)
 - Premier POC archivé : [`archives/`](archives/README.md)
 

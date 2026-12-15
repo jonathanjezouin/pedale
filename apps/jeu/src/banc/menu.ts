@@ -68,17 +68,20 @@ export function monterMenu(parent: HTMLElement, actions: { partir(r: ReglagesBan
 
   const sCoureurs = segments(NOMBRES_COUREURS.map(String), (n) => (n === '1' ? 'Seul' : n));
   const sFormes = segments(['identiques', 'variees'] as const, (f) => (f === 'identiques' ? 'Identiques' : 'Variées (±10 %)'));
+  const sProfils = segments(['polyvalents', 'meles'] as const, (f) => (f === 'polyvalents' ? 'Tous polyvalents' : 'Mêlés'));
   const sFaible = segments(['0', 'suivi', 'autre'] as const, (f) => (f === '0' ? 'Aucun' : f === 'suivi' ? 'Celui que je suis' : 'Un autre'));
   const inEcart = el('input'); inEcart.type = 'number'; inEcart.min = String(-ECART_MAX_M); inEcart.max = String(ECART_MAX_M); inEcart.step = '5';
   const inForme = el('input'); inForme.type = 'number'; inForme.min = String(-FORME_SECOND_MAX_POURCENT); inForme.max = String(FORME_SECOND_MAX_POURCENT); inForme.step = '1';
 
   const lFormes = ligne('Formes', sFormes.racine);
   const lFaible = ligne('Un coureur faible (−20 %)', sFaible.racine);
+  const lProfils = ligne('Profils', sProfils.racine);
+  sProfils.racine.title = 'Mêlés : rouleur, sprinteur, grimpeur, attaquant, opportuniste, polyvalent, chacun à son tour';
   const lEcart = ligne('Le second part à (m, + devant)', inEcart);
   const lForme = ligne('Forme du second (%)', inForme);
   const majCoureurs = (): void => {
     const n = Number(sCoureurs.valeur());
-    lFormes.hidden = n < PAQUET_DES_N; lFaible.hidden = n < PAQUET_DES_N; lEcart.hidden = n !== 2; lForme.hidden = n !== 2;
+    lFormes.hidden = n < PAQUET_DES_N; lFaible.hidden = n < PAQUET_DES_N; lProfils.hidden = n < PAQUET_DES_N; lEcart.hidden = n !== 2; lForme.hidden = n !== 2;
   };
   sCoureurs.racine.addEventListener('change', majCoureurs);
 
@@ -91,7 +94,7 @@ export function monterMenu(parent: HTMLElement, actions: { partir(r: ReglagesBan
   form.append(
     groupe('L\'étape', ligne('Terrain', sType.racine), ligne('Longueur (km)', inKm), ligne('Graine', graine)),
     groupe('Le vent', ligne('Force et direction', vent)),
-    groupe('Les coureurs', ligne('Nombre', sCoureurs.racine), lFormes, lFaible, lEcart, lForme),
+    groupe('Les coureurs', ligne('Nombre', sCoureurs.racine), lFormes, lProfils, lFaible, lEcart, lForme),
     pied,
   );
 
@@ -105,7 +108,7 @@ export function monterMenu(parent: HTMLElement, actions: { partir(r: ReglagesBan
   function remplir(r: ReglagesBanc): void {
     sType.poser(r.type); inKm.value = String(r.km); inGraine.value = String(r.graine);
     inVent.value = String(r.ventKmh); selDirection.value = r.direction; majVent();
-    sCoureurs.poser(String(r.coureurs)); sFormes.poser(r.formes);
+    sCoureurs.poser(String(r.coureurs)); sFormes.poser(r.formes); sProfils.poser(r.profils);
     sFaible.poser(r.faible === 0 ? '0' : r.faible === 1 ? 'suivi' : 'autre');
     inEcart.value = String(r.ecartSecond_m); inForme.value = String(r.formeSecond_pourcent);
     majCoureurs();
@@ -117,7 +120,7 @@ export function monterMenu(parent: HTMLElement, actions: { partir(r: ReglagesBan
     return normaliser({
       ...(base ?? {}),
       type: sType.valeur(), km: Number(inKm.value), graine: Number(inGraine.value), ventKmh: Number(inVent.value), direction: selDirection.value as CleDirection,
-      coureurs: n, formes: sFormes.valeur(), faible, ecartSecond_m: Number(inEcart.value), formeSecond_pourcent: Number(inForme.value),
+      coureurs: n, formes: sFormes.valeur(), profils: sProfils.valeur(), faible, ecartSecond_m: Number(inEcart.value), formeSecond_pourcent: Number(inForme.value),
     });
   }
 
