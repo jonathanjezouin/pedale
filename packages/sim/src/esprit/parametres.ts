@@ -180,6 +180,11 @@ export const CHASSE = {
   besoinMax_ratio: 0.12,
   dangerFaible_ratio: 0.5,
   forceMin_ratio: 0.3,
+  // UF 6.19 : l'intensité de ses tours. Il accepte de laisser dans la chasse sa force au-dessus de `garde_ratio` de sa force pleine, sur `horizon_s` ;
+  // il n'en mène que sa part (1 sur le nombre de ceux qui relaient) : plus ils sont, plus ses tours sont appuyés, jusqu'à `tourMax_ratio` de son seuil
+  garde_ratio: 0.5,
+  horizon_s: 900,
+  tourMax_ratio: 1.3,
 } as const;
 
 export const ECHAPPEE = {

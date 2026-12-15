@@ -3,7 +3,7 @@
 // passer. Celui qui ne collabore pas (« suivre sans relayer ») ne passe pas quand on lui fait signe ; devant, il roule son plan. Aucune règle de rotation :
 // chacun décide de son tour.
 import type { CroyanceAutre, Croyances, Raison, RelaisCede } from '../../contrats/index.ts';
-import { ABRI, RELAIS, ROUE } from '../parametres.ts';
+import { ABRI, CHASSE, RELAIS, ROUE } from '../parametres.ts';
 
 /**
  * Où il se croit dans son groupe (UF 6.4, d'après sa lecture, UF 6.2) : parmi ceux qu'il voit et qu'il a jugés, la part des plus forts que lui moins la part des
@@ -112,4 +112,26 @@ export function deciderRelais(
 /** L'abri qu'il croit trouver dans une roue, à l'écart qu'il y tient (UF 5.4) : céder le relais n'a de sens que pour aller s'abriter. */
 export function abriDansUneRoue(): number {
   return ABRI.base_ratio * Math.exp(-ROUE.ecartVise_m / ABRI.longueur_m);
+}
+
+/**
+ * Ceux qui relaient dans son groupe (UF 6.19), lui compris : ceux de son groupe qu'il a vus mener au moins un tour ces dernières minutes (UF 6.5), et lui.
+ */
+export function relayeurs_n(c: Croyances): number {
+  const membres = new Set(c.groupe?.membres ?? []);
+  return 1 + (c.lecture ?? []).filter((e) => membres.has(e.id) && e.partage.tete_s >= RELAIS.tourMini_s).length;
+}
+
+/**
+ * La puissance de son tour (UF 6.4, 6.19) : un relais reste un relais ; c'est son intensité qui change, selon ce qu'il veut. En collaborant, il s'accorde
+ * au plus `forceParTour_ratio` de sa force par tour. En chasse, il accepte de laisser sa force au-dessus de `CHASSE.garde_ratio` sur `CHASSE.horizon_s`, et
+ * n'en mène que sa part : plus ils sont à relayer, plus il appuie, jusqu'à `CHASSE.tourMax_ratio` de son seuil.
+ */
+export function puissanceDuTour_w(c: Croyances, but: string): number {
+  const force_j = c.soi.forceEstimee_ratio * c.soi.forceMaxCru_j;
+  const tour_w = c.soi.seuilCru_w + RELAIS.forceParTour_ratio * force_j / RELAIS.tourMini_s;
+  if (but !== 'chasser') return tour_w;
+  const enChasse_j = Math.max(0, force_j - CHASSE.garde_ratio * c.soi.forceMaxCru_j);
+  const chasse_w = c.soi.seuilCru_w + enChasse_j * relayeurs_n(c) / CHASSE.horizon_s;
+  return Math.max(tour_w, Math.min(chasse_w, CHASSE.tourMax_ratio * c.soi.seuilCru_w));
 }

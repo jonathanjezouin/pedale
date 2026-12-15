@@ -4,7 +4,7 @@ import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
 import { tracerLigne } from './ligne.ts';
-import { SANS_RELAYER, deciderRelais } from './relais.ts';
+import { SANS_RELAYER, deciderRelais, puissanceDuTour_w } from './relais.ts';
 import { deciderBalancier } from './balancier.ts';
 import { decrochage, deciderChasse, devantDe, plafondDe, prevoir, situation, type ChoixChasse } from './chasse.ts';
 import { aPasser, cibleAChasser, passer, choisirRoue, cotePassage, ecartRoues_m, raisonPassage, type ChoixRoue } from './roue.ts';
@@ -199,7 +199,8 @@ export function evaluerManoeuvre(
     : allureSeul_m_s;
   // (UF 6.4 : son tour au-dessus de son seuil se paie sur sa force : il ne s'en accorde qu'une part par tour, `forceParTour_ratio` ; dans le groupe, il
   // n'attend pas plus de l'allure que ce qu'il tiendrait lui-même en tête à cette puissance : sinon le groupe lui semble trop lent, il remonte par le côté)
-  const tour_w = c.soi.seuilCru_w + RELAIS.forceParTour_ratio * c.soi.forceEstimee_ratio * c.soi.forceMaxCru_j / RELAIS.tourMini_s;
+  // (UF 6.19 : l'intensité de son tour dépend de ce qu'il veut : en chasse, de combien ils sont à relayer)
+  const tour_w = puissanceDuTour_w(c, intention.but);
   const allureGroupe_m_s = tourIci && allurePlan_m_s !== null
     ? Math.min(allurePlan_m_s, Math.max(allureSeul_m_s as number, vitesseEquilibre(tour_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent))) : allurePlan_m_s;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
@@ -332,8 +333,11 @@ export function evaluerManoeuvre(
   const meneAbrite = !freine && plan !== null && lance && (abriPlan_ratio > 0 || collabore) && !(collabore && !tourIci) && (enTete || prendLeRelais || (cede && !relais.ecarte));
   // (UF 6.4 : en tour, il garde l'allure du groupe, celle qu'il a, si son plan donne moins, jusqu'à `allureFile_ratio` de son plan : relayer ne casse pas
   // le train ; le plus faible paie le surcroît sur sa force, et ses jambes chargent plus vite : son tour est plus court)
-  const allureMenee_m_s = tourIci
+  // (UF 6.19 : en chasse, il mène son tour à sa puissance de tour : l'allure du groupe, c'est celle qu'ils tiennent en tête)
+  const allureFile_m_s = tourIci
     ? Math.min(Math.max(c.soi.vitesse_m_s, allurePlan_m_s as number), RELAIS.allureFile_ratio * (allurePlan_m_s as number)) : allurePlan_m_s as number;
+  const allureMenee_m_s = tourIci && intention.but === 'chasser'
+    ? Math.max(allureFile_m_s, Math.min(vitesseEquilibre(tour_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)) : allureFile_m_s;
   const allureTenue_w = meneAbrite
     ? borner(Math.min(Math.max(demandee_w, puissanceNecessaire(allureMenee_m_s, c.routeDevant[0]?.pente_ratio ?? 0, ...vent, c.soi.abriEstime_ratio)), tourIci ? Math.max(demandee_w, tour_w) : Infinity),
       tourIci ? 'puissanceEffortCourt_w' : 'puissanceVisee_w', intention.cadre)

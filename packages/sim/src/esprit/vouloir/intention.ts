@@ -4,7 +4,7 @@ import type { Arbitrage, Cadre, ChoixEcarte, Croyances, MemoireVouloir, PlanEffo
 import { ABRI, ATTAQUE, CHASSE, CONDUITE, ECHAPPEE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, SPRINT, TEST, VOULOIR } from '../parametres.ts';
 import { intersecter } from './cadre.ts';
 import { trace } from './chasse.ts';
-import { SANS_RELAYER, abriDansUneRoue, faiblesseCrue } from './relais.ts';
+import { SANS_RELAYER, abriDansUneRoue, faiblesseCrue, puissanceDuTour_w, relayeurs_n } from './relais.ts';
 import { comparaisonLisible, forceCrue, seComparer, type Comparaison } from './comparer.ts';
 import { decider, type Envie, type Tenue } from './decider.ts';
 import { pointe_w, puissanceSprint_w, raisonDeCause } from './niveaux.ts';
@@ -342,6 +342,9 @@ interface Chasse {
   readonly besoin_ratio: number;
   readonly danger_ratio: number;
   readonly urgence_ratio: number;
+  /** (UF 6.19) Combien ils sont à relayer, lui compris, et la puissance de ses tours. */
+  readonly relayeurs_n: number;
+  readonly tour_w: number;
 }
 
 function aChasser(c: Croyances, ponderations: Readonly<Record<string, number>>): Pick<Situation, 'veutChasser' | 'chasse'> {
@@ -354,7 +357,7 @@ function aChasser(c: Croyances, ponderations: Readonly<Record<string, number>>):
   const verdicts = tete.membres.map((id) => (c.lecture ?? []).find((e) => e.id === id)?.verdict ?? 'inconnu');
   const danger_ratio = verdicts.some((v) => v !== 'plus_faible') ? 1 : CHASSE.dangerFaible_ratio;
   const urgence_ratio = Math.min(1, besoin_ratio / CHASSE.besoinPlein_ratio) * danger_ratio;
-  return { veutChasser, chasse: { membres: tete.membres, ecart_m: tete.ecart_m, ecart_s: tete.ecart_s, resteTete_m, besoin_ratio, danger_ratio, urgence_ratio } };
+  return { veutChasser, chasse: { membres: tete.membres, ecart_m: tete.ecart_m, ecart_s: tete.ecart_s, resteTete_m, besoin_ratio, danger_ratio, urgence_ratio, relayeurs_n: relayeurs_n(c), tour_w: puissanceDuTour_w(c, 'chasser') } };
 }
 
 /** Un écart lisible : « 25 s », « 1 min 40 ». */
@@ -508,7 +511,7 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
         raisons.push({ code: 'mecontent', explication: `${comparaisonLisible(k)} Je suis mécontent (${Math.round(100 * k.mecontentement_ratio)} %).` });
       }
       if (ch.but === 'chasser' && x.chasse) {
-        raisons.push({ code: 'chasser', explication: `Je roule pour reprendre ceux de devant : ${devantLisible(x.chasse)} ; pour les reprendre avant la ligne, il nous faut ${(100 * x.chasse.besoin_ratio).toFixed(1).replace('.', ',')} % de vitesse de plus qu'eux${x.chasse.danger_ratio < 1 ? ` (je les crois ${x.chasse.danger_ratio <= CHASSE.dangerFaible_ratio ? 'plus faibles que moi' : 'peut-être dangereux'})` : ''}. Je collabore à ${Math.round(100 * CHASSE.puissance_ratio)} % de mon plan.` });
+        raisons.push({ code: 'chasser', explication: `Je roule pour reprendre ceux de devant : ${devantLisible(x.chasse)} ; pour les reprendre avant la ligne, il nous faut ${(100 * x.chasse.besoin_ratio).toFixed(1).replace('.', ',')} % de vitesse de plus qu'eux${x.chasse.danger_ratio < 1 ? ` (je les crois ${x.chasse.danger_ratio <= CHASSE.dangerFaible_ratio ? 'plus faibles que moi' : 'peut-être dangereux'})` : ''}. Je collabore à ${Math.round(100 * CHASSE.puissance_ratio)} % de mon plan ; ${x.chasse.relayeurs_n > 1 ? `nous sommes ${x.chasse.relayeurs_n} à relayer` : 'je suis seul à relayer'} : je mène mes tours à ${Math.round(x.chasse.tour_w)} W.` });
       }
       if (ch.but === 'mettre_du_rythme') {
         raisons.push({ code: 'mettre_du_rythme', explication: `Je mets du rythme : ${x.rivauxLaches.join(', ')} ${x.rivauxLaches.length > 1 ? 'sont lâchés' : 'est lâché'} derrière nous, et je ${x.rivauxLaches.length > 1 ? 'les' : 'le'} crois dangereux ; je collabore à ${Math.round(100 * RYTHME.puissance_ratio)} % de mon plan pour l'empêcher de revenir.` });
