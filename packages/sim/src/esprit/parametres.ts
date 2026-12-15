@@ -188,6 +188,15 @@ export const CHASSE = {
   tourMax_ratio: 1.4,
 } as const;
 
+/**
+ * Garder ses forces pour ce qui compte (UF 6.20 ; le propriétaire, 2026-12-15 : celui qui vise la victoire garde ses forces tant que rien ne presse).
+ * Son plan, fait pour finir au plus tôt, dépenserait sa force dans chaque bosse ; celui qui a un profil (il vise la victoire) n'y laisse pas les
+ * `forceGardee_ratio` de sa force : il les garde pour ses décisions (attaquer, contrer, chasser, sprinter).
+ */
+export const ECONOMIE = {
+  forceGardee_ratio: 0.4,
+} as const;
+
 export const ECHAPPEE = {
   groupeMax_n: 4,
   derriereMin_n: 3,

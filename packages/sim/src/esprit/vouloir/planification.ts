@@ -116,10 +116,10 @@ function remplirTroncon(
   nbCandidats[ligne] = m;
 }
 
-function grilleDe(profil: ProfilConnu, table: Table, seuil: number, M: number, fin: number, dernier: number): Grille {
+function grilleDe(profil: ProfilConnu, table: Table, seuil: number, M: number, fin: number, dernier: number, plancher_ratio: number): Grille {
   let parCle = grilles.get(profil);
   if (!parCle) { parCle = new Map(); grilles.set(profil, parCle); }
-  const cle = `${seuil}|${M}|${fin}`;
+  const cle = `${seuil}|${M}|${fin}|${plancher_ratio}`;
   let g = parCle.get(cle);
   if (!g) {
     if (parCle.size >= EFFORT.grillesGardees_n) parCle.delete(parCle.keys().next().value as string);
@@ -205,7 +205,7 @@ function cheminDepuis(
  * Son plan d'effort pour le reste de l'étape, ou null s'il ne sait rien du parcours.
  * Il part de ce qu'il ressent (fond, force) et de où il se croit. `precedent` : son plan d'avant, dont il reprend le prix du fond comme point de départ.
  */
-export function planifier(c: Croyances, precedent: PlanEffort | null = null): PlanEffort | null {
+export function planifier(c: Croyances, precedent: PlanEffort | null = null, garde_ratio = 0): PlanEffort | null {
   const profil = c.resteAParcourir.profil;
   if (!profil) return null;
   const pas = profil.pas_m, s = c.resteAParcourir.position_m, fin = c.resteAParcourir.finCrue_m;
@@ -221,7 +221,9 @@ export function planifier(c: Croyances, precedent: PlanEffort | null = null): Pl
   const longueur = (k: number): number => Math.max(0, Math.min((k + 1) * pas, fin) - Math.max(k * pas, k === premier ? s : 0));
 
   // Les tronçons entiers (après le sien) : repris de sa grille, remplis vers lui si besoin.
-  const g = grilleDe(profil, table, seuil, M, fin, dernier);
+  // (UF 6.20 : `garde_ratio`, la part de sa force qu'il garde pour ce qui compte : son plan n'y touche pas)
+  const plancher_ratio = Math.max(EFFORT.plancherForce_ratio, garde_ratio);
+  const g = grilleDe(profil, table, seuil, M, fin, dernier, plancher_ratio);
   for (let k = Math.min(g.rempliDepuis, dernier + 1) - 1; k > premier; k--) {
     remplirTroncon(table, k, longueur(k), seuil, M, g.duree, g.fond, g.effet, g.candidats, g.nbCandidats, k);
   }
@@ -234,7 +236,7 @@ export function planifier(c: Croyances, precedent: PlanEffort | null = null): Pl
 
   // Niveaux de force de la programmation dynamique : de son plancher à plein.
   const K = EFFORT.niveauxForce_n;
-  const plancher = EFFORT.plancherForce_ratio * M, pasW = (M - plancher) / (K - 1);
+  const plancher = plancher_ratio * M, pasW = (M - plancher) / (K - 1);
   /**
    * V[k·K + niveau] : le temps qu'il lui faudra du tronçon k (depuis le départ) à l'arrivée, avec la force à ce niveau, pour un prix du fond λ ;
    * 0 après le dernier tronçon. Seuls les tronçons entiers servent : il les reprend de sa grille et ne calcule que ceux qui manquent, de l'arrivée vers lui.
