@@ -177,7 +177,8 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
   // attaquer, contrer (UF 6.13) : une fois parti, il va au bout ; sinon, de la force, du temps depuis la dernière, près de la tête ; contrer, juste après une reprise
   if ((ch.but === 'attaquer' || ch.but === 'contrer') && !x.attaqueEnCours) {
     if (x.attaqueRecente) return { code: 'deja_attaque', explication: 'J’ai attaqué il y a peu.' };
-    if (x.force_ratio < ATTAQUE.forceMin_ratio) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi attaquer.` };
+    // (UF 6.20 : un contre se tente avec moins : le groupe souffle, c'est le moment)
+    if (x.force_ratio < (ch.but === 'contrer' ? ATTAQUE.contreForceMin_ratio : ATTAQUE.forceMin_ratio)) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi ${ch.but === 'contrer' ? 'contrer' : 'attaquer'}.` };
     if (x.devant_n > ATTAQUE.devantMax_n) return { code: 'pas_devant', explication: `J’ai ${x.devant_n} coureurs devant moi : je suis trop loin pour attaquer.` };
     if (ch.but === 'contrer' && x.reprise === null) return { code: 'rien_a_contrer', explication: 'Aucune attaque ne vient d’être reprise.' };
     if (ch.but === 'attaquer' && x.reprise !== null) return { code: 'contre_possible', explication: `${majuscule(repriseLisible(x.reprise))} : c’est un contre, pas une attaque.` };
