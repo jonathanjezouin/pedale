@@ -122,9 +122,9 @@ export function evaluerObjectif(
     const a = AMBITIEUX[but];
     if (a && !(ambition[a] > 0)) continue; // (il n'y pense pas)
     // en finale, celui qui joue sa carte force comme les autres
-    // (UF 6.15 : en finale, celui qui veut gagner le sprint s'accorde sa pointe)
+    // (UF 6.15 : en finale, celui qui veut gagner le sprint s'accorde sa pointe ; UF 6.16 : s'il force, pas s'il suit son plan)
     const base_ratio = a && x.arriveeProche ? VOULOIR.plafondObjectifEnForce_ratio : PLAFOND[but];
-    const ch: ChoixObjectif = { but, plafond_ratio: sprinte && x.arriveeProche && but !== 'finir_sans_forcer' ? Math.max(base_ratio, pointe_w(c) / seuil_w) : base_ratio };
+    const ch: ChoixObjectif = { but, plafond_ratio: sprinte && x.arriveeProche && but !== 'finir_sans_forcer' && but !== 'finir_selon_mon_plan' ? Math.max(base_ratio, pointe_w(c) / seuil_w) : base_ratio };
     const r = veto(ch, x);
     if (r) ecartes.push({ choix: lisible(ch), raison: r });
     else permis.push(ch);

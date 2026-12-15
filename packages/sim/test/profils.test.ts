@@ -42,7 +42,7 @@ describe('UF 6.10 — le profil au départ', () => {
 });
 
 describe('UF 6.10 — l’ambition de son profil', () => {
-  it('le sprinteur vise le sprint, l’attaquant de gagner seul ; le polyvalent n’y pense pas', () => {
+  it('le sprinteur vise le sprint, l’attaquant de gagner seul ; le polyvalent n’y pense pas (mais il sprinte, UF 6.16)', () => {
     let p = creerPartie(5, PLAINE, {}, { paquet_n: 3, profils: ['sprinteur', 'attaquant', 'polyvalent'] });
     p = pas(p, DEPENDANCES).partie;
     const v = (id: string): Volontes => p.memoires[id]?.vouloir.courantes as Volontes;
@@ -54,7 +54,7 @@ describe('UF 6.10 — l’ambition de son profil', () => {
     expect(v('coureur-2').objectif.but).toBe('gagner_seul');
     expect(v('coureur-3').objectif.but).toBe('finir_selon_mon_plan');
     expect(v('coureur-3').objectif.arbitrage?.ecartes?.map((e) => e.choix)).not.toContain('gagner au sprint');
-    expect(v('coureur-3').objectif.ponderations).toBeUndefined();
+    expect(v('coureur-3').objectif.ponderations).toEqual({ sprint: 1 });
   });
 });
 

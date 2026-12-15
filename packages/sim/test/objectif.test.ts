@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Croyances, PlanEffort, Volontes } from '../src/contrats/index.ts';
 import { evaluerObjectif } from '../src/esprit/vouloir/objectif.ts';
+import { pointe_w } from '../src/esprit/vouloir/niveaux.ts';
 import { OBJECTIF, VOULOIR } from '../src/esprit/parametres.ts';
 import { creerPartie, DEPENDANCES, formesTirees, pas } from '../src/moteur/index.ts';
 
@@ -29,7 +30,8 @@ describe('UF 6.9 — l’Objectif passe par « décider »', () => {
     expect(o.but).toBe('finir_en_force');
     expect(o.arbitrage?.autre?.choix).toBe('finir selon mon plan');
     expect(o.arbitrage?.retenu.total_ratio).toBeGreaterThan(o.arbitrage?.autre?.total_ratio ?? Infinity);
-    expect(o.cadre[0]?.max).toBeCloseTo(270 * VOULOIR.plafondObjectifEnForce_ratio, 9);
+    // (UF 6.16 : il veut gagner le sprint : il s'accorde sa pointe)
+    expect(o.cadre[0]?.max).toBeCloseTo(Math.max(270 * VOULOIR.plafondObjectifEnForce_ratio, pointe_w(croyances(VOULOIR.seuilFinProche_m - 1))), 9);
   });
 
   it('quand son intention ne tient plus : seule « finir sans forcer » reste permise, même près de l’arrivée', () => {
@@ -43,9 +45,9 @@ describe('UF 6.9 — l’Objectif passe par « décider »', () => {
     expect(evaluerObjectif(croyances(10_000), 'echeance', null, null).but).toBe('finir');
   });
 
-  it('à comportement égal, il ne pondère aucune envie de l’Intention (seuls les buts des profils en pondèrent, UF 6.10)', () => {
+  it('à comportement égal, il ne pondère aucune envie de l’Intention (seuls les buts des profils en pondèrent, UF 6.10), sauf gagner le sprint (UF 6.16)', () => {
     for (const [but, p] of Object.entries(OBJECTIF.ponderations)) if (!but.startsWith('gagner_')) expect(p).toEqual({});
-    expect(evaluerObjectif(croyances(10_000), 'echeance', null, plan).ponderations).toBeUndefined();
+    expect(evaluerObjectif(croyances(10_000), 'echeance', null, plan).ponderations).toEqual({ sprint: 1 });
   });
 });
 

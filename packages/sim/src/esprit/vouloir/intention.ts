@@ -77,6 +77,8 @@ interface Situation {
   readonly sprintLance: boolean;
   readonly puissanceSprint_w: number;
   readonly pointe_w: number;
+  /** (UF 6.16) Le coureur qu'il voit devant, hors de son groupe, trop loin pour être repris d'ici la ligne : la victoire n'est plus à sa portée. */
+  readonly devantHorsPortee: { readonly id: string; readonly ecart_m: number } | null;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
@@ -172,6 +174,9 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
   // lancer le sprint (UF 6.15) : à `SPRINT.lancement_m` de la ligne
   if (ch.but === 'sprinter' && x.reste_m > SPRINT.lancement_m) {
     return { code: 'trop_loin', explication: `La ligne est à ${Math.round(x.reste_m)} m : trop loin pour lancer le sprint.` };
+  }
+  if (ch.but === 'sprinter' && !x.sprintLance && x.devantHorsPortee) {
+    return { code: 'hors_de_portee', explication: `${x.devantHorsPortee.id} est ${Math.round(x.devantHorsPortee.ecart_m)} m devant moi, et la ligne à ${Math.round(x.reste_m)} m : je ne peux plus gagner.` };
   }
   if (ch.but === 'sprinter' && !x.sprintLance && x.force_ratio < SPRINT.forceMin_ratio) {
     return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi sprinter.` };
@@ -300,9 +305,22 @@ export function echappe(c: Croyances): boolean {
 }
 
 /** Le sprint (UF 6.15) : veut-il le gagner (son profil), où est la ligne, ce qu'il y mettrait, l'a-t-il lancé. */
-function auSprint(c: Croyances, ponderations: Readonly<Record<string, number>>, precedente: Volonte | null): Pick<Situation, 'veutSprinter' | 'reste_m' | 'sprintLance' | 'puissanceSprint_w' | 'pointe_w'> {
+function auSprint(c: Croyances, ponderations: Readonly<Record<string, number>>, precedente: Volonte | null): Pick<Situation, 'veutSprinter' | 'reste_m' | 'sprintLance' | 'puissanceSprint_w' | 'pointe_w' | 'devantHorsPortee'> {
   const veutSprinter = (ponderations['sprint'] ?? 0) > 0;
-  return { veutSprinter, reste_m: c.resteAParcourir.distance_m, sprintLance: veutSprinter && precedente?.but === 'sprinter', puissanceSprint_w: puissanceSprint_w(c), pointe_w: pointe_w(c) };
+  const reste_m = c.resteAParcourir.distance_m;
+  return { veutSprinter, reste_m, sprintLance: veutSprinter && precedente?.but === 'sprinter', puissanceSprint_w: puissanceSprint_w(c), pointe_w: pointe_w(c),
+    devantHorsPortee: veutSprinter && reste_m <= SPRINT.finale_m ? horsDePortee(c, reste_m) : null };
+}
+
+/** (UF 6.16) Le plus avancé des coureurs qu'il voit devant lui, hors de son groupe, trop loin pour être repris d'ici la ligne. */
+function horsDePortee(c: Croyances, reste_m: number): { id: string; ecart_m: number } | null {
+  const membres = new Set(c.groupe?.membres ?? []);
+  let loin: { id: string; ecart_m: number } | null = null;
+  for (const a of c.autres) {
+    if (membres.has(a.id) || a.ecartDevant_m <= reste_m * SPRINT.portee_ratio) continue;
+    if (!loin || a.ecartDevant_m > loin.ecart_m) loin = { id: a.id, ecart_m: a.ecartDevant_m };
+  }
+  return loin;
 }
 
 /** La note de « faire la différence » (UF 6.13). */

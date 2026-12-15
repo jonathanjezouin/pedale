@@ -97,7 +97,7 @@ export const PROFILS: Readonly<Record<ProfilCoureur, {
   readonly ambition: { readonly sprint: number; readonly seul: number };
   readonly jugement: { readonly appreciationForme_ratio: number; readonly biaisReste_ratio: number; readonly irregularite_ratio: number };
 }>> = {
-  polyvalent: { envies: {}, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  polyvalent: { envies: { sprint: 1 }, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
   rouleur: { envies: { partager: 1.6, rancoeur: 0.6, rythme: 1, attaque: 0.6, suivre: 1, echappee: 1, sprint: 1, placeCote: 0.5 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
   sprinteur: { envies: { partager: 0.8, suivre: 0.8, sprint: 1.5, placeSprint: 2.5 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
   grimpeur: { envies: { savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1, placeCote: 2.5 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
@@ -577,4 +577,6 @@ export const SPRINT = {
   puissance_ratio: 3, // (s'il ne connaît pas sa pointe : 3 fois son seuil)
   reevaluation_s: 1,
   finale_m: 1_000,
+  // (UF 6.16) à portée de victoire : s'il voit devant lui, hors de son groupe, un coureur à plus de 15 % de ce qui reste jusqu'à la ligne, il ne le reprendra pas
+  portee_ratio: 0.15,
 } as const;

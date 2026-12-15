@@ -77,7 +77,7 @@ C'est le niveau le plus riche, celui où se jouent les comportements de course.
 | attaquer | 140 % du seuil, 40 s | son profil attaque ; 50 % de force ; à 4 places de la tête au plus ; pas depuis 8 min ; pas juste après une reprise (ce serait un contre) | faire la différence |
 | contrer | attaquer juste après une reprise | une attaque reprise il y a 20 s à 2 min | faire la différence (le groupe souffle) |
 | suivre l'attaque | 130 % du seuil, 40 s au plus | quelqu'un attaque ; 30 % de force | ne pas laisser partir un rival (s'il le croit dangereux) |
-| lancer le sprint | vider sa force sur la ligne, jusqu'à sa pointe | à 250 m de la ligne ; au moins 10 % de force | gagner le sprint |
+| lancer le sprint | vider sa force sur la ligne, jusqu'à sa pointe | à 250 m de la ligne ; au moins 10 % de force ; à portée de victoire (personne devant lui, hors de son groupe, trop loin pour être repris : plus de 15 % de ce qui reste jusqu'à la ligne) | gagner le sprint |
 | m'en tenir à mon seuil | récupérer | (imposé quand sa force est vide) | — |
 | laisser rouler | rien | (imposé quand il n'a plus rien à parcourir) | — |
 
@@ -91,13 +91,13 @@ C'est le niveau le plus riche, celui où se jouent les comportements de course.
 | ménager ma force | ce que le choix lui coûte, rapporté à ce qu'il lui en reste | 1 |
 | ne pas rouler pour les autres | 1 − son mécontentement (s'il relaie pour qui ne relaie pas) | 1 |
 | finir le plus tôt | le temps qu'il attend de chaque choix, avec eux ou seul | 1 |
-| garder les rivaux derrière, faire la différence, ne pas laisser partir un rival, garder notre avance, savoir ce qu'ils valent, gagner le sprint | (une par comportement de course) | 1, **seulement si son profil y pense** |
+| garder les rivaux derrière, faire la différence, ne pas laisser partir un rival, garder notre avance, savoir ce qu'ils valent, gagner le sprint | (une par comportement de course) | 1, **seulement si son profil y pense** (gagner le sprint : tous, le polyvalent compris) |
 
 **Les profils** : un facteur sur chaque poids (absent : 1 ; pour les envies de course, absent : il n'y pense pas).
 
 | Profil | partager | rancœur | temps | savoir | rythme | attaque | suivre | échappée | sprint | bien placé (côte / sprint) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| polyvalent | 1 | 1 | 1 | — | — | — | — | — | — | — / — |
+| polyvalent | 1 | 1 | 1 | — | — | — | — | — | 1 | — / — |
 | rouleur | 1,6 | 0,6 | 1 | — | 1 | 0,6 | 1 | 1 | 1 | 0,5 / — |
 | sprinteur | 0,8 | 1 | 1 | — | — | — | 0,8 | — | 1,5 | — / 2,5 |
 | grimpeur | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2,5 / — |
@@ -137,7 +137,7 @@ Collaborer aurait eu les mêmes notes, sauf « partager l'effort » à 1 : avec 
 
 **Manœuvre** — « Je recule, à 38 % d'abri : m'abriter 0,38, rester dans le groupe 1,00, ménager ma force 1,00, tenir mon allure 0,70, garder de la marge 0,46. » Et quand il se retrouve en tête malgré lui, il mène un tour au plus, puis fait signe à celui qui suit de passer (UF 6.10).
 
-Dans les 3 derniers kilomètres, la Manœuvre ajoute « être bien placé pour le sprint » : « Je tiens dans la roue de coureur-8, à 48 % d'abri : m'abriter 0,53, rester dans le groupe 1,00, ménager ma force 1,00, tenir mon allure 0,00, garder de la marge 0,14, être bien placé pour le sprint 0,14. » À 245 m, l'Intention écrit : « Je lance le sprint : la ligne est à 245 m ; il me reste 17 % de ma force, de quoi y mettre 467 W (ma pointe : 1213 W), et j'appuie de plus en plus jusqu'à la ligne. » Il a trop peu de force : il finit 3e, à 2,2 s ; l'autre sprinteur de la course gagne.
+Dans les 3 derniers kilomètres, la Manœuvre ajoute « être bien placé pour le sprint » : « Je tiens dans la roue de coureur-8, à 48 % d'abri : m'abriter 0,53, rester dans le groupe 1,00, ménager ma force 1,00, tenir mon allure 0,00, garder de la marge 0,14, être bien placé pour le sprint 0,14. » À 245 m, l'Intention écrit : « Je lance le sprint : la ligne est à 245 m ; il me reste 17 % de ma force, de quoi y mettre 467 W (ma pointe : 1213 W), et j'appuie de plus en plus jusqu'à la ligne. » Il a trop peu de force : il finit 4e, à 1,9 s ; l'autre sprinteur de la course gagne.
 
 ## 6. Ce qu'il faut retenir
 

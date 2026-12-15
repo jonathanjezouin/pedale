@@ -69,3 +69,43 @@ même chose, plaine 30 km, graines 1 à 8 : sprinteur 4, opportuniste 2, attaqua
 Sur ces 24 courses de plaine : le sprinteur en gagne 11 (3 sprinteurs sur 16 coureurs). Essai : sprinteur moins attaché à sa place (placeSprint 1,5 au lieu de 2,5) : 12 sur 24, pas de différence nette ; gardé à 2,5.
 
 La rotation figée (plaine, graine 3, 48 à 58 min) : coureur-15, grimpeur, mène un groupe de 14 ; il est mécontent (100 %, « j'ai mené 90 % du temps ces dernières minutes ; les autres ont fait 1 % de ce que leur force permet ») et ne roule plus pour les autres : en tête, il roule son plan (283 W) et fait signe de passer ; juste derrière lui, un opportuniste qui suit sans relayer ne passe pas ; ceux qui collaborent sont derrière l'opportuniste et ne voient pas le signe. Le groupe roule à son plan, il n'est pas arrêté.
+
+Après les réponses du propriétaire (le polyvalent sprinte ; à portée de victoire seulement), même banc :
+plaine, graine 1 : 47 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 7, contres 0 ; absurdes 0
+plaine, graine 2 : 49 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+plaine, graine 3 : 41 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 4, contres 0 ; absurdes 1
+plaine, graine 4 : 37 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 1 : 40 s ; vainqueur opportuniste ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 2 : 44 s ; vainqueur opportuniste ; échappées d'au moins 1 min 5 (au bout 1) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 3 : 34 s ; vainqueur grimpeur ; échappées d'au moins 1 min 5 (au bout 1) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 4 : 36 s ; vainqueur polyvalent ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+plaine, vent de côté, graine 1 : 38 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 2 : 42 s ; vainqueur opportuniste ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 3 : 36 s ; vainqueur grimpeur ; échappées d'au moins 1 min 2 (au bout 0) ; attaques 2, contres 0 ; absurdes 0
+plaine, vent de côté, graine 4 : 35 s ; vainqueur attaquant ; échappées d'au moins 1 min 4 (au bout 0) ; attaques 2, contres 1 ; absurdes 0
+
+Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
+- traces incomplètes 0 ; arrêtés 0 ; isolés à écart figé 0 ; rotations figées 1 ; attaques en rafale 0 ; groupes arrêtés 0
+- échappées d'au moins 1 min : 25, dont 2 au bout
+- « pourquoi ? » : 1091 décisions, 0 sans raison qui l'explique
+- vainqueurs : attaquant 3, opportuniste 4, sprinteur 1, grimpeur 3, polyvalent 1
+- par profil (en groupe : part du temps à collaborer, en tête ; place moyenne à l'arrivée) :
+    grimpeur : collabore 60 %, en tête 30 %, place 8.4
+    attaquant : collabore 45 %, en tête 30 %, place 8.8
+    sprinteur : collabore 0 %, en tête 9 %, place 7.7
+    rouleur : collabore 77 %, en tête 25 %, place 9.8
+    opportuniste : collabore 4 %, en tête 8 %, place 8.0
+    polyvalent : collabore 70 %, en tête 20 %, place 8.1
+- décisions, par but et par profil :
+    suivre_l_attaque : attaquant 14, opportuniste 26, sprinteur 39, grimpeur 21, rouleur 11
+    mettre_du_rythme : attaquant 114, rouleur 185, grimpeur 162
+    attaquer : grimpeur 11, attaquant 11, opportuniste 5
+    ne_plus_rouler : grimpeur 136, attaquant 104, rouleur 98, polyvalent 24, sprinteur 12, opportuniste 3
+    finir_seul : attaquant 10, sprinteur 1, opportuniste 8, polyvalent 3, grimpeur 2, rouleur 2
+    sprinter : attaquant 4, rouleur 11, grimpeur 14, sprinteur 16, polyvalent 14, opportuniste 10
+    tester : grimpeur 9, attaquant 6, opportuniste 4
+    contrer : attaquant 1
+- exemples de « pourquoi ? » (les trois premiers de chaque but) :
+
+Plaine 30 km, 16 polyvalents, graines 1 à 4 : arrivées en paquet (11 à 16 dans les 3 s) ; 11 à 14 coureurs au-dessus de 800 W dans les 300 derniers mètres ; le vainqueur devance le 2e de 0,0 à 0,6 s.
+Plaine 30 km, profils mêlés à tour de rôle, graines 1 à 8 : sprinteur 3, grimpeur 2, attaquant 1, rouleur 1, opportuniste 1 ; 8 arrivées en paquet.

@@ -39,6 +39,18 @@ describe('UF 6.15 — le sprint final', () => {
     expect(sans.arbitrage?.ecartes?.some((e) => e.choix === 'lancer le sprint')).toBe(false);
   });
 
+  it('(UF 6.16) à portée de victoire seulement : s’il voit devant lui, hors de son groupe, un coureur trop loin pour être repris, il ne lance pas, et dit pourquoi', () => {
+    const reste_m = SPRINT.lancement_m - 50;
+    const avec = (ecart_m: number): Croyances => ({ ...a(reste_m), autres: [...c.autres, { ...(c.autres[0] as Croyances['autres'][number]), id: 'echappe', ecartDevant_m: ecart_m }] });
+    const loin = decide(avec(reste_m * SPRINT.portee_ratio + 20), { sprint: 1 });
+    expect(loin.but).not.toBe('sprinter');
+    const e = loin.arbitrage?.ecartes?.find((x) => x.choix === 'lancer le sprint');
+    expect(e?.raison.code).toBe('hors_de_portee');
+    expect(e?.raison.explication).toMatch(/echappe est \d+ m devant moi.*je ne peux plus gagner/);
+    // à portée (un écart que le sprint peut combler), il lance
+    expect(decide(avec(reste_m * SPRINT.portee_ratio - 10), { sprint: 1 }).but).toBe('sprinter');
+  });
+
   it('sa puissance au sprint : de quoi vider sa force sur la ligne, de plus en plus fort à mesure qu’elle approche, jamais plus que sa pointe', () => {
     const loin = puissanceSprint_w(a(250, 0.5)), pres = puissanceSprint_w(a(100, 0.5)), vide = puissanceSprint_w(a(250, 0.05));
     expect(pres).toBeGreaterThan(loin);
@@ -54,6 +66,7 @@ describe('UF 6.15 — le sprint final', () => {
     expect(pres?.poids).toBeGreaterThan(approche?.poids as number);
     expect(bienPlace(a(600), undefined)).toBeNull();
     expect(bienPlace(a(600), 'polyvalent')).toBeNull();
+    // (UF 6.16 : le polyvalent sprinte, comme tous ceux qui sont à portée de victoire, mais ne remonte pas pour cela)
   });
 
   it('en course, profils mêlés : ceux qui le veulent lancent le sprint et appuient bien au-dessus de leur seuil dans les derniers mètres', () => {
