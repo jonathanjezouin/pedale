@@ -98,3 +98,56 @@ Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
 - décisions, par but et par profil :
 
 3. Sans profils (empreinte) : 3 des 15 courses changent (plaine/nord/4, plaine/nord/8, montagne/4) : les polyvalents chassent aussi un groupe parti devant.
+
+4. Garder ses forces pour la fin (décision du propriétaire du 2026-12-15) : essais, non retenus dans le code.
+
+a) Réserve de fond dans le plan (15 %, 8 %, 5 %, 3 %) : sans effet. Sur 60 km, le plan est au seuil (270 W, avec ou sans réserve) : le fond ne le limite pas.
+
+b) Dans un groupe, rien ne pressant, 85 % de son plan (seul, échappé, en chasse ou dans les 5 derniers km : son plan) ; deux échappés avec une avance devant 14 (x618b/x618c.mjs) :
+   rouleur + attaquant échappés, 60 km (r : part du plan en économie, c : chasse) :
+   -- r=0.85
+      avance 1500 m, graine 1 : un échappé gagne ; repris à 89 min ; temps à chasser (peloton) 40 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 38 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 45 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 40 %
+      avance 5000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 19 %
+      avance 5000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 19 %
+   -- r=0.8
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 44 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 49 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 32 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 36 %
+      avance 5000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 18 %
+      avance 5000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 23 %
+   -- r=1
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 29 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 32 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 44 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 45 %
+      avance 5000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 19 %
+      avance 5000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 21 %
+   -- r=0.85,c=1.3
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 12 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 13 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 10 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 16 %
+      avance 5000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 6 %
+      avance 5000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 16 %
+   -- r=0.85,c=1.4
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 11 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 17 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 7 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 13 %
+      avance 5000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 7 %
+      avance 5000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 12 %
+   rouleur + sprinteur échappés (le sprinteur ne relaie pas), 40 km, économie 85 % :
+      avance 800 m, graine 1 : le peloton gagne ; repris à 12 min ; temps à chasser (peloton) 4 %
+      avance 800 m, graine 2 : le peloton gagne ; repris à 15 min ; temps à chasser (peloton) 2 %
+      avance 1500 m, graine 1 : le peloton gagne ; repris à 24 min ; temps à chasser (peloton) 16 %
+      avance 1500 m, graine 2 : le peloton gagne ; repris à 21 min ; temps à chasser (peloton) 12 %
+      avance 2500 m, graine 1 : un échappé gagne ; repris à 37 min ; temps à chasser (peloton) 29 %
+      avance 2500 m, graine 2 : le peloton gagne ; repris à 50 min ; temps à chasser (peloton) 48 %
+
+c) Pourquoi : la tête du peloton qui chasse (rouleur + attaquant à 3 km, graine 2, de 5 à 25 min) roule à 274 W, 39,7 km/h ; celle des deux échappés, à 258 W, 39,5 km/h. En tête, chacun roule à peu près à son seuil, quelle que soit la taille du groupe : un gros groupe n'en tire pas des relais plus courts et plus appuyés. Plus la chasse est forte (130, 140 %), plus elle est courte : les chasseurs vident leur force.
+
+d) Pour tous (le polyvalent compris), 17 tests des chantiers 4 à 6 (mécanique du groupe du coureur de référence) ne passent plus ; pour les seuls profils, un groupe mêlé se disloque (dans une course de 15 km, les rouleurs seuls 37 % du temps).
