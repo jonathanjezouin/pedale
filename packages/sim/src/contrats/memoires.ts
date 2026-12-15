@@ -113,6 +113,10 @@ export interface MemoireVouloir {
   readonly rapportGroupe?: { readonly rapport_ratio: number; readonly depuis_s: number; readonly instant_s: number };
   /** Son dernier test (UF 6.11) : quand il a accéléré pour voir qui suit (absent : jamais). */
   readonly test?: { readonly debut_s: number };
+  /** (UF 6.13) Sa dernière attaque (ou son contre), la dernière attaque qu'il a suivie (de qui), et la dernière attaque qu'il a vue (de qui, quand). */
+  readonly attaque?: { readonly debut_s: number };
+  readonly suivi?: { readonly id: string; readonly debut_s: number };
+  readonly attaqueVue?: { readonly id: string; readonly vue_s: number };
 }
 
 /**

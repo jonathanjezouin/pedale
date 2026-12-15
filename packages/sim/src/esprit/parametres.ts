@@ -98,11 +98,11 @@ export const PROFILS: Readonly<Record<ProfilCoureur, {
   readonly jugement: { readonly appreciationForme_ratio: number; readonly biaisReste_ratio: number; readonly irregularite_ratio: number };
 }>> = {
   polyvalent: { envies: {}, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
-  rouleur: { envies: { partager: 1.6, rancoeur: 0.6, rythme: 1 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  sprinteur: { envies: { partager: 0.8 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
-  grimpeur: { envies: { savoir: 1, rythme: 1 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  attaquant: { envies: { partager: 0.8, temps: 1.3, savoir: 1.5, rythme: 1 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
-  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5, savoir: 0.7 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  rouleur: { envies: { partager: 1.6, rancoeur: 0.6, rythme: 1, attaque: 0.6, suivre: 1 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  sprinteur: { envies: { partager: 0.8, suivre: 0.8 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
+  grimpeur: { envies: { savoir: 1, rythme: 1, attaque: 1, suivre: 1 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  attaquant: { envies: { partager: 0.8, temps: 1.3, savoir: 1.5, rythme: 1, attaque: 1.5, suivre: 1 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
+  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5, savoir: 0.7, attaque: 0.6, suivre: 1.5 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
 };
 
 /**
@@ -134,12 +134,42 @@ export const RYTHME = {
   forceMin_ratio: 0.3,
 } as const;
 
+/**
+ * Attaquer, contrer, suivre (UF 6.13). Attaquer : un effort à 140 % de son seuil pendant 40 s, pour creuser un écart ; il ne le fait qu'avec 50 % de sa
+ * force, pas plus d'une fois toutes les 8 min, d'au plus 4 places de la tête de son groupe. Son envie, « faire la différence » : la part de son groupe
+ * qu'il croit plus faible que lui, ou leur mésentente (son mécontentement, UF 6.5) ; sur le plat, à moitié (`platAttaque_ratio`). Contrer : attaquer
+ * juste après qu'une attaque a été reprise (le groupe souffle), entre 20 s et 2 min après l'avoir vue. Une attaque vue : un coureur devant lui, à moins
+ * de 150 m, qui va 12 % plus vite que son groupe (et 1 m/s au moins). La suivre : 130 % de son seuil, au plus 40 s, s'il le croit dangereux (de sa force
+ * ou plus fort, ou qu'il ne sait pas) ; sinon, il le laisse partir.
+ */
+export const ATTAQUE = {
+  puissance_ratio: 1.4,
+  duree_s: 40,
+  cout_ratio: 0.15,
+  forceMin_ratio: 0.5,
+  envieBase_ratio: 0.3, // la course est à prendre : même sans raison lue, il y pense un peu
+  sortie_m: 10, // une attaque vue : il est sorti à au moins 10 m devant tout son groupe
+  intervalle_s: 480,
+  devantMax_n: 4,
+  platAttaque_ratio: 0.5,
+  porteeVue_m: 150,
+  vitesseVue_ratio: 1.12,
+  vitesseVueMin_m_s: 1,
+  contreApres_s: 20,
+  contreAvant_s: 120,
+  suivre_ratio: 1.3,
+  suivreDuree_s: 40,
+  suivreCout_ratio: 0.12,
+  suivreForceMin_ratio: 0.3,
+} as const;
+
 export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)
   // (UF 6.5) ne pas rouler pour qui ne relaie pas : contre « collaborer » dès la moitié du mécontentement, contre « suivre sans relayer » au-delà de `nePlusRouler_ratio`
   // (UF 6.11) savoir ce qu'ils valent : seuls les profils qui le veulent (un facteur `savoir` dans leurs envies) testent les autres
   // (UF 6.12) garder les rivaux derrière : seuls les profils qui y ont intérêt (un facteur `rythme`) mettent du rythme
-  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1, rythme: 1 },
+  // (UF 6.13) faire la différence, ne pas laisser partir un rival : seuls les profils qui ont un facteur `attaque`, `suivre` y pensent
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1, rythme: 1, attaque: 1, suivre: 1 },
   nePlusRouler_ratio: 0.7,
   rancune_ratio: 0.2, // UF 6.5 : qui a cessé de relayer s'y remet 20 points de mécontentement plus bas qu'il n'avait cessé
   // UF 6.6 : finir seul. Il compare son temps d'arrivée seul (son plan) à celui qu'il ferait avec son groupe (son plan, à l'allure du groupe rapportée à

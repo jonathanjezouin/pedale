@@ -1,7 +1,7 @@
 // L'Intention (minutes) passe par la brique « décider » (UF 6.1), à comportement égal à celui de la 0.6.0 : des choix, des règles dures qui en écartent
 // (les vetos, écrits dans la trace), deux envies pesées. Les chantiers suivants n'auront qu'à y ajouter des choix (collaborer, finir seul…) et des envies.
-import type { Arbitrage, Cadre, ChoixEcarte, Croyances, PlanEffort, Raison, Volonte } from '../../contrats/index.ts';
-import { ABRI, CONDUITE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
+import type { Arbitrage, Cadre, ChoixEcarte, Croyances, MemoireVouloir, PlanEffort, Raison, Volonte } from '../../contrats/index.ts';
+import { ABRI, ATTAQUE, CONDUITE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
 import { intersecter } from './cadre.ts';
 import { trace } from './chasse.ts';
 import { SANS_RELAYER, abriDansUneRoue, faiblesseCrue } from './relais.ts';
@@ -11,8 +11,8 @@ import { raisonDeCause } from './niveaux.ts';
 import { puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
 
 /** Ce que l'Intention peut vouloir, dans l'ordre où il le préfère à égalité. */
-export type ButIntention = 'mettre_du_rythme' | 'collaborer' | 'rester_dans_le_groupe' | 'ne_plus_rouler' | 'suivre_mon_plan' | 'laisser_filer' | 'finir_seul' | 'tester' | 'tenir_mon_seuil' | 'laisser_rouler';
-const BUTS: readonly ButIntention[] = ['mettre_du_rythme', 'collaborer', 'rester_dans_le_groupe', 'ne_plus_rouler', 'suivre_mon_plan', 'laisser_filer', 'finir_seul', 'tester', 'tenir_mon_seuil', 'laisser_rouler'];
+export type ButIntention = 'mettre_du_rythme' | 'collaborer' | 'rester_dans_le_groupe' | 'ne_plus_rouler' | 'suivre_mon_plan' | 'laisser_filer' | 'finir_seul' | 'tester' | 'attaquer' | 'contrer' | 'suivre_l_attaque' | 'tenir_mon_seuil' | 'laisser_rouler';
+const BUTS: readonly ButIntention[] = ['mettre_du_rythme', 'collaborer', 'rester_dans_le_groupe', 'ne_plus_rouler', 'suivre_mon_plan', 'laisser_filer', 'finir_seul', 'tester', 'attaquer', 'contrer', 'suivre_l_attaque', 'tenir_mon_seuil', 'laisser_rouler'];
 
 /** Un choix de l'Intention : un but, et le cadre qu'il donne à la Manœuvre (la puissance qu'il s'accorde, et sur un effort court, celle qu'il se laisse). */
 export interface ChoixIntention {
@@ -59,6 +59,15 @@ interface Situation {
   /** (UF 6.12) Il a intérêt à garder les rivaux derrière (son profil) ; les rivaux dangereux qu'il voit lâchés derrière son groupe. */
   readonly veutRythme: boolean;
   readonly rivauxLaches: readonly string[];
+  /** (UF 6.13) Ses envies d'attaquer et de suivre (son profil) ; ce qu'il croit de son groupe ; l'attaque qu'il voit ; où en sont les siennes. */
+  readonly veutAttaquer: boolean;
+  readonly veutSuivre: boolean;
+  readonly plusFaibles_n: number;
+  readonly attaqueVue: { readonly id: string; readonly dangereux: boolean } | null;
+  readonly reprise: string | null;
+  readonly attaqueEnCours: boolean;
+  readonly attaqueRecente: boolean;
+  readonly suiviEnCours: string | null;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
@@ -70,6 +79,9 @@ const LISIBLE: Record<ButIntention, string> = {
   laisser_filer: 'laisser filer le groupe',
   finir_seul: 'finir seul',
   tester: 'tester les autres',
+  attaquer: 'attaquer',
+  contrer: 'contrer',
+  suivre_l_attaque: 'suivre l’attaque',
   tenir_mon_seuil: 'm’en tenir à mon seuil',
   laisser_rouler: 'laisser rouler',
 };
@@ -93,12 +105,17 @@ function choixPossibles(x: Situation): ChoixIntention[] {
     laisser_filer: { but: 'laisser_filer', plafond_w: x.plafondPlan_w, effortCourt_w: null, abriCompte_ratio: 0 },
     // finir seul (UF 6.6) : il roule son plan de coureur seul, sans attendre personne ni prendre une roue plus lente que lui ; sans à-coup (attaquer, UF 6.13)
     finir_seul: { but: 'finir_seul', plafond_w: x.plafondPlan_w, effortCourt_w: null, abriCompte_ratio: 0 },
+    // attaquer, contrer, suivre (UF 6.13) : un effort au-dessus de son plan
+    attaquer: { but: 'attaquer', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.puissance_ratio), effortCourt_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.puissance_ratio), abriCompte_ratio: 0 },
+    contrer: { but: 'contrer', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.puissance_ratio), effortCourt_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.puissance_ratio), abriCompte_ratio: 0 },
+    suivre_l_attaque: { but: 'suivre_l_attaque', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.suivre_ratio), effortCourt_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.suivre_ratio), abriCompte_ratio: 0 },
     // tester (UF 6.11) : un effort court au-dessus de son plan, pour voir qui suit
     tester: { but: 'tester', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w * TEST.puissance_ratio), effortCourt_w: Math.max(x.plafondPlan_w, x.seuil_w * TEST.puissance_ratio), abriCompte_ratio: 0 },
     tenir_mon_seuil: { but: 'tenir_mon_seuil', plafond_w: x.seuil_w, effortCourt_w: null, abriCompte_ratio: 0 },
     laisser_rouler: { but: 'laisser_rouler', plafond_w: x.seuil_w * VOULOIR.plancherCadreIntention_ratio, effortCourt_w: null, abriCompte_ratio: 0 },
   };
-  return BUTS.filter((b) => (b !== 'tester' || x.veutSavoir) && (b !== 'mettre_du_rythme' || x.veutRythme)).map((b) => cadre[b]);
+  return BUTS.filter((b) => (b !== 'tester' || x.veutSavoir) && (b !== 'mettre_du_rythme' || x.veutRythme)
+    && ((b !== 'attaquer' && b !== 'contrer') || x.veutAttaquer) && (b !== 'suivre_l_attaque' || x.veutSuivre)).map((b) => cadre[b]);
 }
 
 /** Les règles dures : elles écartent des choix avant la notation, et disent pourquoi (les vetos de la trace). */
@@ -113,7 +130,7 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
   if (remontee?.code === 'force_vide') return null;
   // avec d'autres, il ne « suit pas son plan » sans eux : il reste avec eux, ou les laisse filer ; seul, il n'a personne à garder ni à laisser filer
   if (x.enGroupe && ch.but === 'suivre_mon_plan') return { code: 'pas_seul', explication: 'Je roule avec d’autres : je reste avec eux ou je les laisse filer.' };
-  if (!x.enGroupe && (SANS_RELAYER.includes(ch.but) || ch.but === 'laisser_filer' || ch.but === 'collaborer' || ch.but === 'finir_seul' || ch.but === 'tester' || ch.but === 'mettre_du_rythme')) return { code: 'seul', explication: 'Je ne vois personne avec qui rouler.' };
+  if (!x.enGroupe && (SANS_RELAYER.includes(ch.but) || ch.but === 'laisser_filer' || ch.but === 'collaborer' || ch.but === 'finir_seul' || ch.but === 'tester' || ch.but === 'mettre_du_rythme' || ch.but === 'contrer' || ch.but === 'suivre_l_attaque' || (ch.but === 'attaquer' && !x.attaqueEnCours))) return { code: 'seul', explication: 'Je ne vois personne avec qui rouler.' };
   // finir seul (UF 6.6) : seulement s'il croit aller plus vite qu'eux, et les lâcher (sinon ils resteraient dans sa roue)
   if (ch.but === 'finir_seul') {
     if (x.tempsGroupe_s === null) return { code: 'pas_encore', explication: 'Je n’ai pas encore assez roulé avec eux pour comparer.' };
@@ -126,6 +143,20 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
   if (ch.but === 'mettre_du_rythme') {
     if (x.rivauxLaches.length === 0) return { code: 'personne_a_garder', explication: 'Je ne vois aucun rival dangereux lâché derrière nous.' };
     if (x.force_ratio < RYTHME.forceMin_ratio) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : je ne peux pas durcir.` };
+  }
+  // attaquer, contrer (UF 6.13) : une fois parti, il va au bout ; sinon, de la force, du temps depuis la dernière, près de la tête ; contrer, juste après une reprise
+  if ((ch.but === 'attaquer' || ch.but === 'contrer') && !x.attaqueEnCours) {
+    if (x.attaqueRecente) return { code: 'deja_attaque', explication: 'J’ai attaqué il y a peu.' };
+    if (x.force_ratio < ATTAQUE.forceMin_ratio) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi attaquer.` };
+    if (x.devant_n > ATTAQUE.devantMax_n) return { code: 'pas_devant', explication: `J’ai ${x.devant_n} coureurs devant moi : je suis trop loin pour attaquer.` };
+    if (ch.but === 'contrer' && x.reprise === null) return { code: 'rien_a_contrer', explication: 'Aucune attaque ne vient d’être reprise.' };
+    if (ch.but === 'attaquer' && x.reprise !== null) return { code: 'contre_possible', explication: `${x.reprise} vient d’être repris : c’est un contre, pas une attaque.` };
+  }
+  if ((ch.but === 'attaquer' || ch.but === 'contrer') && x.attaqueEnCours && ch.but === 'contrer') return { code: 'attaque_en_cours', explication: 'J’attaque déjà.' };
+  // suivre l'attaque (UF 6.13) : seulement s'il en voit une (ou la suit déjà), et s'il lui reste de la force
+  if (ch.but === 'suivre_l_attaque' && x.suiviEnCours === null) {
+    if (x.attaqueVue === null) return { code: 'pas_d_attaque', explication: 'Personne n’attaque.' };
+    if (x.force_ratio < ATTAQUE.suivreForceMin_ratio) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : je ne peux pas suivre.` };
   }
   // tester (UF 6.11) : une fois parti, il va au bout de ses 20 s ; sinon, il lui faut une bosse, de la force, du temps depuis le dernier, et un doute
   if (ch.but === 'tester' && !x.testEnCours) {
@@ -154,7 +185,9 @@ function envies(x: Situation, ponderations: Readonly<Record<string, number>>): E
     // (UF 6.11 : un test en coûte `TEST.cout_ratio`, rapporté à ce qu'il en a)
     {
       nom: 'ménager ma force', poids: P.force, noter: (ch) => (ch.but === 'collaborer' || ch.but === 'mettre_du_rythme' ? Math.min(1, x.force_ratio / (INTENTION.forceRelais_ratio + INTENTION.forceRelaisFaible_ratio * Math.max(0, x.faiblesse)))
-        : ch.but === 'tester' && !x.testEnCours ? 1 - TEST.cout_ratio / Math.max(x.force_ratio, TEST.cout_ratio) : 1),
+        : ch.but === 'tester' && !x.testEnCours ? 1 - TEST.cout_ratio / Math.max(x.force_ratio, TEST.cout_ratio)
+          : (ch.but === 'attaquer' || ch.but === 'contrer') && !x.attaqueEnCours ? 1 - ATTAQUE.cout_ratio / Math.max(x.force_ratio, ATTAQUE.cout_ratio)
+            : ch.but === 'suivre_l_attaque' && x.suiviEnCours === null ? 1 - ATTAQUE.suivreCout_ratio / Math.max(x.force_ratio, ATTAQUE.suivreCout_ratio) : 1),
     },
     // ne pas rouler pour qui ne relaie pas (UF 6.5) : mécontent, il ne collabore plus ; très mécontent, il ne tient même plus l'allure du groupe quand il est devant
     { nom: 'ne pas rouler pour les autres', poids: P.rancoeur, noter: (ch) => noteRancoeur(ch.but, x.comparaison.mecontentement_ratio, x.rancunier) },
@@ -162,6 +195,10 @@ function envies(x: Situation, ponderations: Readonly<Record<string, number>>): E
     { nom: 'finir le plus tôt', poids: P.temps, noter: (ch) => noteTemps(tempsAttendu(ch.but, x), Math.min(x.tempsSeul_s, x.tempsGroupe_s ?? Infinity)) },
     // garder les rivaux derrière (UF 6.12) : seulement s'il y a intérêt (sinon, rien ne change pour lui)
     ...(x.veutRythme ? [{ nom: 'garder les rivaux derrière', poids: P.rythme, noter: (ch: ChoixIntention) => (ch.but === 'mettre_du_rythme' && x.rivauxLaches.length > 0 ? 1 : 0) }] : []),
+    // faire la différence (UF 6.13) : la part de son groupe qu'il croit plus faible, ou leur mésentente ; à moitié sur le plat ; un contre, le groupe souffle
+    ...(x.veutAttaquer ? [{ nom: 'faire la différence', poids: P.attaque, noter: (ch: ChoixIntention) => noteAttaque(ch.but, x) }] : []),
+    // ne pas laisser partir un rival (UF 6.13) : suivre l'attaque de qui il croit dangereux
+    ...(x.veutSuivre ? [{ nom: 'ne pas laisser partir un rival', poids: P.suivre, noter: (ch: ChoixIntention) => (ch.but !== 'suivre_l_attaque' ? 0 : x.suiviEnCours !== null || x.attaqueVue?.dangereux ? 1 : 0) }] : []),
     // savoir ce qu'ils valent (UF 6.11) : la part de son groupe dont il est incertain (seulement s'il le veut : sinon, rien ne change pour lui)
     ...(x.veutSavoir ? [{ nom: 'savoir ce qu’ils valent', poids: P.savoir, noter: (ch: ChoixIntention) => (ch.but !== 'tester' ? 0 : x.testEnCours ? 1 : x.incertains_n / Math.max(1, x.groupe_n)) }] : []),
   ];
@@ -227,6 +264,51 @@ function rivauxLaches(c: Croyances): string[] {
     .map((a) => a.id);
 }
 
+/** La note de « faire la différence » (UF 6.13). */
+function noteAttaque(but: ButIntention, x: Situation): number {
+  if (but !== 'attaquer' && but !== 'contrer') return 0;
+  if (x.attaqueEnCours) return 1;
+  const raison = Math.max(x.plusFaibles_n / Math.max(1, x.groupe_n), x.comparaison.mecontentement_ratio, ATTAQUE.envieBase_ratio);
+  return Math.min(1, (but === 'contrer' ? Math.max(raison, 1 - ATTAQUE.platAttaque_ratio) : raison) * (x.bosse ? 1 : ATTAQUE.platAttaque_ratio));
+}
+
+/** Une attaque qu'il voit (UF 6.13) : un coureur devant lui, à portée, qui va nettement plus vite que son groupe. */
+export function attaqueVue(c: Croyances): string | null {
+  const allure_m_s = c.groupe?.allure_m_s ?? c.soi.vitesse_m_s;
+  const membres = new Set(c.groupe?.membres ?? []);
+  // (le plus en avant de son groupe, lui compris : celui qui attaque en est sorti d'au moins `sortie_m`)
+  const tete_m = Math.max(0, ...c.autres.filter((x) => membres.has(x.id)).map((x) => x.ecartDevant_m));
+  const a = c.autres.find((x) => x.ecartDevant_m > 0 && x.ecartDevant_m <= ATTAQUE.porteeVue_m && !membres.has(x.id) && x.ecartDevant_m >= tete_m + ATTAQUE.sortie_m
+    && x.vitesse_m_s >= Math.max(allure_m_s * ATTAQUE.vitesseVue_ratio, allure_m_s + ATTAQUE.vitesseVueMin_m_s));
+  return a?.id ?? null;
+}
+
+/** Attaquer, contrer, suivre (UF 6.13) : ce qu'il en veut (son profil), ce qu'il voit, où il en est. */
+function attaques(c: Croyances, ponderations: Readonly<Record<string, number>>, m: Pick<MemoireVouloir, 'attaque' | 'suivi' | 'attaqueVue'>): Pick<Situation,
+  'veutAttaquer' | 'veutSuivre' | 'plusFaibles_n' | 'attaqueVue' | 'reprise' | 'attaqueEnCours' | 'attaqueRecente' | 'suiviEnCours'> {
+  const t = c.instant_s;
+  const veutAttaquer = (ponderations['attaque'] ?? 0) > 0, veutSuivre = (ponderations['suivre'] ?? 0) > 0;
+  if (!veutAttaquer && !veutSuivre) {
+    return { veutAttaquer, veutSuivre, plusFaibles_n: 0, attaqueVue: null, reprise: null, attaqueEnCours: false, attaqueRecente: false, suiviEnCours: null };
+  }
+  const membres = new Set(c.groupe?.membres ?? []);
+  const lu = (id: string): string => (c.lecture ?? []).find((e) => e.id === id)?.verdict ?? 'inconnu';
+  const vue = attaqueVue(c);
+  // repris : l'attaquant qu'il a vu, revenu dans son groupe, entre `contreApres_s` et `contreAvant_s` après
+  const reprise = m.attaqueVue && t - m.attaqueVue.vue_s >= ATTAQUE.contreApres_s && t - m.attaqueVue.vue_s <= ATTAQUE.contreAvant_s
+    && membres.has(m.attaqueVue.id) && vue === null ? m.attaqueVue.id : null;
+  const suivi = m.suivi && t - m.suivi.debut_s < ATTAQUE.suivreDuree_s && c.autres.some((a) => a.id === m.suivi?.id && a.ecartDevant_m > 0) ? m.suivi.id : null;
+  return {
+    veutAttaquer, veutSuivre,
+    plusFaibles_n: [...membres].filter((id) => lu(id) === 'plus_faible').length,
+    attaqueVue: vue === null ? null : { id: vue, dangereux: lu(vue) !== 'plus_faible' },
+    reprise,
+    attaqueEnCours: m.attaque !== undefined && t - m.attaque.debut_s < ATTAQUE.duree_s,
+    attaqueRecente: m.attaque !== undefined && t - m.attaque.debut_s < ATTAQUE.intervalle_s,
+    suiviEnCours: suivi,
+  };
+}
+
 /** Tester (UF 6.11) : veut-il savoir, y a-t-il une bosse, de qui est-il incertain, où en est son test. */
 function ceQuIlVeutSavoir(c: Croyances, ponderations: Readonly<Record<string, number>>, dernierTest_s: number | null): Pick<Situation, 'veutSavoir' | 'bosse' | 'incertains_n' | 'testEnCours' | 'testRecent' | 'devant_n'> {
   const devant = c.routeDevant.filter((p) => p.devant_m <= TEST.distance_m);
@@ -241,7 +323,7 @@ function ceQuIlVeutSavoir(c: Croyances, ponderations: Readonly<Record<string, nu
 
 /** Le temps qu'il attend d'un choix (UF 6.6) : avec son groupe, à leur allure ; sinon, à son plan. */
 function tempsAttendu(but: ButIntention, x: Situation): number {
-  return x.tempsGroupe_s !== null && (but === 'collaborer' || but === 'mettre_du_rythme' || but === 'tester' || SANS_RELAYER.includes(but)) ? x.tempsGroupe_s : x.tempsSeul_s;
+  return x.tempsGroupe_s !== null && (but === 'collaborer' || but === 'mettre_du_rythme' || but === 'tester' || but === 'attaquer' || but === 'contrer' || but === 'suivre_l_attaque' || SANS_RELAYER.includes(but)) ? x.tempsGroupe_s : x.tempsSeul_s;
 }
 
 /** La note de « finir le plus tôt » (UF 6.6) : 1 pour le meilleur temps, 0 à `ecartTemps_ratio` de plus. */
@@ -283,6 +365,9 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
       if (ch.but === 'ne_plus_rouler') {
         raisons.push({ code: 'ne_plus_rouler', explication: `Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.` });
       }
+      if (x.attaqueVue && ch.but !== 'suivre_l_attaque' && x.suiviEnCours === null) {
+        raisons.push({ code: 'laisser_partir', explication: `${x.attaqueVue.id} attaque : ${x.attaqueVue.dangereux ? 'je ne le suis pas' : 'je le crois plus faible que moi, je le laisse partir'}.` });
+      }
       if (k.mecontentement_ratio > 0) {
         raisons.push({ code: 'mecontent', explication: `${comparaisonLisible(k)} Je suis mécontent (${Math.round(100 * k.mecontentement_ratio)} %).` });
       }
@@ -299,6 +384,12 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
         }
       } else if (ch.but === 'finir_seul') {
         raisons.push({ code: 'finir_seul', explication: `Je finis seul : à mon plan, je finirais en ${minutes(x.tempsSeul_s)}, avec eux en ${minutes(x.tempsGroupe_s ?? x.tempsSeul_s)} ; j'en crois ${x.lachables_n} sur ${x.groupe_n} incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.` });
+      } else if (ch.but === 'attaquer' || ch.but === 'contrer') {
+        const pourquoi = ch.but === 'contrer' ? `${x.reprise ?? 'l’attaquant'} vient d’être repris, le groupe souffle`
+          : x.comparaison.mecontentement_ratio > x.plusFaibles_n / Math.max(1, x.groupe_n) ? 'ils ne s’entendent pas' : `j’en crois ${x.plusFaibles_n} sur ${x.groupe_n} plus faibles que moi`;
+        raisons.push({ code: ch.but, explication: `${ch.but === 'contrer' ? 'Je contre' : 'J’attaque'} : ${pourquoi}. Je force à ${ch.plafond_w.toFixed(0)} W pendant ${ATTAQUE.duree_s} s pour creuser un écart.` });
+      } else if (ch.but === 'suivre_l_attaque') {
+        raisons.push({ code: 'suivre_l_attaque', explication: `Je suis l’attaque de ${x.suiviEnCours ?? x.attaqueVue?.id} : je le crois dangereux, je ne le laisse pas partir (jusqu’à ${ch.plafond_w.toFixed(0)} W, ${ATTAQUE.suivreDuree_s} s au plus).` });
       } else if (ch.but === 'tester') {
         raisons.push({ code: 'tester', explication: `Je teste les autres : sur cette bosse, j'accélère à ${(ch.plafond_w).toFixed(0)} W pendant ${TEST.duree_s} s pour voir qui suit ; je suis incertain de ${x.incertains_n} sur ${x.groupe_n}.` });
       } else if (ch.but === 'laisser_filer') {
@@ -326,6 +417,7 @@ function raisonDeLArbitrage(a: Arbitrage): Raison {
 export function evaluerIntention(
   c: Croyances, cadreRecu: Cadre, cause: string, remontee: Raison | null, plan: PlanEffort | null = null, precedente: Volonte | null = null,
   rapportGroupe_ratio: number | null = null, ponderations: Readonly<Record<string, number>> = {}, dernierTest_s: number | null = null,
+  memoire: Pick<MemoireVouloir, 'attaque' | 'suivi' | 'attaqueVue'> = {},
 ): Volonte {
   const seuil_w = c.soi.seuilCru_w;
   const ici_m = c.resteAParcourir.position_m;
@@ -343,6 +435,7 @@ export function evaluerIntention(
     ...ceQuIlVeutSavoir(c, ponderations, dernierTest_s),
     veutRythme: (ponderations['rythme'] ?? 0) > 0,
     rivauxLaches: (ponderations['rythme'] ?? 0) > 0 ? rivauxLaches(c) : [],
+    ...attaques(c, ponderations, memoire),
   };
   const tous = choixPossibles(x);
   const ecartes: ChoixEcarte[] = [];

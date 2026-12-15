@@ -75,6 +75,9 @@ export const INTENTIONS: Readonly<Record<string, string>> = {
   laisser_filer: 'il laisse filer le groupe',
   finir_seul: 'il finit seul',
   tester: 'il teste les autres',
+  attaquer: 'il attaque',
+  contrer: 'il contre',
+  suivre_l_attaque: 'il suit l’attaque',
   suivre_mon_plan: 'il roule à son plan',
   tenir_mon_seuil: 'il tient son seuil',
   laisser_rouler: 'il se laisse rouler',
@@ -106,6 +109,8 @@ export function roleDuCoureur(e: { readonly arrive: boolean; readonly volontes: 
   if (but === 'ne_plus_rouler') return { texte: 'Ne roule plus pour eux', ton: 'refus' };
   if (but === 'finir_seul') return { texte: 'Part seul', ton: 'seul' };
   if (but === 'mettre_du_rythme' && e.rang_n === 1) return { texte: 'Met du rythme', ton: 'mene' };
+  if (but === 'attaquer' || but === 'contrer') return { texte: but === 'contrer' ? 'Contre' : 'Attaque', ton: 'seul' };
+  if (but === 'suivre_l_attaque') return { texte: 'Suit l’attaque', ton: 'seul' };
   if (but === 'tester') return { texte: 'Teste les autres', ton: 'seul' };
   if (v?.relais) return but === 'collaborer' || but === 'mettre_du_rythme' ? { texte: 'Cède le relais', ton: 'relais' } : { texte: 'Ne relaie pas', ton: 'refus' };
   if (v?.manoeuvre.raisons.some((r) => r.code === 'prendre_le_relais')) return { texte: 'Prend le relais', ton: 'relais' };

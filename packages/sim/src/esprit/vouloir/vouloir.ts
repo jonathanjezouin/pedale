@@ -1,11 +1,11 @@
 import type { Arbitrage, Balancier, Chasse, Raison, RelaisCede, RoueTenue, Volonte, Volontes, Vouloir } from '../../contrats/index.ts';
 import { memeCadre } from './cadre.ts';
 import { detecterEvenements } from './evenements.ts';
-import { evaluerIntention, rapporterLeGroupe, rapportRetenu } from './intention.ts';
+import { attaqueVue, evaluerIntention, rapporterLeGroupe, rapportRetenu } from './intention.ts';
 import { evaluerManoeuvre } from './niveaux.ts';
 import { evaluerObjectif } from './objectif.ts';
 import { planifier } from './planification.ts';
-import { TEST } from '../parametres.ts';
+import { ATTAQUE, TEST } from '../parametres.ts';
 
 /**
  * Étage 3 : pile à trois niveaux.
@@ -45,7 +45,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   const cadreIntentionChange = prev ? !memeCadre(prev.objectif.cadre, objectif.cadre) : true;
   const causeI = cause(prev?.intention) ?? (cadreIntentionChange ? 'cadre_modifie' : null);
   let intention = causeI || !prev
-    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan, prev?.intention ?? null, rapport_ratio, objectif.ponderations, memoire.test?.debut_s ?? null)
+    ? evaluerIntention(croyances, objectif.cadre, causeI ?? 'premiere_evaluation', null, plan, prev?.intention ?? null, rapport_ratio, objectif.ponderations, memoire.test?.debut_s ?? null, memoire)
     : prev.intention;
 
   const cadreManoeuvreChange = prev ? !memeCadre(prev.intention.cadre, intention.cadre) : true;
@@ -85,12 +85,12 @@ export const vouloir: Vouloir = (croyances, memoire) => {
     if (manoeuvre.impossibilite && !intentionSollicitee) {
       intentionSollicitee = true;
       remonteeDeLaManoeuvre = manoeuvre.impossibilite;
-      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan, intention, rapport_ratio, objectif.ponderations, memoire.test?.debut_s ?? null);
+      intention = evaluerIntention(croyances, objectif.cadre, 'impossibilite_remontee', manoeuvre.impossibilite, plan, intention, rapport_ratio, objectif.ponderations, memoire.test?.debut_s ?? null, memoire);
       manoeuvre = manoeuvrer('cadre_modifie');
     } else if (intention.impossibilite && intention.evalueeA_s === t && !objectifSollicite) {
       objectifSollicite = true;
       objectif = objectifEtPlan('impossibilite_remontee', intention.impossibilite);
-      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan, intention, rapport_ratio, objectif.ponderations, memoire.test?.debut_s ?? null);
+      intention = evaluerIntention(croyances, objectif.cadre, 'cadre_modifie', remonteeDeLaManoeuvre, plan, intention, rapport_ratio, objectif.ponderations, memoire.test?.debut_s ?? null, memoire);
       manoeuvre = manoeuvrer('cadre_modifie');
     } else {
       break;
@@ -99,6 +99,14 @@ export const vouloir: Vouloir = (croyances, memoire) => {
 
   // son test (UF 6.11) : quand il l'a commencé
   const test = intention.but === 'tester' && !(memoire.test && t - memoire.test.debut_s < TEST.intervalle_s) ? { debut_s: t } : memoire.test;
+  // ses attaques, celle qu'il suit, la dernière qu'il a vue (UF 6.13)
+  const attaque = (intention.but === 'attaquer' || intention.but === 'contrer') && !(memoire.attaque && t - memoire.attaque.debut_s < ATTAQUE.intervalle_s)
+    ? { debut_s: t } : memoire.attaque;
+  const vue = attaqueVue(croyances);
+  const attaqueVue_ = vue !== null ? { id: vue, vue_s: t } : memoire.attaqueVue;
+  const suiviId = intention.raisons.find((r) => r.code === 'suivre_l_attaque') ? (memoire.suivi && t - memoire.suivi.debut_s < ATTAQUE.suivreDuree_s ? memoire.suivi.id : vue) : null;
+  const suivi = intention.but === 'suivre_l_attaque' && suiviId !== null && !(memoire.suivi && memoire.suivi.id === suiviId && t - memoire.suivi.debut_s < ATTAQUE.suivreDuree_s)
+    ? { id: suiviId, debut_s: t } : memoire.suivi;
   const sortie: Volontes = { etage: 'volontes', instant_s: t, objectif, intention, manoeuvre, plan, roue, relais, ...(relaisRefuse_s === undefined ? {} : { relaisRefuse_s }), balancier, chasse, arbitrage };
   const visee_w = manoeuvre.visees.find((x) => x.grandeur === 'puissanceVisee_w')?.valeur ?? 0;
   const raisons: Raison[] = [objectif, intention, manoeuvre].flatMap((n) =>
@@ -106,7 +114,8 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   );
   return {
     sortie,
-    memoire: { penchant: memoire.penchant, plan, courantes: sortie, evenementsPrecedents: evenements, ...(rapportGroupe ? { rapportGroupe } : {}), ...(test ? { test } : {}) },
+    memoire: { penchant: memoire.penchant, plan, courantes: sortie, evenementsPrecedents: evenements, ...(rapportGroupe ? { rapportGroupe } : {}), ...(test ? { test } : {}),
+      ...(attaque ? { attaque } : {}), ...(suivi ? { suivi } : {}), ...(attaqueVue_ ? { attaqueVue: attaqueVue_ } : {}) },
     resume: `${[objectif.but, intention.but, manoeuvre.but].map((b) => b.replaceAll('_', ' ')).join(' › ')} (${visee_w.toFixed(0)} W)`,
     raisons,
   };

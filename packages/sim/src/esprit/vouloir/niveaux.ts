@@ -1,5 +1,5 @@
 import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
+import { ABRI, ATTAQUE, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
@@ -111,7 +111,9 @@ export interface Manoeuvre {
 }
 
 /** Les efforts au-dessus de son plan que son intention choisit (UF 6.11) : la part de son seuil qu'il y met. */
-const EFFORTS_FORTS: Readonly<Record<string, number>> = { tester: TEST.puissance_ratio };
+const EFFORTS_FORTS: Readonly<Record<string, number>> = {
+  tester: TEST.puissance_ratio, attaquer: ATTAQUE.puissance_ratio, contrer: ATTAQUE.puissance_ratio, suivre_l_attaque: ATTAQUE.suivre_ratio,
+};
 
 /**
  * Niveau 3 : manœuvre (secondes). Donne la puissance de son plan à l'intérieur du cadre de l'intention, choisit sa ligne et prépare ses virages (UF 3.7) :
