@@ -96,7 +96,7 @@ export function deciderRelais(
   const cote = tient(prefere) || !tient(-prefere) ? prefere : -prefere;
   const decalage_m = borner(vise(cote));
   return {
-    relais: { id: suiveur.id, decalage_m, depuis_s: c.instant_s },
+    relais: { id: suiveur.id, decalage_m, depuis_s: c.instant_s, allure_m_s: c.soi.vitesse_m_s },
     ...(refuse_s === undefined ? {} : { refuse_s }),
     raison: !collabore ? {
       code: 'ceder_le_relais',

@@ -562,6 +562,7 @@ export const RELAIS = {
   penteTourMin_ratio: -0.01, // UF 6.4 : sous −1 % de pente, il ne prend pas de tour au-dessus de son plan (en descente, ça ne rapporte presque rien)
   allureFile_ratio: 1.05, // UF 6.4 : en tour, il garde l'allure du groupe si son plan donne moins, jusqu'à 110 % de son plan (sur sa puissance de tour)
   deriveAuVent_ratio: 0.3, // UF 6.7 : quand son sillage dérive de plus de 0,3 m par mètre (17° ; 20 km/h de vent de côté à 36 km/h : 0,55), celui qui mène et veut rester avec son groupe se met au vent, au bord de la chaussée utile
+  leveLePied_m_s: 0.5, // UF 6.19 : en cédant, il ne se laisse pas glisser à plus de 0,5 m/s (1,8 km/h) sous l'allure qu'avait la file quand il a fait signe
   glisse_m_s: 1, // il glisse le long de la file à 1 m/s (3,6 km/h) de moins qu'elle au plus, de moins en moins à mesure que sa dernière roue arrive
 } as const;
 

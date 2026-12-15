@@ -1,6 +1,6 @@
 // La roue qu'il choisit de tenir (UF 4.4). Tout vient de ce qu'il CROIT des autres (`croyances.autres`), jamais du monde.
 import type { CoureurId, CroyanceAutre, Croyances, Raison } from '../../contrats/index.ts';
-import { ABRI, ROUE } from '../parametres.ts';
+import { ABRI, RELAIS, ROUE } from '../parametres.ts';
 
 const kmh = (m_s: number): string => (m_s * 3.6).toFixed(1).replace('.', ',');
 const m = (x: number): string => x.toFixed(1).replace('.', ',');
@@ -28,7 +28,8 @@ export function choisirRoue(c: Croyances, allureSeul_m_s: number | null, tenue: 
     const deja = a.id === tenue;
     if (ecartRoues_m(a) > (deja ? ROUE.porteeLacher_m : ROUE.porteePrise_m)) break;
     // il me fait signe de passer (UF 4.5) : je ne reste pas dans sa roue, je vais prendre le relais (sauf si je ne relaie pas, UF 6.4)
-    if (a.signeDePasser && prendRelais) continue;
+    // (UF 6.19 : celui qui ne relaie pas ne passe pas, mais il ne suit pas non plus sur le côté celui qui s'écarte : il reste dans la file)
+    if (a.signeDePasser && (prendRelais || Math.abs(a.ecartLateral_m) >= RELAIS.ecartCote_m / 2)) continue;
     // trop lent : sous son allure, sans se lancer (un coureur qui accélère, au départ ou en relançant, n'est jamais trop lent), et, pour une roue
     // qu'il ne tient pas encore, il le rattrape (on ne passe pas quelqu'un qui va plus vite que soi)
     const sousAllure = a.vitesse_m_s < (deja ? lacher_ratio : prise_ratio) * allureSeul_m_s;

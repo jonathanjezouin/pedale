@@ -115,6 +115,8 @@ export interface RelaisCede {
   readonly decalage_m: number;
   /** Depuis quand il fait signe (UF 6.4 : s'il n'est pas relayé, il finit par reprendre sa route ; absent : il vient de commencer). */
   readonly depuis_s?: number;
+  /** (UF 6.19) L'allure de la file quand il a fait signe : il ne se laisse pas glisser bien en dessous (absente : il ne s'en souvient pas). */
+  readonly allure_m_s?: number;
 }
 
 /** La pression qu'il met (UF 5.11) : un écart de vitesse à l'allure du groupe autour de lui. */

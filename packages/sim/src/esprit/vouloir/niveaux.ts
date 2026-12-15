@@ -345,8 +345,12 @@ export function evaluerManoeuvre(
   // il s'est écarté : il se laisse passer par celui à qui il cède (Agir règle sa vitesse sur la sienne, un peu en dessous)
   // (UF 6.5 : celui qui ne roule plus pour les autres ne lève pas le pied : il s'écarte et continue à son plan ; qui veut passe)
   const cedeA = cede && relais.ecarte && intention.but !== 'ne_plus_rouler' ? c.autres.find((a) => a.id === relais.relais?.id) ?? null : null;
+  // (UF 6.19 : il se laisse glisser le long de la file, sans la freiner : si celui qu'il a invité reste dans sa roue au lieu de passer, il ne descend pas
+  // plus de `RELAIS.leveLePied_m_s` sous l'allure qu'avait la file quand il a fait signe ; sinon, l'un suivant l'autre, ils ralentiraient tous les deux)
+  const allureCede_m_s = relais.relais?.allure_m_s;
   const roueTenue: RoueTenue | null = cedeA ? {
-    id: cedeA.id, ecartVise_m, ecartRoues_m: ecartRoues_m(cedeA), ecartLateral_m: cedeA.ecartLateral_m, vitesseRoue_m_s: cedeA.vitesse_m_s, vitesse_m_s: c.soi.vitesse_m_s,
+    id: cedeA.id, ecartVise_m, ecartRoues_m: ecartRoues_m(cedeA), ecartLateral_m: cedeA.ecartLateral_m,
+    vitesseRoue_m_s: allureCede_m_s === undefined ? cedeA.vitesse_m_s : Math.max(cedeA.vitesse_m_s, allureCede_m_s - RELAIS.leveLePied_m_s), vitesse_m_s: c.soi.vitesse_m_s,
     pente_ratio: c.routeDevant[0]?.pente_ratio ?? 0, abri_ratio: c.soi.abriEstime_ratio, puissanceMax_w,
   } : cede ? null : roue;
   const visees: Visee[] = [
