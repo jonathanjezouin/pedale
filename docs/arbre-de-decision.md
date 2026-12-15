@@ -79,7 +79,7 @@ C'est le niveau le plus riche, celui où se jouent les comportements de course.
 | attaquer | 140 % du seuil, 40 s | son profil attaque ; 50 % de force ; à 4 places de la tête au plus ; pas depuis 8 min ; pas juste après une reprise (ce serait un contre) | faire la différence |
 | contrer | attaquer juste après une reprise | une attaque reprise il y a 20 s à 2 min | faire la différence (le groupe souffle) |
 | suivre l'attaque | 130 % du seuil, 40 s au plus | quelqu'un attaque ; 30 % de force | ne pas laisser partir un rival (s'il le croit dangereux) |
-| rouler pour reprendre ceux de devant (chasser) | collaborer à 110 % de son plan | un groupe devant le sien ; pas trop loin (moins de 12 % de vitesse de plus qu'eux d'ici la ligne) ; 30 % de force | reprendre ceux de devant (contre son prix sur « ménager ma force ») |
+| rouler pour reprendre ceux de devant (chasser) | collaborer à 110 % de son plan ; ses tours, plus appuyés qu'ils sont nombreux à relayer (UF 6.19) | un groupe devant le sien ; pas trop loin (moins de 12 % de vitesse de plus qu'eux d'ici la ligne) ; 30 % de force | reprendre ceux de devant (contre son prix sur « ménager ma force ») |
 | lancer le sprint | vider sa force sur la ligne, jusqu'à sa pointe | à 250 m de la ligne ; au moins 10 % de force ; à portée de victoire (personne devant lui, hors de son groupe, trop loin pour être repris : plus de 15 % de ce qui reste jusqu'à la ligne) | gagner le sprint |
 | m'en tenir à mon seuil | récupérer | (imposé quand sa force est vide) | — |
 | laisser rouler | rien | (imposé quand il n'a plus rien à parcourir) | — |

@@ -1,0 +1,137 @@
+UF 6.19 — L'intensité du relais (0.6.19). Mesures du 2026-12-15.
+
+1. Rouleur + attaquant échappés, 3 km d'avance devant 14, plaine 60 km, graine 2 ; de 5 à 25 min.
+   a) mêmes tronçons de 500 m (x619f.mjs), 0.6.18 puis 0.6.19 :
+      0.6.18 : peloton 39.78 km/h 269 W ; échappés 39.07 km/h 258 W
+      0.6.19 : peloton 40.36 km/h 278 W ; échappés 38.93 km/h 258 W
+   b) l'écart à 25 min (x619d.mjs) :
+      0.6.18 :
+        écart final 2991 m (tête du peloton 270 W)
+      x619d_v :
+        pel tête 280 W 40.4 km/h
+        ech tête 259 W 39.5 km/h
+        force tête 0.53
+        changements de tête du peloton 33 en 20 min ; écart final 2672 m
+        Je roule pour reprendre ceux de devant : coureur et coureur-4 sont à 4 min 27 devant, à 43,3 km de la ligne ; pour les reprendre avant la ligne, il nous faut 6,6 % de vitesse de plus qu'eux. Je collabore à 110 % de mon plan ; nous sommes 9 à relayer : je mène mes tours à 318 W.
+      x619d_g3 :
+        pel tête 272 W 39.9 km/h
+        ech tête 259 W 39.5 km/h
+        force tête 0.43
+        changements de tête du peloton 35 en 20 min ; écart final 2754 m
+        Je roule pour reprendre ceux de devant : coureur-4 et coureur sont à 4 min 03 devant, à 40,8 km de la ligne ; pour les reprendre avant la ligne, il nous faut 6,4 % de vitesse de plus qu'eux. Je collabore à 110 % de mon plan ; nous sommes 9 à relayer : je mène mes tours à 350 W.
+      x619d_R04 :
+        pel tête 280 W 40.4 km/h
+        ech tête 259 W 39.5 km/h
+        force tête 0.56
+        changements de tête du peloton 34 en 20 min ; écart final 2651 m
+        Je roule pour reprendre ceux de devant : coureur-4 et coureur sont à 3 min 28 devant, à 39,4 km de la ligne ; pour les reprendre avant la ligne, il nous faut 5,8 % de vitesse de plus qu'eux. Je collabore à 110 % de mon plan ; nous sommes 7 à relayer : je mène mes tours à 350 W.
+      (x619d_v : 0.6.19 ; x619d_g3 : garder 30 % de sa force, sur 10 min ; x619d_R04 : recharge deux fois plus rapide, monde et esprit)
+   c) en tête, par intention / manœuvre (x619e.mjs, recharge deux fois plus rapide) : mener son relais 344 W ; céder le relais 167 W (15 % du temps)
+
+2. Le sort des échappées (x619.mjs) :
+   -- x619_base
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 43 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 29 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 35 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 36 %
+      avance 5000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 23 %
+      avance 5000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 24 %
+      base 60 km
+   -- x619_40
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 35 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 36 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 26 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 23 %
+      base 40 km
+   -- x619_h
+      avance 1500 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 21 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 18 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 21 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 21 %
+      h=600,g=0.3 60 km
+   -- x619_R04
+      avance 1500 m, graine 1 : un échappé gagne ; repris à 86 min ; temps à chasser (peloton) 32 %
+      avance 1500 m, graine 2 : un échappé gagne ; repris à 86 min ; temps à chasser (peloton) 31 %
+      avance 3000 m, graine 1 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 30 %
+      avance 3000 m, graine 2 : un échappé gagne ; repris jamais ; temps à chasser (peloton) 42 %
+      R04 60 km
+   -- x619_rs
+      avance 1500 m, graine 1 : un échappé gagne ; repris à 23 min ; temps à chasser (peloton) 15 %
+      avance 1500 m, graine 2 : le peloton gagne ; repris à 21 min ; temps à chasser (peloton) 11 %
+      avance 2500 m, graine 1 : le peloton gagne ; repris à 34 min ; temps à chasser (peloton) 26 %
+      avance 2500 m, graine 2 : le peloton gagne ; repris à 45 min ; temps à chasser (peloton) 34 %
+      rs 40 km
+   -- x619_rs618
+      avance 1500 m, graine 1 : le peloton gagne ; repris à 20 min ; temps à chasser (peloton) 14 %
+      avance 1500 m, graine 2 : le peloton gagne ; repris à 22 min ; temps à chasser (peloton) 10 %
+      avance 2500 m, graine 1 : le peloton gagne ; repris à 37 min ; temps à chasser (peloton) 31 %
+      avance 2500 m, graine 2 : le peloton gagne ; repris à 52 min ; temps à chasser (peloton) 46 %
+      rs 40 km
+   (base : 0.6.19, 60 km ; 40 : 40 km ; h : garder 30 %, 10 min ; R04 : recharge doublée ; rs : rouleur + sprinteur, 0.6.19 ; rs618 : rouleur + sprinteur, 0.6.18)
+
+3. Empreinte (node tools/empreinte-courses.mjs) : les 15 courses identiques à la 0.6.18.
+
+4. Banc du jalon 2 (node tools/banc-course.mjs) :
+plaine, graine 1 : 40 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 5, contres 0 ; absurdes 0
+plaine, graine 2 : 37 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+plaine, graine 3 : 37 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 4, contres 0 ; absurdes 1
+plaine, graine 4 : 33 s ; vainqueur attaquant ; échappées d'au moins 1 min 5 (au bout 0) ; attaques 3, contres 0 ; absurdes 1
+vallonné, graine 1 : 31 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 2 : 40 s ; vainqueur opportuniste ; échappées d'au moins 1 min 5 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 3 : 30 s ; vainqueur sprinteur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 4 : 33 s ; vainqueur rouleur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 1 : 32 s ; vainqueur grimpeur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 2 : 36 s ; vainqueur rouleur ; échappées d'au moins 1 min 2 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 3 : 30 s ; vainqueur grimpeur ; échappées d'au moins 1 min 6 (au bout 1) ; attaques 2, contres 0 ; absurdes 0
+plaine, vent de côté, graine 4 : 30 s ; vainqueur attaquant ; échappées d'au moins 1 min 5 (au bout 1) ; attaques 1, contres 1 ; absurdes 0
+Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
+- traces incomplètes 0 ; arrêtés 0 ; isolés à écart figé 1 ; rotations figées 1 ; attaques en rafale 0 ; groupes arrêtés 0
+- échappées d'au moins 1 min : 25, dont 2 au bout
+- « pourquoi ? » : 1284 décisions, 0 sans raison qui l'explique
+- vainqueurs : grimpeur 3, opportuniste 2, sprinteur 3, attaquant 2, rouleur 2
+- par profil (en groupe : part du temps à collaborer, en tête ; place moyenne à l'arrivée) :
+    grimpeur : collabore 59 %, en tête 28 %, place 8.3
+    attaquant : collabore 43 %, en tête 33 %, place 8.3
+    sprinteur : collabore 4 %, en tête 10 %, place 8.2
+    rouleur : collabore 74 %, en tête 22 %, place 9.4
+    opportuniste : collabore 1 %, en tête 7 %, place 8.3
+    polyvalent : collabore 71 %, en tête 16 %, place 8.4
+- décisions, par but et par profil :
+    suivre_l_attaque : attaquant 14, opportuniste 23, sprinteur 41, grimpeur 14, rouleur 10
+    mettre_du_rythme : attaquant 115, rouleur 178, grimpeur 175
+    attaquer : grimpeur 9, attaquant 10, opportuniste 4
+    ne_plus_rouler : grimpeur 159, attaquant 97, rouleur 68, polyvalent 18, sprinteur 15, opportuniste 1
+    finir_seul : attaquant 9, sprinteur 1, grimpeur 4, rouleur 3, opportuniste 5, polyvalent 3
+    chasser : attaquant 9, grimpeur 31, polyvalent 59, rouleur 60, sprinteur 61
+    sprinter : rouleur 12, opportuniste 14, polyvalent 11, grimpeur 11, sprinteur 18, attaquant 2
+    tester : grimpeur 9, attaquant 6, opportuniste 4
+    contrer : attaquant 1
+- exemples de « pourquoi ? » (les trois premiers de chaque but) :
+    [suivre_l_attaque] plaine, graine 1, 3 min, coureur-10 (attaquant) : Je suis l’attaque de coureur-16 : je le crois dangereux, je ne le laisse pas partir (jusqu’à 400 W, 40 s au plus).
+    [suivre_l_attaque] plaine, graine 1, 18 min, coureur-11 (opportuniste) : Je suis l’attaque de coureur : je le crois dangereux, je ne le laisse pas partir (jusqu’à 355 W, 40 s au plus).
+    [suivre_l_attaque] plaine, graine 1, 53 min, coureur-2 (sprinteur) : Je suis l’attaque de coureur-3 : je le crois dangereux, je ne le laisse pas partir (jusqu’à 340 W, 40 s au plus).
+    [mettre_du_rythme] plaine, graine 1, 3 min, coureur-16 (attaquant) : Je mets du rythme : coureur-3, coureur-4 sont lâchés derrière nous, et je les crois dangereux ; je collabore à 108 % de mon plan pour l'empêcher de revenir.
+    [mettre_du_rythme] plaine, graine 1, 3 min, coureur (rouleur) : Je mets du rythme : coureur-3, coureur-4, coureur-11 sont lâchés derrière nous, et je les crois dangereux ; je collabore à 108 % de mon plan pour l'empêcher de revenir.
+    [mettre_du_rythme] plaine, graine 1, 3 min, coureur-7 (rouleur) : Je mets du rythme : coureur-3, coureur-4 sont lâchés derrière nous, et je les crois dangereux ; je collabore à 108 % de mon plan pour l'empêcher de revenir.
+    [attaquer] plaine, graine 1, 14 min, coureur-9 (grimpeur) : J’attaque : j’en crois 10 sur 15 plus faibles que moi. Je force à 404 W pendant 40 s pour creuser un écart.
+    [attaquer] plaine, graine 1, 24 min, coureur-16 (attaquant) : J’attaque : j’en crois 7 sur 15 plus faibles que moi. Je force à 390 W pendant 40 s pour creuser un écart.
+    [attaquer] plaine, graine 1, 27 min, coureur-9 (grimpeur) : J’attaque : j’en crois 11 sur 15 plus faibles que moi. Je force à 404 W pendant 40 s pour creuser un écart.
+    [ne_plus_rouler] plaine, graine 1, 15 min, coureur-9 (grimpeur) : Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.
+    [ne_plus_rouler] plaine, graine 1, 19 min, coureur-9 (grimpeur) : Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.
+    [ne_plus_rouler] plaine, graine 1, 25 min, coureur-9 (grimpeur) : Je ne roule plus pour les autres : ils ne relaient pas. Devant, je roule mon plan, pas l'allure du groupe ; je leur fais signe de passer.
+    [finir_seul] plaine, graine 1, 21 min, coureur-10 (attaquant) : Je finis seul : à mon plan, je finirais en 66 min, avec eux en 67 min ; j'en crois 8 sur 15 incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.
+    [finir_seul] plaine, graine 1, 79 min, coureur-8 (sprinteur) : Je finis seul : à mon plan, je finirais en 12 min, avec eux en 12 min ; j'en crois 10 sur 12 incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.
+    [finir_seul] plaine, graine 1, 80 min, coureur-3 (grimpeur) : Je finis seul : à mon plan, je finirais en 10 min, avec eux en 10 min ; j'en crois 1 sur 2 incapables de tenir ma roue ici. Je roule mon plan, sans les attendre ni prendre une roue plus lente que moi.
+    [chasser] plaine, graine 1, 67 min, coureur-4 (attaquant) : Je roule pour reprendre ceux de devant : coureur-3, coureur-10 et coureur-16 sont à 26 s devant, à 15,2 km de la ligne ; pour les reprendre avant la ligne, il nous faut 2,1 % de vitesse de plus qu'eux. Je collabore à 110 % de mon plan ; nous sommes 6 à relayer : je mène mes tours à 328 W.
+    [chasser] plaine, graine 1, 67 min, coureur-15 (grimpeur) : Je roule pour reprendre ceux de devant : coureur-3, coureur-10 et coureur-16 sont à 26 s devant, à 15,7 km de la ligne ; pour les reprendre avant la ligne, il nous faut 2,0 % de vitesse de plus qu'eux. Je collabore à 110 % de mon plan ; nous sommes 7 à relayer : je mène mes tours à 302 W.
+    [chasser] plaine, graine 1, 67 min, coureur-6 (polyvalent) : Je roule pour reprendre ceux de devant : coureur-3, coureur-10 et coureur-16 sont à 26 s devant, à 15,6 km de la ligne ; pour les reprendre avant la ligne, il nous faut 2,1 % de vitesse de plus qu'eux. Je collabore à 110 % de mon plan ; nous sommes 7 à relayer : je mène mes tours à 294 W.
+    [sprinter] plaine, graine 1, 90 min, coureur (rouleur) : Je lance le sprint : la ligne est à 222 m ; il me reste 49 % de ma force, de quoi y mettre 792 W (ma pointe : 956 W), et j'appuie de plus en plus jusqu'à la ligne.
+    [sprinter] plaine, graine 1, 90 min, coureur-7 (rouleur) : Je lance le sprint : la ligne est à 224 m ; il me reste 11 % de ma force, de quoi y mettre 400 W (ma pointe : 979 W), et j'appuie de plus en plus jusqu'à la ligne.
+    [sprinter] plaine, graine 1, 90 min, coureur-11 (opportuniste) : Je lance le sprint : la ligne est à 226 m ; il me reste 61 % de ma force, de quoi y mettre 977 W (ma pointe : 1061 W), et j'appuie de plus en plus jusqu'à la ligne.
+    [tester] vallonné, graine 1, 2 min, coureur-3 (grimpeur) : Je teste les autres : sur cette bosse, j'accélère à 416 W pendant 20 s pour voir qui suit ; je suis incertain de 15 sur 15.
+    [tester] vallonné, graine 1, 2 min, coureur-4 (attaquant) : Je teste les autres : sur cette bosse, j'accélère à 409 W pendant 20 s pour voir qui suit ; je suis incertain de 15 sur 15.
+    [tester] vallonné, graine 1, 3 min, coureur-10 (attaquant) : Je teste les autres : sur cette bosse, j'accélère à 432 W pendant 20 s pour voir qui suit ; je suis incertain de 15 sur 15.
+    [contrer] plaine, vent de côté, graine 4, 3 min, coureur-16 (attaquant) : Je contre : coureur-3 vient d’être repris, le groupe souffle. Je force à 420 W pendant 40 s pour creuser un écart.
+- comportements absurdes :
+    plaine, graine 3 : coureur-15 mène un groupe de 14 de 2896 à 3496 s sans être relayé
+    plaine, graine 4 : coureur-16 seul devant, à 77 m, de 5059 à 5359 s (suivre_mon_plan)
