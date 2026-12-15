@@ -91,6 +91,17 @@ export interface CoureurVisible {
 /** Le signe de peine d'un coureur (UF 6.2), tel qu'on le voit : son visage, sa façon de pédaler. */
 export type Peine = 'aise' | 'tire' | 'bloc';
 
+/**
+ * Un groupe de la course (UF 6.17), tel que la télé et l'oreillette le donnent à chaque coureur, exact et immédiat (décision du propriétaire du
+ * 2026-12-15) : qui y est, et où sont sa tête et sa queue par rapport à lui (positif : devant lui), à quelle vitesse il va.
+ */
+export interface GroupeEnCourse {
+  readonly membres: readonly CoureurId[];
+  readonly teteDevant_m: number;
+  readonly queueDevant_m: number;
+  readonly vitesse_m_s: number;
+}
+
 /** Ce qui est vu de la route, du vent et des autres : même forme avant et après le bruit de perception. */
 export interface Scene {
   readonly instant_s: number;
@@ -105,4 +116,6 @@ export interface Scene {
    * toujours le même objet (rien n'est recopié) ; Interpréter le garde en mémoire à sa première lecture (UF 3b.2).
    */
   readonly parcoursReconnu: ProfilConnu | null;
+  /** (UF 6.17) La course en direct : tous les groupes encore en course, de la tête à la queue (absent : il ne sait rien de ce qu'il ne voit pas). */
+  readonly course?: readonly GroupeEnCourse[];
 }

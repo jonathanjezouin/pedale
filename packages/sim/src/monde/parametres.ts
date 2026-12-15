@@ -80,6 +80,8 @@ export const OBSERVATION = {
   // de quoi voir un virage à temps pour freiner à 25 m/s (90 m de freinage lisse).
   distancesRoute_m: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250],
   visibilite_m: 150, // distance max à laquelle un autre coureur est vu
+  // (UF 6.17) la course en direct : deux coureurs qui se suivent sont dans deux groupes s'il y a plus de 3 s entre eux (à la vitesse de celui de derrière)
+  ecartGroupes_s: 3,
 } as const;
 
 /**

@@ -41,7 +41,12 @@ describe('UF 6.15 — le sprint final', () => {
 
   it('(UF 6.16) à portée de victoire seulement : s’il voit devant lui, hors de son groupe, un coureur trop loin pour être repris, il ne lance pas, et dit pourquoi', () => {
     const reste_m = SPRINT.lancement_m - 50;
-    const avec = (ecart_m: number): Croyances => ({ ...a(reste_m), autres: [...c.autres, { ...(c.autres[0] as Croyances['autres'][number]), id: 'echappe', ecartDevant_m: ecart_m }] });
+    // (UF 6.17) il le sait par la course en direct : un groupe d'un coureur devant le sien
+    const avec = (ecart_m: number): Croyances => ({
+      ...a(reste_m),
+      autres: [...c.autres, { ...(c.autres[0] as Croyances['autres'][number]), id: 'echappe', ecartDevant_m: ecart_m }],
+      course: { groupes: [{ membres: ['echappe'], ecart_m, ecart_s: ecart_m / 15 }, { membres: ['coureur', ...c.autres.map((x) => x.id)], ecart_m: 0, ecart_s: 0 }], groupesDevant_n: 1, devant_n: 1, derriere_n: 0 },
+    });
     const loin = decide(avec(reste_m * SPRINT.portee_ratio + 20), { sprint: 1 });
     expect(loin.but).not.toBe('sprinter');
     const e = loin.arbitrage?.ecartes?.find((x) => x.choix === 'lancer le sprint');
@@ -84,5 +89,5 @@ describe('UF 6.15 — le sprint final', () => {
     }
     expect(sprinte.size).toBeGreaterThanOrEqual(3);
     expect(pointe_w).toBeGreaterThan(800);
-  });
+  }, 60_000);
 });

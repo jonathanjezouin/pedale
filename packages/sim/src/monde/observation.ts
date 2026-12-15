@@ -1,5 +1,5 @@
 import type {
-  CoureurId, CoureurVisible, EchantillonRoute, Observation, Peine,
+  CoureurId, CoureurVisible, EchantillonRoute, GroupeEnCourse, Observation, Peine,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from './etat.ts';
 import { OBSERVATION, PEINE } from './parametres.ts';
@@ -14,6 +14,23 @@ function trouver(monde: EtatMonde, id: CoureurId): CoureurReel {
   const c = monde.coureurs.find((x) => x.id === id);
   if (!c) throw new Error(`Coureur inconnu : ${id}`);
   return c;
+}
+
+/** Les groupes de la course (UF 6.17), de la tête à la queue : calculés une fois par état du monde, pour tous les coureurs. */
+const groupesParMonde = new WeakMap<EtatMonde, readonly (readonly CoureurReel[])[]>();
+function groupesDeLaCourse(monde: EtatMonde): readonly (readonly CoureurReel[])[] {
+  const connus = groupesParMonde.get(monde);
+  if (connus) return connus;
+  const enCourse = monde.coureurs.filter((c) => c.arrivee_s === null).sort((a, b) => b.position.s_m - a.position.s_m || (a.id < b.id ? -1 : 1));
+  const groupes: CoureurReel[][] = [];
+  for (const c of enCourse) {
+    const dernier = groupes[groupes.length - 1];
+    const precedent = dernier?.[dernier.length - 1];
+    if (dernier && precedent && (precedent.position.s_m - c.position.s_m) / Math.max(c.vitesse_m_s, 1) <= OBSERVATION.ecartGroupes_s) dernier.push(c);
+    else groupes.push([c]);
+  }
+  groupesParMonde.set(monde, groupes);
+  return groupes;
 }
 
 /**
@@ -72,5 +89,12 @@ export function observer(monde: EtatMonde, id: CoureurId): Observation {
     vent: ventRessenti,
     coureursVisibles,
     parcoursReconnu: moi.parcoursReconnu,
+    // (UF 6.17) la course en direct, exacte et immédiate : la télé, l'oreillette
+    course: groupesDeLaCourse(monde).map((g): GroupeEnCourse => ({
+      membres: g.map((c) => c.id),
+      teteDevant_m: (g[0] as CoureurReel).position.s_m - moi.position.s_m,
+      queueDevant_m: (g[g.length - 1] as CoureurReel).position.s_m - moi.position.s_m,
+      vitesse_m_s: g.reduce((t, c) => t + c.vitesse_m_s, 0) / g.length,
+    })),
   };
 }

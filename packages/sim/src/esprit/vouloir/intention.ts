@@ -78,7 +78,7 @@ interface Situation {
   readonly puissanceSprint_w: number;
   readonly pointe_w: number;
   /** (UF 6.16) Le coureur qu'il voit devant, hors de son groupe, trop loin pour être repris d'ici la ligne : la victoire n'est plus à sa portée. */
-  readonly devantHorsPortee: { readonly id: string; readonly ecart_m: number } | null;
+  readonly devantHorsPortee: { readonly id: string; readonly n: number; readonly ecart_m: number } | null;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
@@ -176,7 +176,8 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
     return { code: 'trop_loin', explication: `La ligne est à ${Math.round(x.reste_m)} m : trop loin pour lancer le sprint.` };
   }
   if (ch.but === 'sprinter' && !x.sprintLance && x.devantHorsPortee) {
-    return { code: 'hors_de_portee', explication: `${x.devantHorsPortee.id} est ${Math.round(x.devantHorsPortee.ecart_m)} m devant moi, et la ligne à ${Math.round(x.reste_m)} m : je ne peux plus gagner.` };
+    const h = x.devantHorsPortee;
+    return { code: 'hors_de_portee', explication: `${h.n === 1 ? h.id : `Le groupe de ${h.id} (${h.n})`} est ${Math.round(h.ecart_m)} m devant ${h.n === 1 && h.ecart_m >= 0 ? 'moi' : 'nous'}, et la ligne à ${Math.round(x.reste_m)} m : je ne peux plus gagner.` };
   }
   if (ch.but === 'sprinter' && !x.sprintLance && x.force_ratio < SPRINT.forceMin_ratio) {
     return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi sprinter.` };
@@ -294,6 +295,11 @@ function rivauxLaches(c: Croyances): string[] {
 
 /** Il se croit échappé (UF 6.14) : personne devant lui hors de son groupe, un petit groupe, et d'autres derrière. */
 export function echappe(c: Croyances): boolean {
+  // (UF 6.17) il connaît la course : son groupe est en tête, petit, et d'autres sont derrière
+  if (c.course) {
+    const sien = c.course.groupes[c.course.groupesDevant_n];
+    return c.course.groupesDevant_n === 0 && sien !== undefined && sien.membres.length <= ECHAPPEE.groupeMax_n && c.course.derriere_n >= ECHAPPEE.derriereMin_n;
+  }
   if (!c.groupe || c.groupe.membres.length + 1 > ECHAPPEE.groupeMax_n) return false;
   const membres = new Set(c.groupe.membres);
   const dehors = c.autres.filter((a) => !membres.has(a.id));
@@ -312,13 +318,20 @@ function auSprint(c: Croyances, ponderations: Readonly<Record<string, number>>, 
     devantHorsPortee: veutSprinter && reste_m <= SPRINT.finale_m ? horsDePortee(c, reste_m) : null };
 }
 
-/** (UF 6.16) Le plus avancé des coureurs qu'il voit devant lui, hors de son groupe, trop loin pour être repris d'ici la ligne. */
-function horsDePortee(c: Croyances, reste_m: number): { id: string; ecart_m: number } | null {
+/**
+ * (UF 6.16) Le plus avancé des coureurs devant lui, hors de son groupe, trop loin pour être repris d'ici la ligne ; (UF 6.17) il connaît la course :
+ * le groupe de tête, s'il n'y est pas.
+ */
+function horsDePortee(c: Croyances, reste_m: number): { id: string; n: number; ecart_m: number } | null {
+  if (c.course) {
+    const tete = c.course.groupes[0];
+    return c.course.groupesDevant_n > 0 && tete && tete.ecart_m > reste_m * SPRINT.portee_ratio ? { id: tete.membres[0] as string, n: tete.membres.length, ecart_m: tete.ecart_m } : null;
+  }
   const membres = new Set(c.groupe?.membres ?? []);
-  let loin: { id: string; ecart_m: number } | null = null;
+  let loin: { id: string; n: number; ecart_m: number } | null = null;
   for (const a of c.autres) {
     if (membres.has(a.id) || a.ecartDevant_m <= reste_m * SPRINT.portee_ratio) continue;
-    if (!loin || a.ecartDevant_m > loin.ecart_m) loin = { id: a.id, ecart_m: a.ecartDevant_m };
+    if (!loin || a.ecartDevant_m > loin.ecart_m) loin = { id: a.id, n: 1, ecart_m: a.ecartDevant_m };
   }
   return loin;
 }

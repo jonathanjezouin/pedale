@@ -89,7 +89,7 @@ describe('UF 3.1 — l’Observation lit la route devant le coureur', () => {
 
   it('l’Observation n’expose ni altitude, ni tracé, ni objet d’étape : seulement les champs du contrat', () => {
     const obs = observer(creerMonde(creerEtape(1, 'montagne', L)), 'coureur');
-    expect(Object.keys(obs).sort()).toEqual(['coureursVisibles', 'corps', 'distanceArrivee_m', 'etage', 'instant_s', 'parcoursReconnu', 'position', 'routeDevant', 'vent'].sort());
+    expect(Object.keys(obs).sort()).toEqual(['coureursVisibles', 'corps', 'course', 'distanceArrivee_m', 'etage', 'instant_s', 'parcoursReconnu', 'position', 'routeDevant', 'vent'].sort()); // (UF 6.17 : la course en direct)
     for (const e of obs.routeDevant) {
       expect(Object.keys(e).sort()).toEqual(['courbure_rad_m', 'demiLargeurDroite_m', 'demiLargeurGauche_m', 'devant_m', 'pente_ratio']);
     }

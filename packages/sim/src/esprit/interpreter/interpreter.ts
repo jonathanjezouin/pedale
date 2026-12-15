@@ -2,6 +2,7 @@ import type { CoureurVisible, Interpreter, ProfilConnu, Raison } from '../../con
 import { CONDUITE, EFFORT, INTERPRETATION, LECTURE, RELAIS } from '../parametres.ts';
 import { abriEstime, deriveCrue } from './abri.ts';
 import { croireGroupe } from './carte.ts';
+import { croireLaCourse, raisonDeLaCourse } from './course.ts';
 import { estimerLesAutres, partagePlusTard, relireLaCourse } from './lecture.ts';
 import { retenirRoute } from './route.ts';
 import { croireVirages } from './virages.ts';
@@ -92,6 +93,8 @@ export const interpreter: Interpreter = (percu, memoire) => {
   const partage = relire
     ? { ...partagePlusTard(memoire.partage, dtPartage_s, groupe !== null && groupe.devant_n === 0, groupe !== null), instant_s: percu.instant_s }
     : memoire.partage;
+  // la course en direct (UF 6.17) : tous les groupes, et leurs écarts au sien
+  const enDirect = croireLaCourse(percu.course);
   // l'abri qu'il a eu ces dernières minutes (UF 6.3), lissé ; à sa première lecture, celui qu'il a
   const abriVecu_ratio = memoire.abriVecu_ratio === undefined ? abri.abri_ratio
     : memoire.abriVecu_ratio + (abri.abri_ratio - memoire.abriVecu_ratio) * (1 - Math.exp(-dtLecture_s / INTERPRETATION.abriVecu_s));
@@ -131,6 +134,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
       groupe,
       lecture,
       ...(partage ? { partage: { tete_s: partage.tete_s, groupe_s: partage.groupe_s } } : {}),
+      ...(enDirect ? { course: enDirect } : {}),
     },
     memoire: {
       ...memoire, dernierInstant_s: percu.instant_s, parcours: reconnu, parcoursCru: reconnu === null ? parcours : null, routeConnue,
@@ -153,6 +157,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         ? { code: 'reste_a_parcourir', explication: `Je connais le parcours : je me crois à ${(percu.position.s_m / 1000).toFixed(1)} km et l'arrivée à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` }
         : { code: 'parcours_cru_plat', explication: `Je ne connais pas le parcours : je le crois plat jusqu'à l'arrivée, à ${((percu.position.s_m + resteCru_m) / 1000).toFixed(1)} km.` },
       autresVus(percu.coureursVisibles),
+      ...(enDirect ? [raisonDeLaCourse(enDirect)] : []),
       abri.roue
         ? { code: 'abri', explication: abri.ecartRoues_m < 0
           ? `Je suis abrité à la hanche de ${abri.roue.id}, décalé, nos roues se chevauchent : environ ${Math.round(abri.abri_ratio * 100)} % d'air en moins.`

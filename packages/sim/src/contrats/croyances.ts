@@ -109,6 +109,8 @@ export interface Croyances {
   readonly lecture?: readonly EstimationAutre[];
   /** Ce qu'il a donné ces dernières minutes (UF 6.5) : son temps en tête de son groupe, et son temps dans un groupe (absent : avant sa première lecture). */
   readonly partage?: PartageRecent;
+  /** (UF 6.17) La course, telle que la télé et l'oreillette la lui donnent (absente : il ne sait que ce qu'il voit). */
+  readonly course?: CroyancesCourse;
 }
 
 /**
@@ -180,4 +182,24 @@ export interface CroyancesGroupe {
   readonly acoups_m_s2: number;
   /** La carte de chaleur : quelques points autour de lui, du plus en arrière au plus en avant, de droite à gauche. */
   readonly carte: readonly PointCarte[];
+}
+
+/**
+ * Un groupe de la course, tel qu'il le connaît (UF 6.17) : qui y est, et son écart à la tête de son propre groupe (positif : devant ; 0 : le sien),
+ * en mètres et en secondes (devant : le temps qu'il faudrait à son groupe pour arriver où ils sont ; derrière : le temps qu'il leur faudrait).
+ */
+export interface GroupeConnu {
+  readonly membres: readonly CoureurId[];
+  readonly ecart_m: number;
+  readonly ecart_s: number;
+}
+
+/** La course, de la tête à la queue (UF 6.17), et la place de son groupe parmi les autres. */
+export interface CroyancesCourse {
+  readonly groupes: readonly GroupeConnu[];
+  /** Combien de groupes devant le sien : l'index du sien dans `groupes` (0 : il est dans le groupe de tête). */
+  readonly groupesDevant_n: number;
+  /** Combien de coureurs devant son groupe, et derrière. */
+  readonly devant_n: number;
+  readonly derriere_n: number;
 }

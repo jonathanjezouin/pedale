@@ -34,6 +34,8 @@ flowchart TD
 
 Chaque niveau se réévalue à son rythme, ou plus tôt quand un événement le déclenche (l'arrivée à moins de 500 m, la réserve qui baisse) ; dans son dernier kilomètre, celui qui veut gagner le sprint se demande chaque seconde s'il lance.
 
+**Ce qu'il sait pour décider.** Ce qu'il voit, à 150 m : la route, les autres coureurs, leur vitesse, leur peine, leur signe de passer (pour ses trajectoires, ses roues, ses relais) ; ce dont il se souvient de chacun (sa lecture des autres : plus fort, plus faible) ; et, depuis l'UF 6.17, **la course en direct**, exacte et immédiate comme la télé et l'oreillette : tous les groupes, qui y est, et leurs écarts (« La course, de la tête à la queue : moi, seul ; un groupe de 11 à 27 s derrière ; un groupe de 3 à 37 s derrière »).
+
 ## 2. L'Objectif : qu'est-ce que je vise ? (`objectif.ts`)
 
 ```mermaid

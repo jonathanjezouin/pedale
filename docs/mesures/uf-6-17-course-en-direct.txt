@@ -1,0 +1,50 @@
+UF 6.17 — Connaître la course : mesures (0.6.17)
+
+1. Sans profils : les 15 courses de l'empreinte (node tools/empreinte-courses.mjs) sont identiques au bit près (positions, vitesses, puissances, buts).
+
+2. Ce que le coureur sait (vallonné 60 km, 16 coureurs, profils mêlés, graine 2 ; coureur-5, toutes les 10 min) :
+600 La course : tout le monde est dans mon groupe (16).
+1200 La course : tout le monde est dans mon groupe (16).
+1800 La course, de la tête à la queue : le mien (15) ; coureur-7 seul à 7 s derrière.
+2400 La course, de la tête à la queue : moi, seul ; un groupe de 11 à 27 s derrière ; un groupe de 3 à 37 s derrière ; coureur-7 seul à 1 min 32 derrière.
+3000 La course, de la tête à la queue : moi, seul ; un groupe de 11 à 27 s derrière ; un groupe de 3 à 1 min derrière ; coureur-7 seul à 1 min 32 derrière.
+3600 La course, de la tête à la queue : moi, seul ; un groupe de 8 à 20 s derrière ; un groupe de 3 à 32 s derrière ; coureur-15 seul à 42 s derrière ; un groupe de 2 à 53 s derrière ; coureur-7 seul à 1 min 33 derrière.
+
+3. Le temps de calcul : plaine 60 km, 16 coureurs, 900 s de course : 10,8 et 11,1 s avec la course en direct, 11,4 s sans (pas de différence).
+
+4. Le banc du jalon 2 (node tools/banc-course.mjs --graines 4), avec la course en direct (« je me crois échappé » et « à portée de victoire » s'en servent) :
+plaine, graine 1 : 61 s ; vainqueur grimpeur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 5, contres 0 ; absurdes 0
+plaine, graine 2 : 62 s ; vainqueur opportuniste ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+plaine, graine 3 : 55 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 4, contres 0 ; absurdes 1
+plaine, graine 4 : 53 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 1 : 50 s ; vainqueur sprinteur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 2 : 60 s ; vainqueur opportuniste ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 1, contres 0 ; absurdes 0
+vallonné, graine 3 : 49 s ; vainqueur sprinteur ; échappées d'au moins 1 min 1 (au bout 0) ; attaques 3, contres 0 ; absurdes 0
+vallonné, graine 4 : 53 s ; vainqueur rouleur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 1 : 48 s ; vainqueur grimpeur ; échappées d'au moins 1 min 0 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 2 : 59 s ; vainqueur rouleur ; échappées d'au moins 1 min 2 (au bout 0) ; attaques 0, contres 0 ; absurdes 0
+plaine, vent de côté, graine 3 : 52 s ; vainqueur grimpeur ; échappées d'au moins 1 min 4 (au bout 0) ; attaques 2, contres 0 ; absurdes 0
+plaine, vent de côté, graine 4 : 50 s ; vainqueur attaquant ; échappées d'au moins 1 min 3 (au bout 0) ; attaques 1, contres 1 ; absurdes 0
+
+Banc du jalon 2 : 12 courses de 60 km, 16 coureurs, profils mêlés
+- traces incomplètes 0 ; arrêtés 0 ; isolés à écart figé 0 ; rotations figées 1 ; attaques en rafale 0 ; groupes arrêtés 0
+- échappées d'au moins 1 min : 17, dont 0 au bout
+- « pourquoi ? » : 1083 décisions, 0 sans raison qui l'explique
+- vainqueurs : grimpeur 3, opportuniste 2, sprinteur 3, attaquant 2, rouleur 2
+- par profil (en groupe : part du temps à collaborer, en tête ; place moyenne à l'arrivée) :
+    grimpeur : collabore 62 %, en tête 25 %, place 8.3
+    attaquant : collabore 42 %, en tête 33 %, place 8.3
+    sprinteur : collabore 0 %, en tête 8 %, place 8.3
+    rouleur : collabore 76 %, en tête 23 %, place 9.3
+    opportuniste : collabore 1 %, en tête 6 %, place 8.4
+    polyvalent : collabore 69 %, en tête 18 %, place 8.5
+- décisions, par but et par profil :
+    suivre_l_attaque : attaquant 14, opportuniste 19, sprinteur 39, grimpeur 14, rouleur 10
+    mettre_du_rythme : attaquant 114, rouleur 179, grimpeur 162
+    attaquer : grimpeur 9, attaquant 10, opportuniste 4, rouleur 2
+    ne_plus_rouler : grimpeur 137, attaquant 112, rouleur 98, polyvalent 22, sprinteur 14, opportuniste 1
+    finir_seul : attaquant 10, sprinteur 1, opportuniste 7, rouleur 5, grimpeur 3, polyvalent 2
+    sprinter : rouleur 11, polyvalent 14, sprinteur 22, opportuniste 11, grimpeur 12, attaquant 5
+    tester : grimpeur 9, attaquant 6, opportuniste 4
+    contrer : attaquant 1
+- exemples de « pourquoi ? » (les trois premiers de chaque but) :
