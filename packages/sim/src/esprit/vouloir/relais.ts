@@ -126,12 +126,13 @@ export function relayeurs_n(c: Croyances): number {
  * La puissance de son tour (UF 6.4, 6.19) : un relais reste un relais ; c'est son intensité qui change, selon ce qu'il veut. En collaborant, il s'accorde
  * au plus `forceParTour_ratio` de sa force par tour. En chasse, il mène le tour qu'il croit pouvoir tenir aussi longtemps qu'il faudra, à `n` relayeurs :
  * la force qu'il vide en tête, il la refait dans les roues pendant que les `n − 1` autres mènent (son idée de la recharge, une part de ce qu'il roule
- * sous son seuil) ; plus ils sont, plus il se repose entre deux tours, plus il peut appuyer. Il y ajoute sa force au-dessus de `CHASSE.garde_ratio`, qu'il
+ * sous son seuil, d'autant plus qu'il en a vidé) ; plus ils sont, plus il se repose entre deux tours, plus il peut appuyer. Il y ajoute sa force au-dessus de `CHASSE.garde_ratio`, qu'il
  * accepte de laisser dans la chasse sur `CHASSE.horizon_s` (il n'en mène que sa part) ; jusqu'à `CHASSE.tourMax_ratio` de son seuil.
  */
-export function tourTenable_ratio(n: number): number {
-  const r = EFFORT.rendementRechargeForce_ratio * Math.max(0, n - 1);
-  // en tête à P (au-dessus du seuil S) pendant un tour ; dans les roues, (1 − abri) P, sous S, pendant n − 1 tours : (P − S) = r (S − (1 − abri) P)
+export function tourTenable_ratio(n: number, vide_ratio: number): number {
+  const r = EFFORT.rendementRechargeForce_ratio * Math.max(0, Math.min(1, vide_ratio)) * Math.max(0, n - 1);
+  // en tête à P (au-dessus du seuil S) pendant un tour ; dans les roues, (1 − abri) P, sous S, pendant n − 1 tours ; il refait sa force d'autant plus
+  // vite qu'il en a vidé (`vide_ratio`) : (P − S) = r (S − (1 − abri) P)
   return (1 + r) / (1 + r * (1 - abriDansUneRoue()));
 }
 
@@ -142,6 +143,6 @@ export function puissanceDuTour_w(c: Croyances, but: string): number {
   if (but !== 'chasser') return tour_w;
   const enChasse_j = Math.max(0, force_j - CHASSE.garde_ratio * c.soi.forceMaxCru_j);
   const n = relayeurs_n(c);
-  const chasse_w = c.soi.seuilCru_w * tourTenable_ratio(n) + enChasse_j * n / CHASSE.horizon_s;
+  const chasse_w = c.soi.seuilCru_w * tourTenable_ratio(n, 1 - c.soi.forceEstimee_ratio) + enChasse_j * n / CHASSE.horizon_s;
   return Math.max(tour_w, Math.min(chasse_w, CHASSE.tourMax_ratio * c.soi.seuilCru_w));
 }

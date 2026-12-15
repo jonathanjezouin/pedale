@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Croyances, EstimationAutre, PlanEffort } from '../src/contrats/index.ts';
 import { CHASSE } from '../src/esprit/parametres.ts';
 import { evaluerIntention } from '../src/esprit/vouloir/intention.ts';
+import { puissanceDuTour_w, relayeurs_n, tourTenable_ratio } from '../src/esprit/vouloir/relais.ts';
 import { creerPartie, DEPENDANCES, formesTirees, pas } from '../src/moteur/index.ts';
 
 // UF 6.18 — Rattraper ceux de devant : il connaît la course (UF 6.17) ; un groupe devant le sien, d'autant plus pressé de le reprendre que la ligne
@@ -56,5 +57,41 @@ describe('UF 6.18 — rattraper ceux de devant', () => {
     const vide = devant(1_100, 25_000);
     expect(decide({ ...vide, soi: { ...vide.soi, forceEstimee_ratio: 0.2 } }, { chasse: 1 }).but).not.toBe('chasser');
     expect(decide(devant(1_100, 25_000), {}).arbitrage?.ecartes?.some((e) => e.choix === 'rouler pour reprendre ceux de devant')).toBe(false);
+  });
+});
+
+// UF 6.19 — L'intensité du relais : un relais reste un relais ; c'est son intensité qui change selon ce qu'il veut. En chasse, plus ils sont à
+// relayer, plus il se repose entre deux tours, plus ses tours sont appuyés.
+describe('UF 6.19 — l’intensité du relais', () => {
+  it('le tour tenable : 100 % seul, plus à mesure qu’ils sont nombreux et qu’il a vidé sa force', () => {
+    expect(tourTenable_ratio(1, 0.5)).toBe(1);
+    const n = [2, 4, 8, 14].map((k) => tourTenable_ratio(k, 0.5));
+    for (let i = 1; i < n.length; i++) expect(n[i]).toBeGreaterThan(n[i - 1] as number);
+    expect(tourTenable_ratio(8, 0.2)).toBeLessThan(tourTenable_ratio(8, 0.6));
+  });
+
+  it('en collaborant, son tour ne dépend pas du nombre ; en chasse, il appuie plus à huit qu’à deux, jusqu’à son plafond', () => {
+    let p = creerPartie(1, { type: 'plaine', longueur_m: 30_000 }, {}, { paquet_n: 6, formes: formesTirees(1, 6) });
+    let c0: Croyances | undefined;
+    while (p.monde.instant_s < 60) {
+      const r = pas(p, DEPENDANCES);
+      p = r.partie;
+      c0 = r.traces.find((t) => t.coureurId === 'coureur')?.interpreter.produit as unknown as Croyances;
+    }
+    const c = c0 as Croyances;
+    const base = (c.lecture ?? [])[0] as EstimationAutre;
+    const avec = (k: number): Croyances => {
+      const ids = Array.from({ length: k - 1 }, (_, i) => `r${i}`);
+      return {
+        ...c,
+        soi: { ...c.soi, forceEstimee_ratio: 0.6 },
+        groupe: { ...(c.groupe as NonNullable<Croyances['groupe']>), membres: ids },
+        lecture: ids.map((id) => ({ ...base, id, partage: { tete_s: 120, groupe_s: 600 } })),
+      };
+    };
+    expect(relayeurs_n(avec(8))).toBe(8);
+    expect(puissanceDuTour_w(avec(2), 'collaborer')).toBeCloseTo(puissanceDuTour_w(avec(8), 'collaborer'), 9);
+    expect(puissanceDuTour_w(avec(8), 'chasser')).toBeGreaterThan(puissanceDuTour_w(avec(2), 'chasser') + 20);
+    expect(puissanceDuTour_w(avec(40), 'chasser')).toBeLessThanOrEqual(CHASSE.tourMax_ratio * c.soi.seuilCru_w + 1e-9);
   });
 });
