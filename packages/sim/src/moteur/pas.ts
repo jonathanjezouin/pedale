@@ -1,5 +1,5 @@
 import type {
-  Agir, Alea, Commandes, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant,
+  Agir, Alea, Commandes, ProfilCoureur, Croyances, CoureurId, EcartPercuReel, EntreeTrace, Interpreter, MemoireCoureur, Observation, Penchant,
   Percevoir, Percu, Pilote, SourceDecision, TraceDecision, Vouloir,
 } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from '../monde/index.ts';
@@ -29,7 +29,7 @@ export interface Partie {
  * Sa façon propre de flâner sur la chaussée et d'être irrégulier dans l'effort : des phases tirées du générateur seedé (`creerAlea`), à partir de sa graine
  * (même graine, même coureur). L'irrégularité est nulle par défaut.
  */
-function penchantDe(graine: number, irregularite_ratio?: number, decalagePlan_ratio?: number): Penchant {
+function penchantDe(graine: number, irregularite_ratio?: number, decalagePlan_ratio?: number, profil?: ProfilCoureur): Penchant {
   const alea = creerAlea(graine);
   const phase = (): number => 2 * Math.PI * alea.suivant();
   return {
@@ -39,6 +39,7 @@ function penchantDe(graine: number, irregularite_ratio?: number, decalagePlan_ra
     phaseEffortLente_rad: phase(),
     phaseEffortRapide_rad: phase(),
     decalagePlan_ratio: decalagePlan_ratio ?? 0,
+    ...(profil !== undefined && profil !== 'polyvalent' && { profil }),
   };
 }
 
@@ -54,6 +55,10 @@ export interface Connaissance {
   readonly decalagePlan_ratio?: number;
   /** Sa forme (UF 4.2) : il la connaît ; c'est la même que celle que le monde donne à son corps (voir `DepartCoureur`). */
   readonly forme_ratio?: number;
+  /** Son profil (UF 6.10) et ses aptitudes (fond, force), qu'il connaît (voir `APTITUDES`) ; absents : polyvalent. */
+  readonly profil?: ProfilCoureur;
+  readonly aptitudeFond_ratio?: number;
+  readonly aptitudeForce_ratio?: number;
 }
 
 export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): MemoireCoureur {
@@ -67,13 +72,15 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       biaisReste_ratio: connaissance.biaisReste_ratio ?? 0,
       appreciationForme_ratio: connaissance.appreciationForme_ratio ?? 0,
       forme_ratio: connaissance.forme_ratio ?? 0,
+      ...(connaissance.aptitudeFond_ratio !== undefined && connaissance.aptitudeFond_ratio !== 1 && { aptitudeFond_ratio: connaissance.aptitudeFond_ratio }),
+      ...(connaissance.aptitudeForce_ratio !== undefined && connaissance.aptitudeForce_ratio !== 1 && { aptitudeForce_ratio: connaissance.aptitudeForce_ratio }),
       autresVus: [],
       chargeJambes_ratio: 0,
       enTeteDepuis_s: null,
       vitessePrecedente_m_s: null,
       acoups_m_s2: 0,
     },
-    vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio, connaissance.decalagePlan_ratio), plan: null, courantes: null, evenementsPrecedents: [] },
+    vouloir: { penchant: penchantDe(graine, connaissance.irregularite_ratio, connaissance.decalagePlan_ratio, connaissance.profil), plan: null, courantes: null, evenementsPrecedents: [] },
     agir: { dernierInstant_s: null, tenue: null },
   };
 }

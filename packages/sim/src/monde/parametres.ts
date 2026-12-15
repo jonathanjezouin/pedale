@@ -1,3 +1,4 @@
+import type { ProfilCoureur } from '../contrats/index.ts';
 // Paramètres chiffrés du monde. Chaque valeur : nom avec unité, source ou justification.
 // Valeurs du coureur de référence ; les profils de coureurs (chantier 6) les feront varier.
 
@@ -24,6 +25,20 @@ export const COUREUR_REFERENCE = {
   seuil_w: 280, // puissance soutenable réelle : 4 W/kg pour 70 kg, un bon coureur
   force_j: 18_000, // W′ : 15 à 25 kJ chez un coureur entraîné
 } as const;
+
+/**
+ * Les aptitudes de chaque profil (UF 6.10), rapportées au coureur de référence de même forme : le seuil ne change pas (« à forme égale »), ni la masse
+ * (son modèle de lui la suppose ; le poids du grimpeur viendra plus tard). Le sprinteur a du sprint et de la force (W′), peu de fond ; le rouleur du fond,
+ * moins de force ; le grimpeur et l'attaquant de la force pour les efforts courts. Il les connaît, comme sa forme.
+ */
+export const APTITUDES: Readonly<Record<ProfilCoureur, { readonly fond_ratio: number; readonly force_ratio: number; readonly sprint_ratio: number }>> = {
+  polyvalent: { fond_ratio: 1, force_ratio: 1, sprint_ratio: 1 },
+  rouleur: { fond_ratio: 1.1, force_ratio: 0.9, sprint_ratio: 0.95 },
+  sprinteur: { fond_ratio: 0.95, force_ratio: 1.2, sprint_ratio: 1.25 },
+  grimpeur: { fond_ratio: 1.05, force_ratio: 1.1, sprint_ratio: 0.85 },
+  attaquant: { fond_ratio: 1, force_ratio: 1.1, sprint_ratio: 1 },
+  opportuniste: { fond_ratio: 1, force_ratio: 1, sprint_ratio: 1.05 },
+};
 
 /**
  * Fond : chaque joule de travail use le fond d'un poids qui croît avec l'intensité I = puissance / seuil nominal :

@@ -43,6 +43,7 @@ export interface ChoixRelais {
  */
 export function deciderRelais(
   c: Croyances, collabore: boolean, enTete: boolean, precedent: RelaisCede | null, borner: (d_m: number) => number, refuse_s?: number, exige = false,
+  neVeutPasMener = false,
 ): ChoixRelais {
   const L = ABRI.longueurVelo_m;
   const AUCUN: ChoixRelais = { relais: null, raison: null, ecarte: false, ...(refuse_s === undefined ? {} : { refuse_s }) };
@@ -84,7 +85,9 @@ export function deciderRelais(
   // (celui qui ne relaie pas ne fait signe qu'à un suiveur qu'il a déjà vu mener, d'après sa lecture (UF 6.2) : à celui qui ne mène jamais non plus, il ne
   // demande rien)
   // (UF 6.5 : celui qui ne roule plus pour les autres, `exige`, le demande à qui est dans sa roue, qu'il l'ait vu mener ou non)
-  if (!collabore && !exige && ((c.lecture ?? []).find((e) => e.id === suiveur.id)?.tete_s ?? 0) < RELAIS.tourMini_s) return AUCUN;
+  // (UF 6.10 : celui dont l'objectif ne veut pas partager l'effort, `neVeutPasMener` (le sprinteur), quand il a mené un tour sans le vouloir, `tourMini_s`,
+  // le demande à qui est dans sa roue : sinon, parti devant, il y resterait jusqu'à en être mécontent)
+  if (!collabore && !exige && !(neVeutPasMener && c.soi.enTeteDepuis_s >= RELAIS.tourMini_s) && ((c.lecture ?? []).find((e) => e.id === suiveur.id)?.tete_s ?? 0) < RELAIS.tourMini_s) return AUCUN;
   // il s'écarte du côté du centre de la chaussée s'il y a la place, de l'autre sinon
   const soi_m = c.soi.decalage_m;
   const prefere = soi_m > 0 ? -1 : 1;

@@ -1,3 +1,4 @@
+import type { ProfilCoureur } from '../contrats/index.ts';
 // Paramètres chiffrés de l'esprit du coureur : SES idées sur lui-même et sur la route, distinctes de la vérité du monde.
 // Valeurs du coureur de référence ; les profils de coureurs (chantier 6) les feront varier.
 
@@ -71,10 +72,35 @@ export const COMPARER = {
  * facteur sur `INTENTION.poids` (absent : 1). À comportement égal, aucun ; les profils (UF 6.10) en mettront.
  */
 export const OBJECTIF = {
-  poids: { temps: 1 },
+  // (UF 6.10) jouer ma carte : l'ambition de son profil (`PROFILS`), contre « finir le plus tôt »
+  poids: { temps: 1, ambition: 1 },
   stabilite: { tenueMini_s: 0, gainChangement: 0 }, // sans tenue : ses choix suivent sa situation, comme avant
-  ponderations: { finir_en_force: {}, finir_selon_mon_plan: {}, finir: {}, finir_sans_forcer: {} } as Readonly<Record<string, Readonly<Record<string, number>>>>,
+  // (UF 6.10) gagner au sprint : il ménage tout pour la fin (il partage peu l'effort, ne cherche pas à arriver plus tôt seul) ;
+  // gagner seul : finir plus tôt que les autres compte plus que tout
+  ponderations: {
+    finir_en_force: {}, gagner_au_sprint: { partager: -0.4, temps: 0.5 }, gagner_seul: { temps: 1.5 }, finir_selon_mon_plan: {}, finir: {}, finir_sans_forcer: {},
+  } as Readonly<Record<string, Readonly<Record<string, number>>>>,
 } as const;
+
+/**
+ * Les profils (UF 6.10) : ce que chacun vise et les poids qu'il donne aux envies de l'Intention, pour l'essentiel. `envies` : un facteur sur
+ * `INTENTION.poids` (absent : 1), quel que soit son objectif. `ambition` : son envie de jouer sa carte, gagner au sprint ou gagner seul (0 : il n'y
+ * pense pas ; le choix n'existe pas pour lui). `jugement` : ses erreurs propres (UF 3.8), nulles chez le polyvalent : l'attaquant se croit plus fort
+ * qu'il n'est et son effort est irrégulier (il se crame) ; le sprinteur croit qu'il lui reste plus de route qu'il n'en reste (il finit frais).
+ * Le rouleur aime partager l'effort et n'en veut guère à qui ne relaie pas ; l'opportuniste partage peu et ne roule pas pour les autres.
+ */
+export const PROFILS: Readonly<Record<ProfilCoureur, {
+  readonly envies: Readonly<Record<string, number>>;
+  readonly ambition: { readonly sprint: number; readonly seul: number };
+  readonly jugement: { readonly appreciationForme_ratio: number; readonly biaisReste_ratio: number; readonly irregularite_ratio: number };
+}>> = {
+  polyvalent: { envies: {}, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  rouleur: { envies: { partager: 1.6, rancoeur: 0.6 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  sprinteur: { envies: { partager: 0.8 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
+  grimpeur: { envies: {}, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  attaquant: { envies: { partager: 0.8, temps: 1.3 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
+  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+};
 
 export const INTENTION = {
   // (UF 6.4) partager l'effort, ménager ma force : il collabore tant qu'il croit avoir plus de 15 % de sa force (à 0,5 contre 1, `forceRelais_ratio` à 30 %)

@@ -1,0 +1,34 @@
+UF 6.10 — Les profils : mesures (0.6.10)
+
+Outil : scratchpad prof.mjs (12 coureurs, 2 de chaque profil, forme égale 0, paquet ; 40 km ; graines 1 à 4).
+Colonnes : part du temps de course où l'Intention est collaborer / il mène / finir seul / laisser filer / ne plus rouler ; rang moyen à l'arrivée ; victoires ; retard moyen sur le premier ; fond et force restants à l'arrivée ; objectifs.
+
+plaine 40 km, graines 1,2,3,4, 12 coureurs forme égale
+profil        collab  tête  seul filer nePlus  rang  1er  retard  fond  force  objectifs
+grimpeur       98%    6%    0%   1%    0%   5.0    2      1 s  0.87  0.29  gagner_seul 100%
+opportuniste    0%    1%    0%   0%    0%   5.3    0      1 s  0.88  0.40  gagner_au_sprint 100%
+polyvalent    100%    5%    0%   0%    0%   5.0    2      0 s  0.87  0.33  finir_selon_mon_plan  99%, finir_en_force   1%
+sprinteur       0%    1%    0%   0%    0%   6.1    0      1 s  0.86  0.37  gagner_au_sprint 100%
+rouleur        99%    6%    0%   0%    0%   7.1    0      1 s  0.88  0.23  gagner_seul 100%
+attaquant      28%   42%    0%  34%   22%  10.5    0     16 s  0.79  0.06  gagner_seul 100%
+
+vallonne 40 km, graines 1,2,3,4, 12 coureurs forme égale
+profil        collab  tête  seul filer nePlus  rang  1er  retard  fond  force  objectifs
+attaquant      20%   39%    0%  28%   11%   7.5    1     20 s  0.74  0.03  gagner_seul 100%
+polyvalent     57%   23%    0%   0%    8%   6.9    0     13 s  0.77  0.12  finir_selon_mon_plan  99%, finir_en_force   1%
+sprinteur       0%   15%    0%   0%    5%   5.5    0      4 s  0.77  0.30  gagner_au_sprint 100%
+grimpeur       46%   23%    0%  18%    9%   4.9    2      4 s  0.78  0.09  gagner_seul 100%
+opportuniste    0%   15%    0%   0%    2%   7.5    0     20 s  0.78  0.28  gagner_au_sprint 100%
+rouleur        60%   28%    0%   9%    3%   6.8    1     18 s  0.78  0.14  gagner_seul 100%
+
+Témoin, mêmes coureurs SANS profils (étiquettes seules), plaine, graines 1-2 :
+plaine 40 km, graines 1,2, 12 coureurs forme égale (SANS profils, étiquettes seules)
+profil        collab  tête  seul filer nePlus  rang  1er  retard  fond  force  objectifs
+attaquant*     99%    7%    0%   0%    0%   5.3    2      0 s  0.86  0.32  finir_selon_mon_plan  99%, finir_en_force   1%
+sprinteur*     90%   11%    0%   0%    1%   4.3    0      0 s  0.84  0.35  finir_selon_mon_plan  99%, finir_en_force   1%
+grimpeur*     100%    7%    0%   0%    0%   6.5    0      1 s  0.86  0.32  finir_selon_mon_plan  99%, finir_en_force   1%
+opportuniste* 100%    6%    0%   0%    0%   8.8    0      1 s  0.87  0.50  finir_selon_mon_plan  99%, finir_en_force   1%
+rouleur*       94%   10%    0%   0%    2%   7.3    0      1 s  0.86  0.38  finir_selon_mon_plan  99%, finir_en_force   1%
+polyvalent*    99%    8%    0%   0%    0%   7.0    0      1 s  0.86  0.40  finir_selon_mon_plan  99%, finir_en_force   1%
+
+Empreinte des 15 courses sans profils (tools/empreinte-courses.mjs) : identique à la 0.6.9, au bit près.

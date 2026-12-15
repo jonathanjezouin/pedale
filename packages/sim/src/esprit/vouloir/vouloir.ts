@@ -30,7 +30,7 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   let plan = memoire.plan;
   const objectifEtPlan = (cause_: string, impossibilite: Raison | null): Volonte => {
     plan = planifier(croyances, plan);
-    return evaluerObjectif(croyances, cause_, impossibilite, plan, memoire.penchant.decalagePlan_ratio);
+    return evaluerObjectif(croyances, cause_, impossibilite, plan, memoire.penchant.decalagePlan_ratio, memoire.penchant.profil);
   };
 
   // 1. De haut en bas
@@ -63,7 +63,8 @@ export const vouloir: Vouloir = (croyances, memoire) => {
   let chasse: Chasse | null = chassePrecedente;
   let arbitrage: Arbitrage | null = prev?.arbitrage ?? null;
   const manoeuvrer = (cause_: string): Volonte => {
-    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente, prev?.relais ?? null, prev?.relaisRefuse_s);
+    const m = evaluerManoeuvre(croyances, intention, cause_, memoire.penchant, plan, tenue, balancierPrecedent, chassePrecedente, prev?.relais ?? null, prev?.relaisRefuse_s,
+      (objectif.ponderations?.['partager'] ?? 1) < 0);
     roue = m.roue;
     relais = m.relais;
     relaisRefuse_s = m.relaisRefuse_s;

@@ -1,7 +1,7 @@
-import type { CoureurId } from '../contrats/index.ts';
+import type { CoureurId, ProfilCoureur } from '../contrats/index.ts';
 import type { CoureurReel, EtatMonde } from './etat.ts';
 import type { Etape } from './etape.ts';
-import { COUREUR_REFERENCE, PHYSIQUE, VENT_CALME } from './parametres.ts';
+import { APTITUDES, COUREUR_REFERENCE, PHYSIQUE, VENT_CALME } from './parametres.ts';
 import { reconnaitreProfil } from './reconnaissance.ts';
 import type { VentReel } from './vent.ts';
 
@@ -16,6 +16,8 @@ export interface DepartCoureur {
   /** Décalage latéral au départ (m, + à gauche). */
   readonly d_m?: number;
   readonly forme_ratio?: number;
+  /** Son profil (UF 6.10) : ses aptitudes (`APTITUDES`) ; ce qu'il vise est dans sa tête (par défaut : polyvalent). */
+  readonly profil?: ProfilCoureur;
 }
 
 export const FORME_MAX_RATIO = 0.2;
@@ -28,11 +30,12 @@ export function departsComplets(etape: Etape, coureurs: number | readonly Depart
   const liste: readonly DepartCoureur[] = typeof coureurs === 'number' ? Array.from({ length: coureurs }, () => ({})) : coureurs;
   if (liste.length < 1) throw new Error('Il faut au moins un coureur');
   const departs = liste.map((d, i) => {
-    const s_m = d.s_m ?? 0, d_m = d.d_m ?? 0, forme_ratio = d.forme_ratio ?? 0;
+    const s_m = d.s_m ?? 0, d_m = d.d_m ?? 0, forme_ratio = d.forme_ratio ?? 0, profil = d.profil ?? 'polyvalent';
+    if (!(profil in APTITUDES)) throw new Error(`Profil inconnu : ${profil}`);
     if (!(s_m >= 0 && s_m < etape.longueur_m)) throw new Error(`Départ hors de l'étape : ${s_m} m`);
     if (!(Math.abs(d_m) <= etape.demiChaussee(s_m) - 0.5)) throw new Error(`Départ hors de la chaussée : ${d_m} m`);
     if (!(Math.abs(forme_ratio) <= FORME_MAX_RATIO)) throw new Error(`Forme hors bornes : ${forme_ratio}`);
-    return { id: d.id ?? idParDefaut(i), s_m, d_m, forme_ratio };
+    return { id: d.id ?? idParDefaut(i), s_m, d_m, forme_ratio, profil };
   });
   if (new Set(departs.map((d) => d.id)).size !== departs.length) throw new Error('Deux coureurs ont le même identifiant');
   return departs;
@@ -50,7 +53,7 @@ export const PAQUET = {
   parRangMax_n: 4,
 } as const;
 
-export function departsEnPaquet(n: number, demiChaussee_m: number, formes: readonly number[] = []): DepartCoureur[] {
+export function departsEnPaquet(n: number, demiChaussee_m: number, formes: readonly number[] = [], profils: readonly ProfilCoureur[] = []): DepartCoureur[] {
   const P = PAQUET;
   if (!(n >= 1 && Number.isInteger(n))) throw new Error(`Nombre de coureurs invalide : ${n}`);
   const place = Math.floor((2 * (demiChaussee_m - P.margeBord_m)) / P.ecartLateral_m) + 1;
@@ -62,6 +65,7 @@ export function departsEnPaquet(n: number, demiChaussee_m: number, formes: reado
       s_m: (rangs - 1 - rang) * P.ecartLongitudinal_m,
       d_m: ((dansLeRang - 1) / 2 - j) * P.ecartLateral_m,
       forme_ratio: formes[i] ?? 0,
+      ...(profils[i] !== undefined && { profil: profils[i] }),
     };
   });
 }
@@ -79,7 +83,7 @@ export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME, reconnue =
     etape,
     vent,
     coureurs: departsComplets(etape, coureurs).map((d): CoureurReel => {
-      const k = 1 + d.forme_ratio;
+      const k = 1 + d.forme_ratio, A = APTITUDES[d.profil];
       return {
         id: d.id,
         position: { s_m: d.s_m, d_m: d.d_m, capRelatif_rad: 0 },
@@ -88,10 +92,10 @@ export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME, reconnue =
         vitesseLaterale_m_s: 0,
         limiteVirage_m_s: PHYSIQUE.vitesseMax_m_s,
         ralentiParSecurite_m_s: 0,
-        fond_j: R.fond_j * k,
-        fondMax_j: R.fond_j * k,
-        force_j: R.force_j * k,
-        forceMax_j: R.force_j * k,
+        fond_j: R.fond_j * k * A.fond_ratio,
+        fondMax_j: R.fond_j * k * A.fond_ratio,
+        force_j: R.force_j * k * A.force_ratio,
+        forceMax_j: R.force_j * k * A.force_ratio,
         travail_j: 0,
         parcoursReconnu: profil,
         arrivee_s: null,
@@ -100,7 +104,7 @@ export function creerMonde(etape: Etape, vent: VentReel = VENT_CALME, reconnue =
         effortLisse_ratio: 0,
         contacts_n: 0,
         masse_kg: R.masseAvecVelo_kg,
-        puissanceMax_w: R.puissanceMax_w * k,
+        puissanceMax_w: R.puissanceMax_w * k * A.sprint_ratio,
         seuil_w: R.seuil_w * k,
         sensibiliteFond_ratio: R.sensibiliteFond_ratio,
       };

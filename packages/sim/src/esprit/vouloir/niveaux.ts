@@ -119,6 +119,7 @@ export interface Manoeuvre {
 export function evaluerManoeuvre(
   c: Croyances, intention: Volonte, cause: string, penchant: Penchant, plan: PlanEffort | null = null, tenue: CoureurId | null = null,
   balancierPrecedent: Balancier | null = null, chassePrecedente: Chasse | null = null, relaisPrecedent: RelaisCede | null = null, relaisRefuse_s?: number,
+  neVeutPasMener = false,
 ): Manoeuvre {
   const conduite = conduire(c, penchant);
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
@@ -255,7 +256,7 @@ export function evaluerManoeuvre(
   // prendre un relais (UF 6.4) : en tête de son groupe, celui qui collabore mène son tour, puis le cède ; celui qui suit sans relayer le cède tout de suite
   const dansSonGroupe = collabore || SANS_RELAYER.includes(intention.but);
   const enTete = groupe !== null && groupe.devant_n === 0 && groupe.derriere_n > 0 && !choix.roue && !passage;
-  const relais = plan !== null && dansSonGroupe ? deciderRelais(c, collabore, enTete, relaisPrecedent, bornerD, relaisRefuse_s, intention.but === 'ne_plus_rouler')
+  const relais = plan !== null && dansSonGroupe ? deciderRelais(c, collabore, enTete, relaisPrecedent, bornerD, relaisRefuse_s, intention.but === 'ne_plus_rouler', neVeutPasMener)
     : { relais: null, raison: null, ecarte: false, ...(relaisRefuse_s === undefined ? {} : { refuse_s: relaisRefuse_s }) };
   const cede = relais.relais !== null;
   // en tête de son groupe (UF 6.3), s'il compte sur l'abri : il en tient l'allure de son plan, plus vite que seul, jusqu'à ce que son cadre lui permet

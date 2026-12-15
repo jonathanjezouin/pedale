@@ -1,4 +1,4 @@
-import type { CoureurId, ProfilConnu } from './commun.ts';
+import type { CoureurId, ProfilConnu, ProfilCoureur } from './commun.ts';
 import type { EstimationAutre, PartageRecent, RouteConnue } from './croyances.ts';
 import type { PlanEffort, Volontes } from './volontes.ts';
 
@@ -21,6 +21,9 @@ export interface MemoireInterpreter {
   readonly biaisReste_ratio: number;
   /** Comment il s'estime : +0,05 = il se croit 5 % plus fort que son modèle de lui (seuil, fond, force) ; −0,05 = il s'estime 5 % moins. Fixé au départ. */
   readonly appreciationForme_ratio: number;
+  /** Ses aptitudes (UF 6.10), qu'il connaît comme sa forme : son fond et sa force, rapportés à ceux du coureur de référence de même forme (absent : 1). */
+  readonly aptitudeFond_ratio?: number;
+  readonly aptitudeForce_ratio?: number;
   /** Sa forme, qu'il connaît (trait propre, UF 4.2) : +0,05 = il est 5 % plus fort que le coureur de référence ; ses croyances sur son corps s'y rapportent. */
   readonly forme_ratio: number;
   /** La vitesse des coureurs qu'il voyait à sa lecture précédente (UF 4.4) : d'une lecture à l'autre, il voit s'ils accélèrent. */
@@ -93,6 +96,8 @@ export interface Penchant {
    * Dans un peloton, les coureurs ne refont pas tous leur plan au même pas (UF 3b.5). 0 pour un coureur seul.
    */
   readonly decalagePlan_ratio: number;
+  /** Son profil (UF 6.10) : ce qu'il vise et les poids qu'il donne à ses envies (absent : polyvalent, le coureur de référence). */
+  readonly profil?: ProfilCoureur;
 }
 
 export interface MemoireVouloir {

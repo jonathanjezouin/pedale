@@ -60,6 +60,12 @@ export interface ProfilConnu {
   readonly pente_ratio: readonly number[];
 }
 
+/**
+ * Le profil d'un coureur (UF 6.10) : ce qu'il aime faire en course, ce qu'il vise, et ses aptitudes. « polyvalent » : le coureur de référence, sans
+ * préférence (tous les coureurs jusqu'à la 0.6.9).
+ */
+export type ProfilCoureur = 'polyvalent' | 'rouleur' | 'sprinteur' | 'grimpeur' | 'attaquant' | 'opportuniste';
+
 /** Vent tel que le coureur le ressent. */
 export interface VentRessenti {
   /** Vitesse du vent par rapport au coureur. */

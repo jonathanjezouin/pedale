@@ -1,6 +1,6 @@
 export type { Alea } from './alea.ts';
 export type {
-  CoureurId, NomEtage, Raison, PositionRoute, Corps, NomLigne, EchantillonRoute, VentRessenti, CoureurVisible, Peine, Scene, ProfilConnu,
+  CoureurId, NomEtage, Raison, PositionRoute, Corps, NomLigne, EchantillonRoute, VentRessenti, CoureurVisible, Peine, Scene, ProfilConnu, ProfilCoureur,
 } from './commun.ts';
 export type { Observation } from './observation.ts';
 export type { Percu } from './percu.ts';
