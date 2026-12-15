@@ -5,7 +5,7 @@ import type { Arbitrage, ChoixEcarte, Croyances, PlanEffort, ProfilCoureur, Rais
 import { EFFORT, OBJECTIF, PROFILS, VOULOIR } from '../parametres.ts';
 import { trace } from './chasse.ts';
 import { decider, type Envie } from './decider.ts';
-import { raisonDeCause } from './niveaux.ts';
+import { pointe_w, raisonDeCause } from './niveaux.ts';
 import { puissanceMaxDevant } from './planification.ts';
 
 /** Ce que l'Objectif peut vouloir, dans l'ordre où il le préfère à égalité. */
@@ -117,11 +117,14 @@ export function evaluerObjectif(
   const x: Situation = { arriveeProche: c.resteAParcourir.distance_m < VOULOIR.seuilFinProche_m, plan, impossibilite };
   const ecartes: ChoixEcarte[] = [];
   const permis: ChoixObjectif[] = [];
+  const sprinte = (PROFILS[profil].envies['sprint'] ?? 0) > 0;
   for (const but of BUTS) {
     const a = AMBITIEUX[but];
     if (a && !(ambition[a] > 0)) continue; // (il n'y pense pas)
     // en finale, celui qui joue sa carte force comme les autres
-    const ch: ChoixObjectif = { but, plafond_ratio: a && x.arriveeProche ? VOULOIR.plafondObjectifEnForce_ratio : PLAFOND[but] };
+    // (UF 6.15 : en finale, celui qui veut gagner le sprint s'accorde sa pointe)
+    const base_ratio = a && x.arriveeProche ? VOULOIR.plafondObjectifEnForce_ratio : PLAFOND[but];
+    const ch: ChoixObjectif = { but, plafond_ratio: sprinte && x.arriveeProche && but !== 'finir_sans_forcer' ? Math.max(base_ratio, pointe_w(c) / seuil_w) : base_ratio };
     const r = veto(ch, x);
     if (r) ecartes.push({ choix: lisible(ch), raison: r });
     else permis.push(ch);

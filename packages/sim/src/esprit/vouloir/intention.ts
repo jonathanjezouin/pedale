@@ -1,18 +1,18 @@
 // L'Intention (minutes) passe par la brique « décider » (UF 6.1), à comportement égal à celui de la 0.6.0 : des choix, des règles dures qui en écartent
 // (les vetos, écrits dans la trace), deux envies pesées. Les chantiers suivants n'auront qu'à y ajouter des choix (collaborer, finir seul…) et des envies.
 import type { Arbitrage, Cadre, ChoixEcarte, Croyances, MemoireVouloir, PlanEffort, Raison, Volonte } from '../../contrats/index.ts';
-import { ABRI, ATTAQUE, CONDUITE, ECHAPPEE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
+import { ABRI, ATTAQUE, CONDUITE, ECHAPPEE, EFFORT, ENVIES, INTENTION, ROUE, RYTHME, SPRINT, TEST, VOULOIR } from '../parametres.ts';
 import { intersecter } from './cadre.ts';
 import { trace } from './chasse.ts';
 import { SANS_RELAYER, abriDansUneRoue, faiblesseCrue } from './relais.ts';
 import { comparaisonLisible, forceCrue, seComparer, type Comparaison } from './comparer.ts';
 import { decider, type Envie, type Tenue } from './decider.ts';
-import { raisonDeCause } from './niveaux.ts';
+import { pointe_w, puissanceSprint_w, raisonDeCause } from './niveaux.ts';
 import { puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitessePlanifiee } from './planification.ts';
 
 /** Ce que l'Intention peut vouloir, dans l'ordre où il le préfère à égalité. */
-export type ButIntention = 'mettre_du_rythme' | 'collaborer' | 'rester_dans_le_groupe' | 'ne_plus_rouler' | 'suivre_mon_plan' | 'laisser_filer' | 'finir_seul' | 'tester' | 'attaquer' | 'contrer' | 'suivre_l_attaque' | 'tenir_mon_seuil' | 'laisser_rouler';
-const BUTS: readonly ButIntention[] = ['mettre_du_rythme', 'collaborer', 'rester_dans_le_groupe', 'ne_plus_rouler', 'suivre_mon_plan', 'laisser_filer', 'finir_seul', 'tester', 'attaquer', 'contrer', 'suivre_l_attaque', 'tenir_mon_seuil', 'laisser_rouler'];
+export type ButIntention = 'mettre_du_rythme' | 'collaborer' | 'rester_dans_le_groupe' | 'ne_plus_rouler' | 'suivre_mon_plan' | 'laisser_filer' | 'finir_seul' | 'tester' | 'attaquer' | 'contrer' | 'suivre_l_attaque' | 'sprinter' | 'tenir_mon_seuil' | 'laisser_rouler';
+const BUTS: readonly ButIntention[] = ['mettre_du_rythme', 'collaborer', 'rester_dans_le_groupe', 'ne_plus_rouler', 'suivre_mon_plan', 'laisser_filer', 'finir_seul', 'tester', 'attaquer', 'contrer', 'suivre_l_attaque', 'sprinter', 'tenir_mon_seuil', 'laisser_rouler'];
 
 /** Un choix de l'Intention : un but, et le cadre qu'il donne à la Manœuvre (la puissance qu'il s'accorde, et sur un effort court, celle qu'il se laisse). */
 export interface ChoixIntention {
@@ -71,6 +71,12 @@ interface Situation {
   /** (UF 6.14) Il veut garder leur avance (son profil), et il se croit échappé. */
   readonly veutEchappee: boolean;
   readonly echappe: boolean;
+  /** (UF 6.15) Il veut gagner le sprint (son profil) ; la ligne ; il l'a lancé ; ce qu'il y mettrait ici ; sa pointe. */
+  readonly veutSprinter: boolean;
+  readonly reste_m: number;
+  readonly sprintLance: boolean;
+  readonly puissanceSprint_w: number;
+  readonly pointe_w: number;
 }
 
 const LISIBLE: Record<ButIntention, string> = {
@@ -85,6 +91,7 @@ const LISIBLE: Record<ButIntention, string> = {
   attaquer: 'attaquer',
   contrer: 'contrer',
   suivre_l_attaque: 'suivre l’attaque',
+  sprinter: 'lancer le sprint',
   tenir_mon_seuil: 'm’en tenir à mon seuil',
   laisser_rouler: 'laisser rouler',
 };
@@ -114,11 +121,12 @@ function choixPossibles(x: Situation): ChoixIntention[] {
     suivre_l_attaque: { but: 'suivre_l_attaque', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.suivre_ratio), effortCourt_w: Math.max(x.plafondPlan_w, x.seuil_w * ATTAQUE.suivre_ratio), abriCompte_ratio: 0 },
     // tester (UF 6.11) : un effort court au-dessus de son plan, pour voir qui suit
     tester: { but: 'tester', plafond_w: Math.max(x.plafondPlan_w, x.seuil_w * TEST.puissance_ratio), effortCourt_w: Math.max(x.plafondPlan_w, x.seuil_w * TEST.puissance_ratio), abriCompte_ratio: 0 },
+    sprinter: { but: 'sprinter', plafond_w: Math.max(x.plafondPlan_w, x.pointe_w), effortCourt_w: Math.max(x.plafondPlan_w, x.pointe_w), abriCompte_ratio: 0 },
     tenir_mon_seuil: { but: 'tenir_mon_seuil', plafond_w: x.seuil_w, effortCourt_w: null, abriCompte_ratio: 0 },
     laisser_rouler: { but: 'laisser_rouler', plafond_w: x.seuil_w * VOULOIR.plancherCadreIntention_ratio, effortCourt_w: null, abriCompte_ratio: 0 },
   };
   return BUTS.filter((b) => (b !== 'tester' || x.veutSavoir) && (b !== 'mettre_du_rythme' || x.veutRythme)
-    && ((b !== 'attaquer' && b !== 'contrer') || x.veutAttaquer) && (b !== 'suivre_l_attaque' || x.veutSuivre)).map((b) => cadre[b]);
+    && ((b !== 'attaquer' && b !== 'contrer') || x.veutAttaquer) && (b !== 'suivre_l_attaque' || x.veutSuivre) && (b !== 'sprinter' || x.veutSprinter)).map((b) => cadre[b]);
 }
 
 /** Les règles dures : elles écartent des choix avant la notation, et disent pourquoi (les vetos de la trace). */
@@ -161,6 +169,13 @@ function veto(ch: ChoixIntention, x: Situation, plan: PlanEffort | null, remonte
     if (x.attaqueVue === null) return { code: 'pas_d_attaque', explication: 'Personne n’attaque.' };
     if (x.force_ratio < ATTAQUE.suivreForceMin_ratio) return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : je ne peux pas suivre.` };
   }
+  // lancer le sprint (UF 6.15) : à `SPRINT.lancement_m` de la ligne
+  if (ch.but === 'sprinter' && x.reste_m > SPRINT.lancement_m) {
+    return { code: 'trop_loin', explication: `La ligne est à ${Math.round(x.reste_m)} m : trop loin pour lancer le sprint.` };
+  }
+  if (ch.but === 'sprinter' && !x.sprintLance && x.force_ratio < SPRINT.forceMin_ratio) {
+    return { code: 'force_basse', explication: `Il me reste ${Math.round(100 * x.force_ratio)} % de ma force : pas de quoi sprinter.` };
+  }
   // tester (UF 6.11) : une fois parti, il va au bout de ses 20 s ; sinon, il lui faut une bosse, de la force, du temps depuis le dernier, et un doute
   if (ch.but === 'tester' && !x.testEnCours) {
     if (x.testRecent) return { code: 'deja_teste', explication: 'J’ai testé les autres il y a peu.' };
@@ -191,6 +206,7 @@ function envies(x: Situation, ponderations: Readonly<Record<string, number>>): E
         : ch.but === 'tester' && !x.testEnCours ? 1 - TEST.cout_ratio / Math.max(x.force_ratio, TEST.cout_ratio)
           : (ch.but === 'attaquer' || ch.but === 'contrer') && !x.attaqueEnCours ? 1 - ATTAQUE.cout_ratio / Math.max(x.force_ratio, ATTAQUE.cout_ratio)
             : ch.but === 'suivre_l_attaque' && x.suiviEnCours === null ? 1 - ATTAQUE.suivreCout_ratio / Math.max(x.force_ratio, ATTAQUE.suivreCout_ratio) : 1),
+      // (UF 6.15 : au sprint, sa force n'a plus d'autre usage : « ménager ma force » ne l'en retient pas)
     },
     // ne pas rouler pour qui ne relaie pas (UF 6.5) : mécontent, il ne collabore plus ; très mécontent, il ne tient même plus l'allure du groupe quand il est devant
     { nom: 'ne pas rouler pour les autres', poids: P.rancoeur, noter: (ch) => noteRancoeur(ch.but, x.comparaison.mecontentement_ratio, x.rancunier) },
@@ -204,6 +220,8 @@ function envies(x: Situation, ponderations: Readonly<Record<string, number>>): E
     ...(x.veutSuivre ? [{ nom: 'ne pas laisser partir un rival', poids: P.suivre, noter: (ch: ChoixIntention) => (ch.but !== 'suivre_l_attaque' ? 0 : x.suiviEnCours !== null || x.attaqueVue?.dangereux ? 1 : 0) }] : []),
     // garder notre avance (UF 6.14) : échappé, il collabore
     ...(x.veutEchappee ? [{ nom: 'garder notre avance', poids: P.echappee, noter: (ch: ChoixIntention) => (x.echappe && (ch.but === 'collaborer' || ch.but === 'mettre_du_rythme') ? 1 : 0) }] : []),
+    // gagner le sprint (UF 6.15) : la ligne à sa portée, il lance
+    ...(x.veutSprinter ? [{ nom: 'gagner le sprint', poids: P.sprint, noter: (ch: ChoixIntention) => (ch.but === 'sprinter' ? 1 : 0) }] : []),
     // savoir ce qu'ils valent (UF 6.11) : la part de son groupe dont il est incertain (seulement s'il le veut : sinon, rien ne change pour lui)
     ...(x.veutSavoir ? [{ nom: 'savoir ce qu’ils valent', poids: P.savoir, noter: (ch: ChoixIntention) => (ch.but !== 'tester' ? 0 : x.testEnCours ? 1 : x.incertains_n / Math.max(1, x.groupe_n)) }] : []),
   ];
@@ -281,6 +299,12 @@ export function echappe(c: Croyances): boolean {
   return derriere >= ECHAPPEE.derriereMin_n;
 }
 
+/** Le sprint (UF 6.15) : veut-il le gagner (son profil), où est la ligne, ce qu'il y mettrait, l'a-t-il lancé. */
+function auSprint(c: Croyances, ponderations: Readonly<Record<string, number>>, precedente: Volonte | null): Pick<Situation, 'veutSprinter' | 'reste_m' | 'sprintLance' | 'puissanceSprint_w' | 'pointe_w'> {
+  const veutSprinter = (ponderations['sprint'] ?? 0) > 0;
+  return { veutSprinter, reste_m: c.resteAParcourir.distance_m, sprintLance: veutSprinter && precedente?.but === 'sprinter', puissanceSprint_w: puissanceSprint_w(c), pointe_w: pointe_w(c) };
+}
+
 /** La note de « faire la différence » (UF 6.13). */
 function noteAttaque(but: ButIntention, x: Situation): number {
   if (but !== 'attaquer' && but !== 'contrer') return 0;
@@ -340,6 +364,8 @@ function ceQuIlVeutSavoir(c: Croyances, ponderations: Readonly<Record<string, nu
 
 /** Le temps qu'il attend d'un choix (UF 6.6) : avec son groupe, à leur allure ; sinon, à son plan. */
 function tempsAttendu(but: ButIntention, x: Situation): number {
+  // (UF 6.15 : au sprint, il va plus vite que seul comme qu'avec eux)
+  if (but === 'sprinter') return Math.min(x.tempsSeul_s, x.tempsGroupe_s ?? Infinity);
   return x.tempsGroupe_s !== null && (but === 'collaborer' || but === 'mettre_du_rythme' || but === 'tester' || but === 'attaquer' || but === 'contrer' || but === 'suivre_l_attaque' || SANS_RELAYER.includes(but)) ? x.tempsGroupe_s : x.tempsSeul_s;
 }
 
@@ -410,6 +436,8 @@ function raisonsDuChoix(ch: ChoixIntention, c: Croyances, plan: PlanEffort | nul
         raisons.push({ code: ch.but, explication: `${ch.but === 'contrer' ? 'Je contre' : 'J’attaque'} : ${pourquoi}. Je force à ${ch.plafond_w.toFixed(0)} W pendant ${ATTAQUE.duree_s} s pour creuser un écart.` });
       } else if (ch.but === 'suivre_l_attaque') {
         raisons.push({ code: 'suivre_l_attaque', explication: `Je suis l’attaque de ${x.suiviEnCours ?? x.attaqueVue?.id} : je le crois dangereux, je ne le laisse pas partir (jusqu’à ${ch.plafond_w.toFixed(0)} W, ${ATTAQUE.suivreDuree_s} s au plus).` });
+      } else if (ch.but === 'sprinter') {
+        raisons.push({ code: 'sprinter', explication: `${x.sprintLance ? 'Je sprinte' : 'Je lance le sprint'} : la ligne est à ${Math.round(x.reste_m)} m ; il me reste ${Math.round(100 * x.force_ratio)} % de ma force, de quoi y mettre ${x.puissanceSprint_w.toFixed(0)} W (ma pointe : ${x.pointe_w.toFixed(0)} W), et j'appuie de plus en plus jusqu'à la ligne.` });
       } else if (ch.but === 'tester') {
         raisons.push({ code: 'tester', explication: `Je teste les autres : sur cette bosse, j'accélère à ${(ch.plafond_w).toFixed(0)} W pendant ${TEST.duree_s} s pour voir qui suit ; je suis incertain de ${x.incertains_n} sur ${x.groupe_n}.` });
       } else if (ch.but === 'laisser_filer') {
@@ -458,6 +486,7 @@ export function evaluerIntention(
     ...attaques(c, ponderations, memoire),
     veutEchappee: (ponderations['echappee'] ?? 0) > 0,
     echappe: (ponderations['echappee'] ?? 0) > 0 && echappe(c),
+    ...auSprint(c, ponderations, precedente),
   };
   const tous = choixPossibles(x);
   const ecartes: ChoixEcarte[] = [];
@@ -493,7 +522,8 @@ export function evaluerIntention(
     raisons: [raisonDeCause(cause), ...raisonsDuChoix(ch, c, plan, remontee, x), raisonDeLArbitrage(arbitrage)],
     visees: [{ grandeur: 'vitesseVisee_m_s', valeur: cible_m_s }, ...(ch.abriCompte_ratio > 0 ? [{ grandeur: 'abriCompte_ratio' as const, valeur: ch.abriCompte_ratio }] : [])],
     cadre: intersecter(cadreRecu, propre),
-    echeance_s: c.instant_s + VOULOIR.cadenceIntention_s,
+    // (UF 6.15 : dans son dernier kilomètre, celui qui veut gagner le sprint se demande chaque seconde s'il lance)
+    echeance_s: c.instant_s + (x.veutSprinter && x.reste_m <= SPRINT.finale_m ? SPRINT.reevaluation_s : VOULOIR.cadenceIntention_s),
     declencheurs: ['reserve_basse'],
     impossibilite: vide
       ? { code: 'reserve_vide', explication: 'Ma réserve est vide : je ne peux plus tenir de vitesse.' }

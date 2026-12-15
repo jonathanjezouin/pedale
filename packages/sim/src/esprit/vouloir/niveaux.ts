@@ -1,5 +1,5 @@
-import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, ATTAQUE, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
+import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, ProfilCoureur, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
+import { ABRI, ATTAQUE, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, PLACEMENT, PROFILS, SPRINT, TEST, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
@@ -110,6 +110,50 @@ export interface Manoeuvre {
   readonly arbitrage: Arbitrage | null;
 }
 
+/**
+ * Être bien placé (UF 6.15) : le poids qu'il met à être devant dans son groupe, et pourquoi. Avant une côte qu'il connaît (au moins `cotePente_ratio`
+ * de moyenne sur `coteLongueur_m`, dans les `cote_m` qui viennent), d'autant plus qu'elle approche ; dans les `sprint_m` derniers mètres, d'autant
+ * plus que l'arrivée approche. Selon son profil (`placeCote`, `placeSprint`) : sans facteur, il n'y pense pas. La plus forte des deux raisons.
+ */
+export function bienPlace(c: Croyances, profil: ProfilCoureur | undefined): { poids: number; raison: string } | null {
+  const E = PROFILS[profil ?? 'polyvalent'].envies, P = PLACEMENT;
+  const fCote = E['placeCote'] ?? 0, fSprint = E['placeSprint'] ?? 0;
+  if (fCote <= 0 && fSprint <= 0) return null;
+  const montee = (d0: number, d1: number, x: number): number => Math.max(0, Math.min(1, (d0 - x) / (d0 - d1)));
+  let poids = 0, raison = '';
+  const reste_m = c.resteAParcourir.distance_m;
+  if (fSprint > 0 && reste_m <= P.sprint_m) { poids = P.poids * fSprint * montee(P.sprint_m, P.sprintPlein_m, reste_m); raison = 'pour le sprint'; }
+  const profilRoute = c.resteAParcourir.profil;
+  if (fCote > 0 && profilRoute) {
+    const ici_m = c.resteAParcourir.position_m, pas_m = profilRoute.pas_m, n = Math.max(1, Math.round(P.coteLongueur_m / pas_m));
+    const pente = (k: number): number => (k >= 0 && k < profilRoute.pente_ratio.length ? profilRoute.pente_ratio[k] as number : 0);
+    for (let d = 0; d <= P.cote_m; d += pas_m) {
+      const k0 = Math.floor((ici_m + d) / pas_m);
+      let somme = 0;
+      for (let k = k0; k < k0 + n; k++) somme += pente(k);
+      if (somme / n < P.cotePente_ratio) continue;
+      // (déjà dans la côte : il y est ; sa place se joue avant)
+      if (d === 0) break;
+      const p = P.poids * fCote * montee(P.cote_m, P.cotePleine_m, d);
+      if (p > poids) { poids = p; raison = 'avant la côte'; }
+      break;
+    }
+  }
+  return poids > 0 ? { poids, raison } : null;
+}
+
+/** Sa pointe au sprint (UF 6.15), telle qu'il la croit. */
+export const pointe_w = (c: Croyances): number => c.soi.puissanceMaxCrue_w ?? c.soi.seuilCru_w * SPRINT.puissance_ratio;
+
+/**
+ * Sa puissance au sprint (UF 6.15) : de quoi vider sa force (`SPRINT.force_ratio` de ce qu'il croit en avoir) sur la ligne, à `SPRINT.vitesse_m_s` ; au
+ * plus sa pointe. Plus la ligne approche, plus il appuie.
+ */
+export function puissanceSprint_w(c: Croyances): number {
+  const force_j = c.soi.forceEstimee_ratio * c.soi.forceMaxCru_j * SPRINT.force_ratio;
+  return Math.min(pointe_w(c), c.soi.seuilCru_w + force_j * SPRINT.vitesse_m_s / Math.max(1, c.resteAParcourir.distance_m));
+}
+
 /** Les efforts au-dessus de son plan que son intention choisit (UF 6.11) : la part de son seuil qu'il y met. */
 const EFFORTS_FORTS: Readonly<Record<string, number>> = {
   tester: TEST.puissance_ratio, attaquer: ATTAQUE.puissance_ratio, contrer: ATTAQUE.puissance_ratio, suivre_l_attaque: ATTAQUE.suivre_ratio,
@@ -130,7 +174,8 @@ export function evaluerManoeuvre(
   const freine = conduite.frein.decelerationVisee_m_s2 > 0;
   const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
   // (UF 6.11 : un effort au-dessus de son plan, choisi par son intention : tester les autres ; il le tient, borné par son cadre)
-  const fort_ratio = EFFORTS_FORTS[intention.but];
+  // (UF 6.15 : au sprint, sa pointe)
+  const fort_ratio = intention.but === 'sprinter' ? puissanceSprint_w(c) / c.soi.seuilCru_w : EFFORTS_FORTS[intention.but];
   // (UF 6.12 : mettre du rythme, c'est collaborer à plus que son plan)
   const rythme_ratio = intention.but === 'mettre_du_rythme' ? RYTHME.puissance_ratio : 1;
   const demandee_w = freine || !plan ? 0 : Math.max(puissanceDuPlan(c, plan, penchant) * rythme_ratio, fort_ratio === undefined ? 0 : fort_ratio * c.soi.seuilCru_w);
@@ -159,7 +204,9 @@ export function evaluerManoeuvre(
     ? Math.min(allurePlan_m_s, Math.max(allureSeul_m_s as number, vitesseEquilibre(tour_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent))) : allurePlan_m_s;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
   // ce qu'il sait de lui pour choisir (UF 5.3) : la puissance de son plan, ce que son cadre lui permet sur un effort court, le besoin de force de son plan (UF 5.10)
-  const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) * rythme_ratio : 0;
+  // (UF 6.15 : au sprint, sa puissance du moment est celle du sprint)
+  const sprint = intention.but === 'sprinter';
+  const planIci_w = plan ? (sprint ? demandee_w : puissanceDuPlan(c, plan, penchant) * rythme_ratio) : 0;
   const cadreMax_w = borneDe(intention.cadre, 'puissanceEffortCourt_w')?.max ?? borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
   const besoin_ratio = plan ? besoinDeForce(plan, c.resteAParcourir.position_m, c.soi.seuilCru_w, c.soi.forceMaxCru_j) : 0;
   const sit = situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w, besoin_ratio);
@@ -171,7 +218,10 @@ export function evaluerManoeuvre(
   // (celui qui finit seul, ou fait un effort fort, ne prend que la roue d'un coureur qui va au moins à son allure)
   const sonAllure = intention.but === 'finir_seul' || fort_ratio !== undefined;
   const prendRelais = !SANS_RELAYER.includes(intention.but) && !sonAllure;
-  const roueDevant = allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais, sonAllure) : { roue: null, raison: null };
+  // (UF 6.15 : au sprint, dans les `SPRINT.deboite_m` derniers mètres, il ne reste dans aucune roue : il déboîte et va chercher la ligne)
+  const deboite = sprint && c.resteAParcourir.distance_m <= SPRINT.deboite_m;
+  const roueDevant = deboite ? { roue: null, raison: { code: 'deboiter', explication: 'Je déboîte : je ne reste dans aucune roue, je vais chercher la ligne.' } }
+    : allureSeul_m_s !== null ? choisirRoue(c, allureSeul_m_s, tenue, prendRelais, sonAllure) : { roue: null, raison: null };
   const groupe = c.groupe;
   // il revient encore sur la roue devant lui (loin, et nettement plus vite qu'elle) : il la prend d'abord (UF 4.4), le balancier viendra au contact
   const approchee = roueDevant.roue;
@@ -183,7 +233,9 @@ export function evaluerManoeuvre(
   const lance = allureSeul_m_s !== null && c.soi.vitesse_m_s >= BALANCIER.lance_ratio * allureSeul_m_s;
   const dansLeGroupe = plan !== null && allureSeul_m_s !== null && c.soi.vitesse_m_s >= ROUE.vitesseMiniTenue_m_s && groupe !== null && !enApproche
     && lance && groupe.devant_n >= 2 && !sonAllure; // (UF 6.6 : celui qui finit seul ne se place plus dans le groupe : il roule son plan)
-  const decisionB = dansLeGroupe ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureGroupe_m_s as number, bornerD }, ecartVise_m) : null;
+  const placement = dansLeGroupe ? bienPlace(c, penchant.profil) : null;
+  const decisionB = dansLeGroupe
+    ? deciderBalancier(c, balancierPrecedent, { s: sit, allureSeul_m_s: allureGroupe_m_s as number, bornerD, ...(placement ? { placement } : {}) }, ecartVise_m) : null;
 
   if (decisionB) {
     const visees: Visee[] = [

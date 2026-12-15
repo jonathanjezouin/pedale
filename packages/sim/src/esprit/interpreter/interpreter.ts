@@ -106,6 +106,7 @@ export const interpreter: Interpreter = (percu, memoire) => {
         seuilCru_w,
         fondMaxCru_j: EFFORT.fondMax_j * forme * (memoire.aptitudeFond_ratio ?? 1),
         forceMaxCru_j: EFFORT.forceMax_j * forme * (memoire.aptitudeForce_ratio ?? 1),
+        puissanceMaxCrue_w: EFFORT.puissanceMax_w * forme * (memoire.aptitudeSprint_ratio ?? 1),
         abriEstime_ratio: abri.abri_ratio,
         abriVecu_ratio,
         decalage_m: percu.position.d_m,

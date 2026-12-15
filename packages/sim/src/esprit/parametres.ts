@@ -98,11 +98,11 @@ export const PROFILS: Readonly<Record<ProfilCoureur, {
   readonly jugement: { readonly appreciationForme_ratio: number; readonly biaisReste_ratio: number; readonly irregularite_ratio: number };
 }>> = {
   polyvalent: { envies: {}, ambition: { sprint: 0, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
-  rouleur: { envies: { partager: 1.6, rancoeur: 0.6, rythme: 1, attaque: 0.6, suivre: 1, echappee: 1 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  sprinteur: { envies: { partager: 0.8, suivre: 0.8 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
-  grimpeur: { envies: { savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
-  attaquant: { envies: { partager: 0.8, temps: 1.3, savoir: 1.5, rythme: 1, attaque: 1.5, suivre: 1, echappee: 1 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
-  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5, savoir: 0.7, attaque: 0.6, suivre: 1.5, echappee: 0.5 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
+  rouleur: { envies: { partager: 1.6, rancoeur: 0.6, rythme: 1, attaque: 0.6, suivre: 1, echappee: 1, sprint: 1, placeCote: 0.5 }, ambition: { sprint: 0, seul: 0.3 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  sprinteur: { envies: { partager: 0.8, suivre: 0.8, sprint: 1.5, placeSprint: 2.5 }, ambition: { sprint: 1, seul: 0 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0.05, irregularite_ratio: 0 } },
+  grimpeur: { envies: { savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1, placeCote: 2.5 }, ambition: { sprint: 0, seul: 0.6 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0.02 } },
+  attaquant: { envies: { partager: 0.8, temps: 1.3, savoir: 1.5, rythme: 1, attaque: 1.5, suivre: 1, echappee: 1, sprint: 1 }, ambition: { sprint: 0, seul: 1 }, jugement: { appreciationForme_ratio: 0.05, biaisReste_ratio: -0.03, irregularite_ratio: 0.04 } },
+  opportuniste: { envies: { partager: 0.5, rancoeur: 1.5, savoir: 0.7, attaque: 0.6, suivre: 1.5, echappee: 0.5, sprint: 1.2, placeSprint: 1 }, ambition: { sprint: 0.5, seul: 0.2 }, jugement: { appreciationForme_ratio: 0, biaisReste_ratio: 0, irregularite_ratio: 0 } },
 };
 
 /**
@@ -181,7 +181,8 @@ export const INTENTION = {
   // (UF 6.12) garder les rivaux derrière : seuls les profils qui y ont intérêt (un facteur `rythme`) mettent du rythme
   // (UF 6.13) faire la différence, ne pas laisser partir un rival : seuls les profils qui ont un facteur `attaque`, `suivre` y pensent
   // (UF 6.14) garder notre avance : seuls les profils qui ont un facteur `echappee` y pensent
-  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1 },
+  // (UF 6.15) gagner le sprint : seuls les profils qui ont un facteur `sprint` sprintent
+  poids: { plan: 1, groupe: 1, partager: 0.5, force: 1, rancoeur: 1, temps: 1, savoir: 1, rythme: 1, attaque: 1, suivre: 1, echappee: 1, sprint: 1 },
   nePlusRouler_ratio: 0.7,
   rancune_ratio: 0.2, // UF 6.5 : qui a cessé de relayer s'y remet 20 points de mécontentement plus bas qu'il n'avait cessé
   // UF 6.6 : finir seul. Il compare son temps d'arrivée seul (son plan) à celui qu'il ferait avec son groupe (son plan, à l'allure du groupe rapportée à
@@ -278,6 +279,7 @@ export const EFFORT = {
   intensiteReference_ratio: 0.7, // intensité d'un régime d'étape : un joule y pèse 1
   exposant: 2, // à partir de là, un joule pèse (I / I_réf)^2
   forceMax_j: 18_000, // ce qu'il croit pouvoir dépenser au-dessus de son seuil
+  puissanceMax_w: 1_000, // sa pointe au sprint (UF 6.15), d'après sa connaissance de lui
   surpuissanceMax_ratio: 0.4, // au-dessus de son seuil il envisage jusqu'à +40 % (sa force le permet sur une côte courte)...
   pasSurpuissance_ratio: 0.05, // ... par pas de 5 % de son seuil
   rendementRechargeForce_ratio: 0.2, // son idée de la recharge de la force sous le seuil (même forme que `FORCE` du monde)
@@ -542,4 +544,37 @@ export const RELAIS = {
   allureFile_ratio: 1.05, // UF 6.4 : en tour, il garde l'allure du groupe si son plan donne moins, jusqu'à 110 % de son plan (sur sa puissance de tour)
   deriveAuVent_ratio: 0.3, // UF 6.7 : quand son sillage dérive de plus de 0,3 m par mètre (17° ; 20 km/h de vent de côté à 36 km/h : 0,55), celui qui mène et veut rester avec son groupe se met au vent, au bord de la chaussée utile
   glisse_m_s: 1, // il glisse le long de la file à 1 m/s (3,6 km/h) de moins qu'elle au plus, de moins en moins à mesure que sa dernière roue arrive
+} as const;
+
+/**
+ * Être bien placé (UF 6.15). Dans son groupe, il remonte, et le paie en watts, pour une raison qu'il nomme : une côte qui vient (dans les 1,5 km, au
+ * moins 4 % de moyenne sur 500 m), le sprint (dans les 3 derniers km). Son envie « être bien placé » note son avance dans le groupe ; elle pèse d'autant
+ * plus que la raison approche (pleine à `pleine_m` de la côte, ou de l'arrivée), et selon son profil (un facteur `placeCote`, `placeSprint` : les
+ * autres n'y pensent pas). À son plein, elle pèse `poids`, le double de « garder de la marge ».
+ */
+export const PLACEMENT = {
+  cote_m: 1_500,
+  cotePente_ratio: 0.04,
+  coteLongueur_m: 500,
+  cotePleine_m: 200,
+  sprint_m: 3_000,
+  sprintPlein_m: 800,
+  poids: 1,
+} as const;
+
+/**
+ * Le sprint final (UF 6.15) : à `lancement_m` de la ligne, il lance ; il y met de quoi vider sa force (`force_ratio` de ce qu'il croit en avoir) sur la
+ * ligne, en comptant `vitesse_m_s`, et appuie de plus en plus à mesure qu'elle approche ; jamais plus que sa pointe (`EFFORT.puissanceMax_w`, à sa forme
+ * et à son aptitude ; la physique le borne à sa vraie pointe). Seuls les profils qui ont un facteur `sprint` y pensent (« gagner le sprint ») ; dans
+ * leur dernier kilomètre, ils se le demandent chaque seconde.
+ */
+export const SPRINT = {
+  lancement_m: 250,
+  deboite_m: 150, // dans ses 150 derniers mètres, il sort de la roue où il s'abritait
+  forceMin_ratio: 0.1, // sous 10 % de sa force, il ne lance pas
+  vitesse_m_s: 16,
+  force_ratio: 0.9,
+  puissance_ratio: 3, // (s'il ne connaît pas sa pointe : 3 fois son seuil)
+  reevaluation_s: 1,
+  finale_m: 1_000,
 } as const;

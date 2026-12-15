@@ -46,6 +46,8 @@ export interface Contexte {
   readonly allureSeul_m_s: number;
   /** Ramène un décalage sur la chaussée qu'il s'autorise. */
   readonly bornerD: (d_m: number) => number;
+  /** (UF 6.15) Être bien placé : le poids qu'il y met ici, et pourquoi (« avant la côte », « pour le sprint ») ; absent : il n'y pense pas. */
+  readonly placement?: { readonly poids: number; readonly raison: string };
 }
 
 /** Il pourrait être là (par rapport à lui) sans que son emprise touche celle d'un autre (la règle dure de la carte, `CARTE`). */
@@ -218,6 +220,8 @@ export function enviesBalancier(c: Croyances, x: Contexte): Envie<PrevisionBalan
     },
     // garder de la marge : son avance dans le groupe, d'autant plus qu'il y subit des à-coups
     { nom: 'garder de la marge', poids: P.marge * Math.min(1, B.marge.base_ratio + acoups / B.marge.acoupsPlein_m_s2), noter: (p) => p.avance_ratio },
+    // être bien placé (UF 6.15) : son avance dans le groupe, pour une raison qu'il nomme ; il la paie en watts (« tenir mon allure », « ménager ma force »)
+    ...(x.placement && x.placement.poids > 0 ? [{ nom: `être bien placé ${x.placement.raison}`, poids: x.placement.poids, noter: (p: PrevisionBalancier) => p.avance_ratio }] : []),
   ];
 }
 

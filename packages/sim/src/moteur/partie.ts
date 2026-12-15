@@ -84,7 +84,7 @@ export function creerPartie(
       ...(biaisReste_ratio !== 0 && { biaisReste_ratio }),
       ...(appreciationForme_ratio !== 0 && { appreciationForme_ratio }),
       ...(irregularite_ratio !== 0 && { irregularite_ratio }),
-      profil, aptitudeFond_ratio: A.fond_ratio, aptitudeForce_ratio: A.force_ratio,
+      profil, aptitudeFond_ratio: A.fond_ratio, aptitudeForce_ratio: A.force_ratio, aptitudeSprint_ratio: A.sprint_ratio,
       // chacun son rythme pour refaire son plan : les coureurs d'un peloton ne le refont pas tous au même pas (UF 3b.5)
       decalagePlan_ratio: i / monde.coureurs.length,
       forme_ratio: formes[i] ?? 0,

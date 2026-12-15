@@ -24,6 +24,8 @@ export interface MemoireInterpreter {
   /** Ses aptitudes (UF 6.10), qu'il connaît comme sa forme : son fond et sa force, rapportés à ceux du coureur de référence de même forme (absent : 1). */
   readonly aptitudeFond_ratio?: number;
   readonly aptitudeForce_ratio?: number;
+  /** Son sprint (UF 6.15), rapporté à celui du coureur de référence de même forme (absent : 1). */
+  readonly aptitudeSprint_ratio?: number;
   /** Sa forme, qu'il connaît (trait propre, UF 4.2) : +0,05 = il est 5 % plus fort que le coureur de référence ; ses croyances sur son corps s'y rapportent. */
   readonly forme_ratio: number;
   /** La vitesse des coureurs qu'il voyait à sa lecture précédente (UF 4.4) : d'une lecture à l'autre, il voit s'ils accélèrent. */

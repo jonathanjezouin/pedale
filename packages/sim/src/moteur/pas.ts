@@ -59,6 +59,7 @@ export interface Connaissance {
   readonly profil?: ProfilCoureur;
   readonly aptitudeFond_ratio?: number;
   readonly aptitudeForce_ratio?: number;
+  readonly aptitudeSprint_ratio?: number;
 }
 
 export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): MemoireCoureur {
@@ -74,6 +75,7 @@ export function memoireInitiale(graine = 0, connaissance: Connaissance = {}): Me
       forme_ratio: connaissance.forme_ratio ?? 0,
       ...(connaissance.aptitudeFond_ratio !== undefined && connaissance.aptitudeFond_ratio !== 1 && { aptitudeFond_ratio: connaissance.aptitudeFond_ratio }),
       ...(connaissance.aptitudeForce_ratio !== undefined && connaissance.aptitudeForce_ratio !== 1 && { aptitudeForce_ratio: connaissance.aptitudeForce_ratio }),
+      ...(connaissance.aptitudeSprint_ratio !== undefined && connaissance.aptitudeSprint_ratio !== 1 && { aptitudeSprint_ratio: connaissance.aptitudeSprint_ratio }),
       autresVus: [],
       chargeJambes_ratio: 0,
       enTeteDepuis_s: null,

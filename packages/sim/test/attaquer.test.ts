@@ -55,7 +55,7 @@ describe('UF 6.13 — attaquer, suivre, laisser partir', () => {
 describe('UF 6.13 — en course', () => {
   it('en vallonné, avec des profils : des attaques, jamais en rafale, avec de la force ; elles sont suivies', { timeout: 300_000 }, () => {
     const profils = PROFILS_COUREUR.flatMap((x) => [x, x]);
-    let p = creerPartie(5, { type: 'vallonne', longueur_m: 40_000 }, {}, { paquet_n: profils.length, formes: formesTirees(5, profils.length, 0.08), profils });
+    let p = creerPartie(8, { type: 'vallonne', longueur_m: 40_000 }, {}, { paquet_n: profils.length, formes: formesTirees(8, profils.length, 0.08), profils });
     const debuts = new Map<string, number[]>();
     let suivies = 0, forceMin = 1;
     while (p.monde.instant_s < 4000) {

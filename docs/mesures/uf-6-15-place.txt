@@ -1,0 +1,105 @@
+UF 6.15 — Être bien placé, et le sprint final : mesures (0.6.15)
+Outils : scratchpad s615.mjs (arrivées : qui gagne, sa place 2 km, 500 m et 200 m avant la ligne, puissance la plus haute dans les 300 derniers
+mètres, force à l'arrivée) et c615.mjs (placement avant les côtes). 16 coureurs, profils mêlés (3 de chaque, 1 polyvalent), formes ±8 %.
+Témoin : sans les facteurs « sprint » et « placeSprint » (arrivées), sans « placeCote » (côtes).
+
+1. Les arrivées, plaine 30 km, graines 1 à 8 (sprinteurs : leur place à l'arrivée, l'écart, leur puissance la plus haute dans les 300 derniers mètres, leur force à l'arrivée, leurs places à 2 km/500/200 m)
+normal :
+graine 1 : gagne coureur-12 (attaquant), 0.1 s devant le 2e, 15 dans les 3 s ; places à 2 km/500/200 m : 8/3/3
+   sprinteurs : #6 +0.6s 1196W f3% places 7/9/8, #12 +1.4s 590W f3% places 10/2/9, #13 +1.5s 1238W f46% places 9/16/16
+   top 5 : attaquant +0.0s 970W f7%, grimpeur +0.1s 908W f19%, opportuniste +0.3s 758W f3%, rouleur +0.5s 708W f3%, attaquant +0.6s 1010W f20%
+graine 2 : gagne coureur-5 (sprinteur), 0.5 s devant le 2e, 15 dans les 3 s ; places à 2 km/500/200 m : 5/4/4
+   sprinteurs : #1 +0.0s 1273W f2% places 5/4/4, #4 +0.7s 1229W f13% places 2/2/3, #9 +0.9s 716W f32% places 14/9/9
+   top 5 : sprinteur +0.0s 1273W f2%, attaquant +0.5s 747W f3%, grimpeur +0.6s 581W f3%, sprinteur +0.7s 1229W f13%, grimpeur +0.7s 611W f3%
+graine 3 : gagne coureur-6 (sprinteur), 0.9 s devant le 2e, 8 dans les 3 s ; places à 2 km/500/200 m : 3/3/2
+   sprinteurs : #1 +0.0s 1295W f3% places 3/3/2, #3 +1.3s 1325W f11% places 6/2/3, #8 +3.0s 822W f3% places 10/12/11
+   top 5 : sprinteur +0.0s 1295W f3%, opportuniste +0.9s 1102W f2%, sprinteur +1.3s 1325W f11%, rouleur +1.3s 702W f3%, opportuniste +1.6s 1111W f32%
+graine 4 : gagne coureur-4 (sprinteur), 0.3 s devant le 2e, 14 dans les 3 s ; places à 2 km/500/200 m : 3/3/2
+   sprinteurs : #1 +0.0s 930W f2% places 3/3/2, #2 +0.3s 1248W f31% places 6/6/5, #8 +1.1s 572W f3% places 13/4/4
+   top 5 : sprinteur +0.0s 930W f2%, sprinteur +0.3s 1248W f31%, grimpeur +0.3s 610W f3%, grimpeur +0.5s 814W f28%, rouleur +0.5s 1001W f25%
+graine 5 : gagne coureur-14 (opportuniste), 0.3 s devant le 2e, 2 dans les 3 s ; places à 2 km/500/200 m : 4/1/1
+   sprinteurs : #7 +7.0s 529W f3% places 13/7/5, #10 +7.4s 489W f3% places 8/6/6, #16 +128.7s 311W f3% places 16/16/16
+   top 5 : opportuniste +0.0s 601W f3%, attaquant +0.3s 525W f3%, grimpeur +5.9s 268W f2%, attaquant +6.2s 282W f0%, grimpeur +6.3s 862W f20%
+graine 6 : gagne coureur-6 (sprinteur), 0.2 s devant le 2e, 16 dans les 3 s ; places à 2 km/500/200 m : 16/2/2
+   sprinteurs : #1 +0.0s 812W f3% places 16/2/2, #4 +0.5s 1204W f3% places 4/3/3, #13 +2.2s 349W f0% places 7/16/13
+   top 5 : sprinteur +0.0s 812W f3%, opportuniste +0.2s 989W f5%, grimpeur +0.5s 555W f3%, sprinteur +0.5s 1204W f3%, attaquant +0.7s 1068W f19%
+graine 7 : gagne coureur-12 (attaquant), 0.8 s devant le 2e, 8 dans les 3 s ; places à 2 km/500/200 m : 6/4/1
+   sprinteurs : #5 +1.7s 1340W f13% places 3/2/6, #8 +2.8s 899W f11% places 4/3/7, #16 +71.2s 319W f3% places 16/16/16
+   top 5 : attaquant +0.0s 669W f3%, opportuniste +0.8s 730W f3%, grimpeur +0.9s 810W f10%, rouleur +1.5s 824W f3%, sprinteur +1.7s 1340W f13%
+graine 8 : gagne coureur-15 (opportuniste), 8.2 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #8 +9.9s 808W f5% places 9/12/15, #12 +10.9s 1234W f11% places 7/3/3, #13 +11.2s 355W f3% places 8/4/7
+   top 5 : opportuniste +0.0s 451W f3%, grimpeur +8.2s 838W f13%, grimpeur +9.1s 846W f3%, opportuniste +9.2s 530W f3%, attaquant +9.3s 967W f4%
+force à 1 km : rouleur 45 %, sprinteur 41 %, grimpeur 40 %, attaquant 24 %, opportuniste 45 %, polyvalent 46 %
+normal plaine 30 km
+gagnants {"attaquant":2,"sprinteur":4,"opportuniste":2} arrivées en paquet 6
+
+témoin :
+graine 1 : gagne coureur-11 (attaquant), 2.4 s devant le 2e, 9 dans les 3 s ; places à 2 km/500/200 m : 2/1/1
+   sprinteurs : #3 +2.5s 348W f10% places 10/2/2, #8 +2.9s 391W f52% places 7/12/5, #12 +3.1s 404W f78% places 9/16/7
+   top 5 : attaquant +0.0s 415W f8%, polyvalent +2.4s 401W f52%, sprinteur +2.5s 348W f10%, grimpeur +2.6s 429W f39%, opportuniste +2.7s 389W f19%
+graine 2 : gagne coureur-3 (rouleur), 0.2 s devant le 2e, 15 dans les 3 s ; places à 2 km/500/200 m : 8/1/1
+   sprinteurs : #6 +0.5s 372W f45% places 2/4/2, #9 +0.6s 416W f70% places 9/7/5, #13 +1.0s 385W f58% places 14/14/15
+   top 5 : rouleur +0.0s 373W f8%, opportuniste +0.2s 396W f32%, rouleur +0.2s 367W f3%, rouleur +0.4s 369W f64%, grimpeur +0.4s 336W f45%
+graine 3 : gagne coureur-11 (attaquant), 0.2 s devant le 2e, 14 dans les 3 s ; places à 2 km/500/200 m : 2/2/1
+   sprinteurs : #2 +0.2s 328W f66% places 3/3/3, #10 +0.9s 404W f22% places 13/12/12, #13 +1.1s 433W f54% places 14/13/13
+   top 5 : attaquant +0.0s 397W f6%, sprinteur +0.2s 328W f66%, rouleur +0.4s 407W f50%, rouleur +0.5s 418W f44%, rouleur +0.5s 382W f40%
+graine 4 : gagne coureur-12 (attaquant), 0.2 s devant le 2e, 14 dans les 3 s ; places à 2 km/500/200 m : 10/1/1
+   sprinteurs : #2 +0.2s 405W f52% places 3/11/4, #5 +0.4s 231W f63% places 13/3/5, #8 +0.6s 407W f61% places 6/14/10
+   top 5 : attaquant +0.0s 381W f3%, sprinteur +0.2s 405W f52%, polyvalent +0.2s 243W f66%, attaquant +0.3s 388W f14%, sprinteur +0.4s 231W f63%
+graine 5 : gagne coureur-11 (attaquant), 2.0 s devant le 2e, 11 dans les 3 s ; places à 2 km/500/200 m : 3/1/1
+   sprinteurs : #7 +2.7s 398W f36% places 13/11/9, #8 +2.8s 259W f32% places 8/14/7, #16 +125.9s 304W f3% places 16/16/16
+   top 5 : attaquant +0.0s 378W f3%, polyvalent +2.0s 356W f24%, rouleur +2.2s 399W f31%, rouleur +2.3s 396W f34%, grimpeur +2.5s 414W f40%
+graine 6 : gagne coureur-11 (attaquant), 0.2 s devant le 2e, 16 dans les 3 s ; places à 2 km/500/200 m : 4/1/1
+   sprinteurs : #9 +0.9s 255W f46% places 10/11/10, #10 +1.0s 275W f28% places 9/12/11, #16 +1.3s 387W f30% places 7/9/15
+   top 5 : attaquant +0.0s 389W f3%, opportuniste +0.2s 248W f68%, attaquant +0.4s 207W f32%, rouleur +0.5s 419W f43%, grimpeur +0.6s 191W f59%
+graine 7 : gagne coureur-12 (attaquant), 0.2 s devant le 2e, 12 dans les 3 s ; places à 2 km/500/200 m : 4/1/1
+   sprinteurs : #6 +0.4s 406W f70% places 6/6/7, #8 +0.6s 432W f61% places 3/7/8, #16 +66.3s 312W f3% places 16/16/16
+   top 5 : attaquant +0.0s 380W f4%, polyvalent +0.2s 424W f22%, rouleur +0.2s 241W f60%, attaquant +0.4s 390W f14%, opportuniste +0.4s 383W f44%
+graine 8 : gagne coureur-15 (opportuniste), 6.3 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #7 +6.6s 383W f24% places 7/5/7, #10 +6.7s 342W f42% places 15/10/10, #15 +6.9s 401W f40% places 8/12/12
+   top 5 : opportuniste +0.0s 404W f4%, grimpeur +6.3s 376W f29%, grimpeur +6.4s 408W f15%, opportuniste +6.4s 390W f30%, rouleur +6.5s 408W f54%
+force à 1 km : rouleur 43 %, sprinteur 47 %, grimpeur 40 %, attaquant 24 %, opportuniste 48 %, polyvalent 46 %
+temoin plaine 30 km
+gagnants {"attaquant":6,"rouleur":1,"opportuniste":1} arrivées en paquet 7
+
+2. Les arrivées, vallonné 30 km, graines 1 à 6
+graine 1 : gagne coureur-9 (grimpeur), 11.5 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #7 +70.2s 1238W f2% places 9/9/9, #14 +120.4s 570W f3% places 13/14/13, #16 +227.0s 311W f3% places 16/16/16
+   top 5 : grimpeur +0.0s 570W f3%, grimpeur +11.5s 650W f3%, attaquant +14.2s 337W f2%, rouleur +37.0s 416W f3%, rouleur +42.9s 399W f2%
+graine 2 : gagne coureur-5 (sprinteur), 32.5 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #1 +0.0s 364W f3% places 1/1/1, #2 +32.5s 364W f3% places 2/2/2, #12 +120.8s 623W f3% places 11/12/12
+   top 5 : sprinteur +0.0s 364W f3%, sprinteur +32.5s 364W f3%, rouleur +48.2s 920W f3%, opportuniste +48.9s 573W f2%, grimpeur +49.8s 605W f3%
+graine 3 : gagne coureur-5 (sprinteur), 0.2 s devant le 2e, 3 dans les 3 s ; places à 2 km/500/200 m : 3/1/1
+   sprinteurs : #1 +0.0s 402W f3% places 3/1/1, #3 +1.3s 280W f1% places 1/3/3, #8 +5.7s 283W f1% places 8/7/6
+   top 5 : sprinteur +0.0s 402W f3%, opportuniste +0.2s 474W f3%, sprinteur +1.3s 280W f1%, opportuniste +5.3s 646W f2%, opportuniste +5.5s 444W f2%
+graine 4 : gagne coureur-16 (polyvalent), 9.1 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #2 +9.1s 275W f0% places 2/2/2, #3 +11.0s 276W f0% places 3/3/3, #7 +81.8s 384W f3% places 7/7/7
+   top 5 : polyvalent +0.0s 300W f4%, sprinteur +9.1s 275W f0%, sprinteur +11.0s 276W f0%, attaquant +17.7s 409W f2%, rouleur +19.3s 398W f3%
+graine 5 : gagne coureur-14 (opportuniste), 30.4 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #4 +65.7s 977W f3% places 5/5/5, #9 +193.0s 588W f3% places 10/10/10, #11 +197.6s 360W f3% places 11/11/11
+   top 5 : opportuniste +0.0s 410W f3%, attaquant +30.4s 289W f0%, rouleur +61.4s 619W f3%, sprinteur +65.7s 977W f3%, attaquant +69.6s 289W f0%
+graine 6 : gagne coureur-10 (attaquant), 15.4 s devant le 2e, 1 dans les 3 s ; places à 2 km/500/200 m : 1/1/1
+   sprinteurs : #13 +183.5s 364W f3% places 13/13/13, #14 +189.7s 358W f0% places 14/14/14, #16 +200.1s 249W f2% places 16/16/16
+   top 5 : attaquant +0.0s 294W f0%, opportuniste +15.4s 352W f3%, rouleur +28.5s 801W f2%, polyvalent +28.7s 397W f35%, grimpeur +38.0s 800W f2%
+force à 1 km : rouleur 12 %, sprinteur 12 %, grimpeur 11 %, attaquant 7 %, opportuniste 12 %, polyvalent 25 %
+normal vallonne 30 km
+gagnants {"grimpeur":1,"sprinteur":2,"polyvalent":1,"opportuniste":1,"attaquant":1} arrivées en paquet 0
+
+3. Bien placé avant les côtes, vallonné 40 km, graines 1 à 4
+(facteurs finaux : grimpeur 2,5, rouleur 0,5 ; l'attaquant n'y pense pas)
+normal vallonne 40 km graines 1,2,3,4 : 27 côtes ; place dans son groupe (0 tête, 1 queue), 1,5 km avant → au pied :
+  rouleur 0.57 → 0.65 (56)
+  sprinteur 0.50 → 0.55 (72)
+  grimpeur 0.52 → 0.42 (58)
+  attaquant 0.45 → 0.38 (55)
+  opportuniste 0.66 → 0.57 (54)
+  polyvalent 0.54 → 0.55 (17)
+temoin vallonne 40 km graines 1,2,3,4 : 27 côtes ; place dans son groupe (0 tête, 1 queue), 1,5 km avant → au pied :
+  rouleur 0.43 → 0.45 (44)
+  sprinteur 0.50 → 0.60 (66)
+  attaquant 0.46 → 0.43 (55)
+  grimpeur 0.45 → 0.46 (44)
+  opportuniste 0.66 → 0.51 (57)
+  polyvalent 0.64 → 0.68 (17)
+(témoin : sans placeCote)
+Un essai avec l'attaquant à 1,5 : grimpeur 0.64 → 0.42, attaquant 0.48 → 0.44 ; mais deux fois moins d'attaques (voir la section de l'UF).
