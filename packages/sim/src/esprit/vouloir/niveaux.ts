@@ -1,5 +1,5 @@
 import type { Arbitrage, Balancier, Cadre, Chasse, CoureurId, CroyanceAutre, Croyances, Penchant, PlanEffort, Raison, RelaisCede, RoueTenue, Visee, Volonte } from '../../contrats/index.ts';
-import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, TEST, VOULOIR } from '../parametres.ts';
+import { ABRI, BALANCIER, CONDUITE, EFFORT, ENVIES, INTENTION, LIGNE, PLACE, RELAIS, ROUE, RYTHME, TEST, VOULOIR } from '../parametres.ts';
 import { borner, borneDe, intersecter } from './cadre.ts';
 import { besoinDeForce, irregularite, puissanceMaxDevant, puissanceNecessaire, puissancePlanifiee, vitesseEquilibre, vitessePlanifiee } from './planification.ts';
 import { choisirLigne, flanerie, planifierFreinage, type PlanFreinage } from './conduite.ts';
@@ -129,24 +129,26 @@ export function evaluerManoeuvre(
   const bornerD = (d: number): number => borner(d, 'positionLateraleVisee_m', intention.cadre);
   // (UF 6.11 : un effort au-dessus de son plan, choisi par son intention : tester les autres ; il le tient, borné par son cadre)
   const fort_ratio = EFFORTS_FORTS[intention.but];
-  const demandee_w = freine || !plan ? 0 : Math.max(puissanceDuPlan(c, plan, penchant), fort_ratio === undefined ? 0 : fort_ratio * c.soi.seuilCru_w);
+  // (UF 6.12 : mettre du rythme, c'est collaborer à plus que son plan)
+  const rythme_ratio = intention.but === 'mettre_du_rythme' ? RYTHME.puissance_ratio : 1;
+  const demandee_w = freine || !plan ? 0 : Math.max(puissanceDuPlan(c, plan, penchant) * rythme_ratio, fort_ratio === undefined ? 0 : fort_ratio * c.soi.seuilCru_w);
   const visee_w = borner(demandee_w, 'puissanceVisee_w', intention.cadre);
   // l'allure qu'il aurait seul ici : la vitesse que son idée de lui donne à la puissance de son plan, sur la pente où il est, dans le vent qu'il sent (UF 5.2),
   // et pas plus vite que ce qu'il se permet pour les virages qu'il voit
   const vent = [c.soi.ventDeFace_m_s, c.soi.ventDeTravers_m_s] as const;
   const allureSeul_m_s = plan
-    ? Math.min(vitesseEquilibre(fort_ratio === undefined ? puissancePlanifiee(plan, c.resteAParcourir.position_m) : demandee_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
+    ? Math.min(vitesseEquilibre(fort_ratio === undefined ? puissancePlanifiee(plan, c.resteAParcourir.position_m) * rythme_ratio : demandee_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent), conduite.frein.vitessePermise_m_s)
     : null;
   // l'allure de son plan (UF 6.3) : s'il compte sur l'abri du groupe (une décision de son intention), plus vite que seul, à la même puissance
   // (UF 6.4 : celui qui collabore compte sur les relais là où l'on en prend, sur le plat ; en montée (sous `vitesseMinRelais` d'air) et en descente, chacun
   // roule à son train : il n'y compte que sur l'abri qu'il a eu, comme celui qui ne relaie pas ; sinon, le groupe lui semble trop lent et il remonte)
-  const collabore = intention.but === 'collaborer';
+  const collabore = intention.but === 'collaborer' || intention.but === 'mettre_du_rythme';
   const tourIci = collabore && c.soi.vitesse_m_s + c.soi.ventDeFace_m_s >= RELAIS.vitesseMinRelais_m_s
     && (c.routeDevant[0]?.pente_ratio ?? 0) >= RELAIS.penteTourMin_ratio;
   const abriVecu_ratio = (c.soi.abriVecu_ratio ?? 0) >= INTENTION.abriCompteMin_ratio ? c.soi.abriVecu_ratio ?? 0 : 0;
   const abriPlan_ratio = collabore && !tourIci ? abriVecu_ratio : intention.visees.find((v) => v.grandeur === 'abriCompte_ratio')?.valeur ?? 0;
   const allurePlan_m_s = plan && abriPlan_ratio > 0
-    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m), c.routeDevant[0]?.pente_ratio ?? 0, ...vent, abriPlan_ratio), conduite.frein.vitessePermise_m_s)
+    ? Math.min(vitesseEquilibre(puissancePlanifiee(plan, c.resteAParcourir.position_m) * rythme_ratio, c.routeDevant[0]?.pente_ratio ?? 0, ...vent, abriPlan_ratio), conduite.frein.vitessePermise_m_s)
     : allureSeul_m_s;
   // (UF 6.4 : son tour au-dessus de son seuil se paie sur sa force : il ne s'en accorde qu'une part par tour, `forceParTour_ratio` ; dans le groupe, il
   // n'attend pas plus de l'allure que ce qu'il tiendrait lui-même en tête à cette puissance : sinon le groupe lui semble trop lent, il remonte par le côté)
@@ -155,7 +157,7 @@ export function evaluerManoeuvre(
     ? Math.min(allurePlan_m_s, Math.max(allureSeul_m_s as number, vitesseEquilibre(tour_w, c.routeDevant[0]?.pente_ratio ?? 0, ...vent))) : allurePlan_m_s;
   const puissanceMax_w = borner(Math.max(ROUE.surpuissance_ratio * c.soi.seuilCru_w, demandee_w), 'puissanceVisee_w', intention.cadre);
   // ce qu'il sait de lui pour choisir (UF 5.3) : la puissance de son plan, ce que son cadre lui permet sur un effort court, le besoin de force de son plan (UF 5.10)
-  const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) : 0;
+  const planIci_w = plan ? puissanceDuPlan(c, plan, penchant) * rythme_ratio : 0;
   const cadreMax_w = borneDe(intention.cadre, 'puissanceEffortCourt_w')?.max ?? borneDe(intention.cadre, 'puissanceVisee_w')?.max ?? Infinity;
   const besoin_ratio = plan ? besoinDeForce(plan, c.resteAParcourir.position_m, c.soi.seuilCru_w, c.soi.forceMaxCru_j) : 0;
   const sit = situation(c, Math.min(planIci_w, cadreMax_w), cadreMax_w, besoin_ratio);

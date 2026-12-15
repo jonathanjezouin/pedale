@@ -1,0 +1,23 @@
+UF 6.12 — Mettre du rythme : mesures (0.6.12)
+Outil : scratchpad r612.mjs (12 coureurs, 2 par profil, formes ±8 %, 40 km). Lâché : 30 s hors du groupe de tête (écarts ≤ 15 m), groupe de tête d'au moins 3 ; revenu : de retour dans le groupe de tête.
+Témoin : mêmes courses sans le facteur « rythme » des profils.
+
+Version retenue (108 % du plan ; rouleur, grimpeur, attaquant) :
+avec rythme — vallonne, graines 1,2,3,4 : 39 lâchés (30 s hors du groupe de tête), 36 revenus (92 %) ; temps en « mettre du rythme » 2.1 % {"grimpeur":8920,"attaquant":3760,"rouleur":3840}
+avec rythme — vallonne, graines 5,6,7,8 : 41 lâchés (30 s hors du groupe de tête), 38 revenus (93 %) ; temps en « mettre du rythme » 2.0 % {"grimpeur":8526,"rouleur":4640,"attaquant":2720}
+avec rythme — plaine, graines 1,2,3,4 : 27 lâchés (30 s hors du groupe de tête), 26 revenus (96 %) ; temps en « mettre du rythme » 2.3 % {"rouleur":8410,"grimpeur":5560,"attaquant":2040}
+
+Témoins :
+temoin — vallonne, graines 1,2,3,4 : 47 lâchés (30 s hors du groupe de tête), 45 revenus (96 %) ; temps en « mettre du rythme » 0.0 % {}
+temoin — vallonne, graines 5,6,7,8 : 52 lâchés (30 s hors du groupe de tête), 48 revenus (92 %) ; temps en « mettre du rythme » 0.0 % {}
+temoin — plaine, graines 1,2,3,4 : 24 lâchés (30 s hors du groupe de tête), 22 revenus (92 %) ; temps en « mettre du rythme » 0.0 % {}
+
+Essais écartés :
+- 108 %, le sprinteur compris (facteur 0,7) :
+avec rythme — vallonne, graines 1,2,3,4 : 34 lâchés (30 s hors du groupe de tête), 30 revenus (88 %) ; temps en « mettre du rythme » 4.4 % {"grimpeur":9160,"attaquant":2876,"sprinteur":15980,"rouleur":7006}
+avec rythme — vallonne, graines 5,6,7,8 : 50 lâchés (30 s hors du groupe de tête), 46 revenus (92 %) ; temps en « mettre du rythme » 5.5 % {"sprinteur":19900,"grimpeur":7171,"rouleur":11840,"attaquant":4680}
+avec rythme — plaine, graines 1,2,3,4 : 24 lâchés (30 s hors du groupe de tête), 20 revenus (83 %) ; temps en « mettre du rythme » 6.0 % {"rouleur":16930,"grimpeur":10280,"sprinteur":11720,"attaquant":3120}
+- 115 %, le sprinteur compris :
+avec rythme — vallonne, graines 1,2,3,4 : 38 lâchés (30 s hors du groupe de tête), 34 revenus (89 %) ; temps en « mettre du rythme » 2.7 % {"grimpeur":4479,"attaquant":1840,"sprinteur":14130,"rouleur":1160}
+avec rythme — vallonne, graines 5,6,7,8 : 58 lâchés (30 s hors du groupe de tête), 54 revenus (93 %) ; temps en « mettre du rythme » 3.4 % {"sprinteur":14080,"grimpeur":5022,"rouleur":5126,"attaquant":2520}
+avec rythme — plaine, graines 1,2,3,4 : 25 lâchés (30 s hors du groupe de tête), 23 revenus (92 %) ; temps en « mettre du rythme » 6.0 % {"rouleur":12205,"grimpeur":10046,"sprinteur":14800,"attaquant":4700}
